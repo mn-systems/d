@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In</title>
+    <style>
+        /* CSS Variables for Dynamic Light/Dark Mode */
+        :root {
+            --bg-color: #ffffff;
+            --text-primary: #000000;
+            --text-secondary: #555555;
+            --input-border: #dddddd;
+            --input-focus: #000000;
+            --input-bg: #ffffff;
+            --btn-bg: #111111;
+            --btn-text: #ffffff;
+            --btn-hover: #333333;
+            --link-color: #0066cc;
+            --error-bg: #fdecea;
+            --error-border: #f5c2c0;
+            --error-text: #b42318;
+        }
+
+        body.dark {
+            --bg-color: #000000;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --input-border: #3a3a3a;
+            --input-focus: #ffffff;
+            --input-bg: #000000; /* Inner input background is set to black */
+            --btn-bg: #ffffff;
+            --btn-text: #000000;
+            --btn-hover: #e0e0e0;
+            --link-color: #4da3ff;
+            --error-bg: #2c1215;
+            --error-border: #5c2226;
+            --error-text: #ff8a80;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
+        
+        h1 { font-size: 32px; font-weight: 600; margin-bottom: 10px; color: var(--text-primary); }
+        
+        p.subtitle { color: var(--text-secondary); font-size: 15px; margin-bottom: 24px; line-height: 1.5; }
+
+        .error-banner {
+            display: none;
+            background-color: var(--error-bg);
+            border: 1px solid var(--error-border);
+            color: var(--error-text);
+            font-size: 13.5px;
+            line-height: 1.4;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .error-banner.visible {
+            display: block;
+        }
+        
+        .input-group { position: relative; margin-bottom: 10px; text-align: left; }
+        
+        .input-group label {
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background: var(--bg-color);
+            padding: 0 5px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            box-sizing: border-box;
+            outline: none;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            transition: border-color 0.2s, background-color 0.3s, color 0.3s;
+        }
+
+        input[type="text"]:focus { border-color: var(--input-focus); }
+        input[type="text"].input-error { border-color: var(--error-text); }
+
+        .forgot-row {
+            text-align: left;
+            margin-bottom: 20px;
+            padding-left: 4px;
+        }
+
+        .forgot-row a {
+            display: inline-block;
+            color: var(--link-color);
+            font-size: 14px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .forgot-row a:hover { text-decoration: underline; }
+
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 16px;
+            width: 100%;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .btn:hover { background: var(--btn-hover); }
+
+        .links {
+            margin-top: 20px;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .links a {
+            display: inline-block;
+            width: fit-content;
+            color: var(--link-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Sign in</h1>
+    <p class="subtitle">Use your Email ID or Phone Number. The account will be added to this <span id="deviceType">Desktop</span> and available for our product and services</p>
+
+    <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
+
+    <div class="input-group">
+        <label for="identifier">Email or Mobile</label>
+        <input type="text" id="identifier" placeholder="" autocomplete="off">
+    </div>
+
+    <div class="forgot-row">
+        <a id="forgotEmailLink" href="/find?session=&get=email">Forgot Email?</a>
+    </div>
+
+    <button class="btn" id="continueBtn">Continue</button>
+    
+    <div class="links">
+        <a href="http://knox-app.github.io/cloud/links/task#new-account">Create a New Account</a>
+        <a id="accountChooserLink" href="3.html" style="display: none;">Choose an existing account</a>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getFirestore, collection, getDocs, query, where, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
+        authDomain: "question-metabase.firebaseapp.com",
+        databaseURL: "https://question-metabase-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "question-metabase",
+        storageBucket: "question-metabase.firebasestorage.app",
+        messagingSenderId: "770698198753",
+        appId: "1:770698198753:web:59ae49d78b6013bab5c1a0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    /* ================= INLINE ERROR HELPERS ================= */
+    const errorEl = document.getElementById('errorMessage');
+    const identifierInput = document.getElementById('identifier');
+
+    function showError(message) {
+        if (errorEl) {
+            errorEl.textContent = message;
+            errorEl.classList.add('visible');
+        }
+        if (identifierInput) {
+            identifierInput.classList.add('input-error');
+        }
+    }
+
+    function clearError() {
+        if (errorEl) {
+            errorEl.textContent = '';
+            errorEl.classList.remove('visible');
+        }
+        if (identifierInput) {
+            identifierInput.classList.remove('input-error');
+        }
+    }
+
+    if (identifierInput) {
+        identifierInput.addEventListener('input', clearError);
+        identifierInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('continueBtn').click();
+            }
+        });
+    }
+
+    /* ================= DEVICE TYPE DETECTION ================= */
+    function getDeviceType() {
+        const ua = navigator.userAgent || "";
+        const isIPadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+        const isTablet = isIPadOS || /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+        const isPhone = /Mobi|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
+
+        if (isTablet) return "Tablet";
+        if (isPhone) return "Phone";
+        return "Desktop";
+    }
+
+    const deviceTypeEl = document.getElementById('deviceType');
+    if (deviceTypeEl) {
+        deviceTypeEl.textContent = getDeviceType();
+    }
+
+    // Safeguard localStorage JSON parsing to prevent script crashes
+    try {
+        if (localStorage.getItem('saved_accounts')) {
+            let accounts = JSON.parse(localStorage.getItem('saved_accounts'));
+            if (accounts && accounts.length > 0) {
+                document.getElementById('accountChooserLink').style.display = 'inline-block';
+            }
+        }
+    } catch (e) {
+        console.error("Local storage read error:", e);
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawSession = urlParams.get('session');
+    let session = rawSession ? rawSession.trim() : "";
+    const hasContinueParam = urlParams.has('continue') && urlParams.get('continue').trim() !== "";
+    let continueUrl = hasContinueParam ? urlParams.get('continue') : '4.html';
+    const provider = urlParams.get('provider');
+    let hasResolvedProviderRedirect = false;
+    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
+
+    /* ================= URL BUILDERS ================= */
+    function buildStep2Url() {
+        let redirectUrl = `2.html?session=${encodeURIComponent(session)}&continue=${encodeURIComponent(continueUrl)}`;
+        if (provider) {
+            redirectUrl += `&provider=${encodeURIComponent(provider)}`;
+        }
+        if (theme) {
+            redirectUrl += `&theme=${encodeURIComponent(theme)}`;
+        }
+        return redirectUrl;
+    }
+
+    function buildFindUrl() {
+        let findUrl = `/find?session=${encodeURIComponent(session || '')}&get=email`;
+        if (theme) {
+            findUrl += `&theme=${encodeURIComponent(theme)}`;
+        }
+        return findUrl;
+    }
+
+    function updateForgotEmailHref() {
+        const forgotLink = document.getElementById('forgotEmailLink');
+        if (forgotLink) {
+            forgotLink.href = buildFindUrl();
+        }
+    }
+
+    updateForgotEmailHref();
+
+    document.getElementById('forgotEmailLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        window.location.href = buildFindUrl();
+    });
+
+    /* ================= LIVE THEME ================= */
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function applyTheme() {
+        if (theme === "dark" || theme === "d") {
+            document.body.classList.add("dark");
+            return;
+        }
+        if (theme === "light" || theme === "l") {
+            document.body.classList.remove("dark");
+            return;
+        }
+        if (mediaQuery.matches) {
+            document.body.classList.add("dark");
+        } else {
+            document.body.classList.remove("dark");
+        }
+    }
+
+    applyTheme();
+
+    mediaQuery.addEventListener("change", () => {
+        if (!theme) {
+            applyTheme();
+        }
+    });
+
+    /* ================= 24-HOUR SESSION CLEANUP ================= */
+    function parseDocTimestampMs(data) {
+        const raw = data["Created_ON"] !== undefined ? data["Created_ON"] : data["createdAt"];
+        if (raw === undefined || raw === null) return null;
+        if (typeof raw.toMillis === "function") return raw.toMillis();
+        if (typeof raw.seconds === "number") return raw.seconds * 1000;
+        if (typeof raw === "number") return raw;
+        const parsed = Date.parse(String(raw));
+        return Number.isNaN(parsed) ? null : parsed;
+    }
+
+    async function cleanupExpiredSessions() {
+        try {
+            const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+            const snapshot = await getDocs(collection(db, "ASPX Keys"));
+            const deletions = [];
+
+            snapshot.forEach((docSnap) => {
+                if (docSnap.id === session) return;
+                const createdMs = parseDocTimestampMs(docSnap.data());
+                if (createdMs !== null && createdMs <= cutoffMs) {
+                    deletions.push(deleteDoc(docSnap.ref));
+                }
+            });
+
+            if (deletions.length > 0) {
+                await Promise.allSettled(deletions);
+            }
+        } catch (err) {
+            console.error("Expired session cleanup error:", err);
+        }
+    }
+
+    // 1. Fetch Provider/Sulg Redirect URL from "API Keys" collection
+    async function resolveProvider() {
+        if (provider) {
+            try {
+                const q = query(collection(db, "API Keys"), where("Sulg", "==", provider));
+                const querySnapshot = await getDocs(q);
+                if (!querySnapshot.empty) {
+                    const providerData = querySnapshot.docs[0].data();
+                    if (providerData["Redirect"]) {
+                        continueUrl = providerData["Redirect"];
+                        hasResolvedProviderRedirect = true;
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to fetch provider details:", err);
+            }
+        }
+    }
+
+    // 2. Session Generation (only when session= is missing/empty), Continue Storage, & Existing Lotus/Email Check
+    async function initSession() {
+        const cleanupPromise = cleanupExpiredSessions();
+
+        if (!session) {
+            session = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+            updateForgotEmailHref();
+
+            try {
+                const updatedParams = new URLSearchParams(window.location.search);
+                updatedParams.set('session', session);
+                const newUrl = `${window.location.pathname}?${updatedParams.toString()}${window.location.hash}`;
+                window.history.replaceState({}, '', newUrl);
+            } catch (err) {
+                console.warn("Unable to update URL via replaceState:", err);
+            }
+
+            try {
+                await setDoc(doc(db, "ASPX Keys", session), {
+                    Continue: continueUrl,
+                    Created_ON: new Date()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Session database write failed:", err);
+            }
+
+            return false;
+        } else {
+            updateForgotEmailHref();
+            try {
+                const sessionRef = doc(db, "ASPX Keys", session);
+                const sessionSnap = await getDoc(sessionRef);
+
+                if (sessionSnap.exists()) {
+                    const sessionData = sessionSnap.data();
+
+                    // Preserve stored Continue if URL didn't explicitly supply one
+                    if (!hasContinueParam && !hasResolvedProviderRedirect && sessionData["Continue"]) {
+                        continueUrl = sessionData["Continue"];
+                    } else if (hasContinueParam || hasResolvedProviderRedirect) {
+                        await setDoc(sessionRef, { Continue: continueUrl }, { merge: true });
+                    }
+
+                    // If Lotus is present in ASPX Keys (set internally), log in user without password and redirect to 2.html
+                    if (sessionData["Lotus"] && String(sessionData["Lotus"]).trim() !== "") {
+                        const lotusFromAspx = String(sessionData["Lotus"]).trim();
+                        document.getElementById('continueBtn').innerText = "Logging in...";
+                        const q = query(collection(db, "UARM"), where("Lotus", "==", lotusFromAspx));
+                        const querySnapshot = await getDocs(q);
+
+                        if (!querySnapshot.empty) {
+                            const userData = querySnapshot.docs[0].data();
+                            saveAccountAndLogin(userData);
+                        }
+
+                        await cleanupPromise;
+                        window.location.href = buildStep2Url();
+                        return true;
+                    }
+
+                    // If Email is already present in ASPX Keys, redirect directly to 2.html (without Lotus)
+                    if (sessionData["Email"] && String(sessionData["Email"]).trim() !== "") {
+                        await cleanupPromise;
+                        window.location.href = buildStep2Url();
+                        return true;
+                    }
+                } else {
+                    await setDoc(sessionRef, {
+                        Continue: continueUrl,
+                        Created_ON: new Date()
+                    }, { merge: true });
+                }
+            } catch (err) {
+                console.error("Session check/update failed:", err);
+            }
+            return false;
+        }
+    }
+
+    // 3. Auto Login Checks (Passwordless & Lotus Link - separate purpose)
+    async function checkAutoLogins(alreadyRedirecting) {
+        if (alreadyRedirecting) return;
+
+        try {
+            // A. Existing SafeOpt Passwordless Check
+            if (urlParams.get('env') === 'safeopt' && urlParams.get('e') && urlParams.get('p')) {
+                const email = urlParams.get('e');
+                const pass = urlParams.get('p');
+                
+                const q = query(collection(db, "UARM"), where("Email", "==", email), where("Password", "==", pass));
+                const querySnapshot = await getDocs(q);
+                
+                if (!querySnapshot.empty) {
+                    const userData = querySnapshot.docs[0].data();
+                    saveAccountAndLogin(userData);
+                    window.location.href = continueUrl;
+                    return;
+                } else {
+                    showError("Invalid passwordless login link.");
+                }
+            }
+
+            // B. Automatic Lotus ID Login Check
+            const lotusId = urlParams.get('lotus') || urlParams.get('Lotus');
+            if (lotusId) {
+                document.getElementById('continueBtn').innerText = "Logging in...";
+                const q = query(collection(db, "UARM"), where("Lotus", "==", lotusId));
+                const querySnapshot = await getDocs(q);
+                
+                if (!querySnapshot.empty) {
+                    const userData = querySnapshot.docs[0].data();
+                    saveAccountAndLogin(userData);
+                    window.location.href = continueUrl;
+                } else {
+                    showError("Invalid automatic login token.");
+                    document.getElementById('continueBtn').innerText = "Continue";
+                }
+            }
+        } catch (err) {
+            console.error("Auto-login error:", err);
+        }
+    }
+
+    function saveAccountAndLogin(userData) {
+        try {
+            let accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
+            const email = userData["Email"];
+            const firstName = userData["First Name"];
+            const lotus = userData["Lotus"];
+
+            if (email && !accounts.some(acc => acc.email === email)) {
+                accounts.push({ email: email, firstName: firstName || "", lotus: lotus || "" });
+                localStorage.setItem('saved_accounts', JSON.stringify(accounts));
+            }
+            localStorage.setItem('active_user', JSON.stringify(userData));
+        } catch (e) {
+            console.error("Local storage save error:", e);
+        }
+    }
+
+    // Initialize in sequence: Provider -> Session (and cleanup) -> Auto-logins
+    resolveProvider()
+        .then(initSession)
+        .then(checkAutoLogins);
+
+    // 4. Handle Manual Form Submit
+    document.getElementById('continueBtn').addEventListener('click', async () => {
+        clearError();
+        let identifier = document.getElementById('identifier').value.trim();
+        if (!identifier) {
+            showError("Please enter your Email ID or Phone Number.");
+            return;
+        }
+
+        // Format identifier
+        const isMobile = /^\+?\d+$/.test(identifier);
+        if (!isMobile && !identifier.includes('@')) {
+            identifier += '@perplexity.com';
+        }
+
+        const continueBtn = document.getElementById('continueBtn');
+        continueBtn.innerText = "Checking...";
+        continueBtn.disabled = true;
+        
+        try {
+            // Ensure session exists before writing if user clicked fast
+            if (!session) {
+                session = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+            }
+
+            // Check UARM Database using Capitalized fields
+            let q;
+            if (isMobile) {
+                q = query(collection(db, "UARM"), where("Phone Number", "==", identifier));
+            } else {
+                q = query(collection(db, "UARM"), where("Email", "==", identifier));
+            }
+
+            const querySnapshot = await getDocs(q);
+            
+            if (querySnapshot.empty) {
+                showError("No user found from this Credentials");
+                continueBtn.innerText = "Continue";
+                continueBtn.disabled = false;
+                return;
+            }
+
+            // If Phone Number is linked with multiple accounts, redirect to /find?session=<id>&get=email
+            if (isMobile && querySnapshot.size > 1) {
+                await setDoc(doc(db, "ASPX Keys", session), {
+                    "Phone Number": identifier,
+                    Continue: continueUrl,
+                    Created_ON: new Date()
+                }, { merge: true });
+
+                window.location.href = buildFindUrl();
+                return;
+            }
+
+            // Single account matched: Store Email and Continue in ASPX Keys, then redirect to 2.html without Lotus
+            const userData = querySnapshot.docs[0].data();
+            const foundEmail = userData["Email"] || (!isMobile ? identifier : "");
+
+            await setDoc(doc(db, "ASPX Keys", session), {
+                Email: foundEmail,
+                Continue: continueUrl,
+                Created_ON: new Date()
+            }, { merge: true });
+
+            window.location.href = buildStep2Url();
+        } catch (error) {
+            console.error("Form submission error:", error);
+            showError("Database connection error. Please try again.");
+            continueBtn.innerText = "Continue";
+            continueBtn.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>
