@@ -1,601 +1,1703 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In</title>
-    <style>
-        /* CSS Variables for Dynamic Light/Dark Mode */
-        :root {
-            --bg-color: #ffffff;
-            --text-primary: #000000;
-            --text-secondary: #555555;
-            --input-border: #dddddd;
-            --input-focus: #000000;
-            --input-bg: #ffffff;
-            --btn-bg: #111111;
-            --btn-text: #ffffff;
-            --btn-hover: #333333;
-            --link-color: #0066cc;
-            --error-bg: #fdecea;
-            --error-border: #f5c2c0;
-            --error-text: #b42318;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MKV Web Player</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #151923;
+      --panel-2: #1d2230;
+      --accent: #ff5722;
+      --accent-hover: #ff7043;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2a3142;
+    }
 
-        body.dark {
-            --bg-color: #000000;
-            --text-primary: #ffffff;
-            --text-secondary: #aaaaaa;
-            --input-border: #3a3a3a;
-            --input-focus: #ffffff;
-            --input-bg: #000000; /* Inner input background is set to black */
-            --btn-bg: #ffffff;
-            --btn-text: #000000;
-            --btn-hover: #e0e0e0;
-            --link-color: #4da3ff;
-            --error-bg: #2c1215;
-            --error-border: #5c2226;
-            --error-text: #ff8a80;
-        }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            background-color: var(--bg-color);
-            color: var(--text-primary);
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
 
-        .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
-        
-        h1 { font-size: 32px; font-weight: 600; margin-bottom: 10px; color: var(--text-primary); }
-        
-        p.subtitle { color: var(--text-secondary); font-size: 15px; margin-bottom: 24px; line-height: 1.5; }
+    .app {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
 
-        .error-banner {
-            display: none;
-            background-color: var(--error-bg);
-            border: 1px solid var(--error-border);
-            color: var(--error-text);
-            font-size: 13.5px;
-            line-height: 1.4;
-            padding: 10px 14px;
-            border-radius: 10px;
-            margin-bottom: 18px;
-            text-align: left;
-        }
+    .toolbar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
 
-        .error-banner.visible {
-            display: block;
-        }
-        
-        .input-group { position: relative; margin-bottom: 10px; text-align: left; }
-        
-        .input-group label {
-            position: absolute;
-            top: -10px;
-            left: 15px;
-            background: var(--bg-color);
-            padding: 0 5px;
-            font-size: 12px;
-            color: var(--text-secondary);
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
+    .toolbar input[type="text"],
+    .toolbar select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
 
-        input[type="text"] {
-            width: 100%;
-            padding: 16px;
-            font-size: 16px;
-            border: 1px solid var(--input-border);
-            border-radius: 12px;
-            box-sizing: border-box;
-            outline: none;
-            background-color: var(--input-bg);
-            color: var(--text-primary);
-            transition: border-color 0.2s, background-color 0.3s, color 0.3s;
-        }
+    .toolbar input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+    }
 
-        input[type="text"]:focus { border-color: var(--input-focus); }
-        input[type="text"].input-error { border-color: var(--error-text); }
+    .toolbar input[type="text"]:focus { border-color: var(--accent); }
 
-        .forgot-row {
-            text-align: left;
-            margin-bottom: 20px;
-            padding-left: 4px;
-        }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
 
-        .forgot-row a {
-            display: inline-block;
-            color: var(--link-color);
-            font-size: 14px;
-            text-decoration: none;
-            cursor: pointer;
-        }
+    .btn:hover { background: var(--accent-hover); }
 
-        .forgot-row a:hover { text-decoration: underline; }
+    .btn-secondary {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
 
-        .btn {
-            background: var(--btn-bg);
-            color: var(--btn-text);
-            border: none;
-            padding: 16px;
-            width: 100%;
-            border-radius: 30px;
-            font-size: 16px;
-            cursor: pointer;
-            margin-top: 10px;
-            transition: background 0.2s, color 0.2s;
-        }
+    .btn-secondary:hover { background: #262d3f; }
 
-        .btn:hover { background: var(--btn-hover); }
+    .player-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      user-select: none;
+      touch-action: manipulation;
+    }
 
-        .links {
-            margin-top: 20px;
-            font-size: 14px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-        }
+    .player-container.hide-cursor { cursor: none; }
 
-        .links a {
-            display: inline-block;
-            width: fit-content;
-            color: var(--link-color);
-            text-decoration: none;
-            cursor: pointer;
-        }
-        .links a:hover { text-decoration: underline; }
-    </style>
+    video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .spinner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(255,255,255,0.2);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+    .toast {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(15, 18, 26, 0.9);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .toast.show { opacity: 1; }
+
+    .subtitle-overlay {
+      position: absolute;
+      left: 5%;
+      right: 5%;
+      bottom: 78px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 3;
+      transition: bottom 0.2s ease;
+    }
+
+    .player-container.controls-hidden .subtitle-overlay { bottom: 26px; }
+
+    .subtitle-text {
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.74);
+      color: #fff;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 20px;
+      line-height: 1.4;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+      white-space: pre-wrap;
+    }
+
+    .subtitle-text:empty { display: none; }
+
+    .controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.92) 45%);
+      padding: 28px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: opacity 0.25s ease;
+      z-index: 5;
+    }
+
+    .player-container.controls-hidden .controls {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .progress-wrap {
+      position: relative;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .progress-bar {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      background: rgba(255,255,255,0.22);
+      border-radius: 999px;
+      overflow: hidden;
+      transition: height 0.12s;
+    }
+
+    .progress-wrap:hover .progress-bar { height: 8px; }
+
+    .progress-buffered {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: rgba(255,255,255,0.35);
+      width: 0%;
+    }
+
+    .progress-filled {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+    }
+
+    .seek-tooltip {
+      position: absolute;
+      bottom: 22px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.88);
+      color: #fff;
+      padding: 3px 7px;
+      border-radius: 4px;
+      font-size: 12px;
+      display: none;
+      pointer-events: none;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .controls-left,
+    .controls-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: #fff;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn:hover { background: rgba(255,255,255,0.14); }
+
+    .time-display {
+      font-size: 13px;
+      color: #e5e7eb;
+      font-variant-numeric: tabular-nums;
+      margin-left: 4px;
+    }
+
+    .volume-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    input[type="range"].volume-slider {
+      width: 72px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .ctrl-select {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      max-width: 190px;
+    }
+
+    .ctrl-select option { background: #151923; color: #fff; }
+
+    .badge {
+      background: rgba(255, 87, 34, 0.2);
+      border: 1px solid rgba(255, 87, 34, 0.5);
+      color: #ffab91;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .grid-panels {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card h3 { font-size: 15px; font-weight: 600; color: #fff; }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .row input[type="text"],
+    .row input[type="number"],
+    .row select {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .small-muted {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .status-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #d1d5db;
+      line-height: 1.45;
+    }
+
+    .status-box.warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    .status-box.ok {
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #bbf7d0;
+    }
+
+    .error-banner {
+      display: none;
+      background: rgba(220, 38, 38, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .quality-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quality-chip {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .quality-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    code {
+      background: #0d1017;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 640px) {
+      .volume-wrap { display: none; }
+      .badge { display: none; }
+      .subtitle-text { font-size: 15px; }
+    }
+  </style>
 </head>
 <body>
-
-<div class="container">
-    <h1>Sign in</h1>
-    <p class="subtitle">Use your Email ID or Phone Number. The account will be added to this <span id="deviceType">Desktop</span> and available for our product and services</p>
-
-    <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
-
-    <div class="input-group">
-        <label for="identifier">Email or Mobile</label>
-        <input type="text" id="identifier" placeholder="" autocomplete="off">
+  <div class="app">
+    <div class="toolbar">
+      <input
+        type="text"
+        id="urlInput"
+        value="https://pub-868e267f859e4e61a6b0a9d954fcabfd.r2.dev/Hanuman.Ansh.2026.1080p.Hindi.WEBRip.KMMOVIES.COM.mkv"
+        placeholder="Paste .mkv / .mp4 / .webm URL here..."
+      />
+      <button class="btn" id="loadUrlBtn">Load URL</button>
+      <label class="btn btn-secondary" for="localVideoFile" style="cursor:pointer;">Open Local MKV</label>
+      <input type="file" id="localVideoFile" accept=".mkv,.mp4,.webm,.mov,video/*" hidden />
     </div>
 
-    <div class="forgot-row">
-        <a id="forgotEmailLink" href="/find?session=&get=email">Forgot Email?</a>
+    <div class="error-banner" id="errorBanner"></div>
+
+    <div class="player-container" id="playerContainer">
+      <video id="video" playsinline preload="metadata"></video>
+
+      <div class="spinner" id="spinner"></div>
+      <div class="toast" id="toast"></div>
+
+      <div class="subtitle-overlay">
+        <span class="subtitle-text" id="subtitleText"></span>
+      </div>
+
+      <div class="controls" id="controls">
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar">
+            <div class="progress-buffered" id="progressBuffered"></div>
+            <div class="progress-filled" id="progressFilled"></div>
+          </div>
+          <div class="seek-tooltip" id="seekTooltip">00:00</div>
+        </div>
+
+        <div class="controls-row">
+          <div class="controls-left">
+            <button class="icon-btn" id="playPauseBtn" title="Play/Pause (Space)">▶</button>
+            <button class="icon-btn" id="rewBtn" title="Back 10s (Left Arrow)">↺ 10s</button>
+            <button class="icon-btn" id="fwdBtn" title="Forward 10s (Right Arrow)">10s ↻</button>
+
+            <div class="volume-wrap">
+              <button class="icon-btn" id="muteBtn" title="Mute (M)">🔊</button>
+              <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.02" value="1" />
+            </div>
+
+            <span class="time-display" id="timeDisplay">00:00 / 00:00</span>
+          </div>
+
+          <div class="controls-right">
+            <span class="badge" id="resolutionBadge">No Video</span>
+
+            <select class="ctrl-select" id="speedSelect" title="Playback Speed">
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+            </select>
+
+            <select class="ctrl-select" id="qualitySelect" title="Quality / Source">
+              <option value="auto">Auto</option>
+            </select>
+
+            <select class="ctrl-select" id="audioTrackSelect" title="Audio Track" style="display:none;"></select>
+
+            <select class="ctrl-select" id="subtitleSelect" title="Subtitles">
+              <option value="off">CC: Off</option>
+            </select>
+
+            <button class="icon-btn" id="fitBtn" title="Aspect / Fit Mode">Fit</button>
+            <button class="icon-btn" id="pipBtn" title="Picture-in-Picture (P)">PiP</button>
+            <button class="icon-btn" id="fsBtn" title="Fullscreen (F)">⛶</button>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <button class="btn" id="continueBtn">Continue</button>
-    
-    <div class="links">
-        <a href="http://knox-app.github.io/cloud/links/task#new-account">Create a New Account</a>
-        <a id="accountChooserLink" href="3.html" style="display: none;">Choose an existing account</a>
+    <div class="grid-panels">
+      <div class="card">
+        <h3>Subtitles (Embedded MKV &amp; External .SRT/.VTT)</h3>
+        <div class="status-box" id="mkvSubStatus">
+          Click <b>Load URL</b> or open a local MKV file to scan embedded subtitles.
+        </div>
+        <div class="row">
+          <input type="text" id="corsProxyInput" placeholder="Optional CORS Proxy prefix (e.g. https://worker.workers.dev/?url=)" style="flex:1;" />
+          <button class="btn btn-secondary" id="retryMkvScanBtn">Scan MKV Subs</button>
+        </div>
+        <div class="row">
+          <label class="btn btn-secondary" for="subFileInput" style="cursor:pointer;">Upload .SRT / .VTT</label>
+          <input type="file" id="subFileInput" accept=".srt,.vtt" hidden />
+          <input type="text" id="subUrlInput" placeholder="Or paste .srt / .vtt URL..." style="flex:1;" />
+          <button class="btn" id="loadSubUrlBtn">Load</button>
+        </div>
+        <div class="row">
+          <label class="small-muted">Sync (sec):</label>
+          <button class="btn btn-secondary" id="subMinusBtn">-0.5s</button>
+          <input type="number" id="subDelayInput" value="0" step="0.1" style="width:74px;" />
+          <button class="btn btn-secondary" id="subPlusBtn">+0.5s</button>
+          <label class="small-muted">Size:</label>
+          <select id="subSizeSelect">
+            <option value="16px">Small</option>
+            <option value="20px" selected>Medium</option>
+            <option value="26px">Large</option>
+            <option value="32px">XL</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Quality Switcher &amp; Info</h3>
+        <div class="row">
+          <input type="text" id="qualLabelInput" placeholder="Label (e.g. 720p)" style="width:120px;" />
+          <input type="text" id="qualUrlInput" placeholder="Alternate quality .mkv / .mp4 URL..." style="flex:1;" />
+          <button class="btn" id="addQualityBtn">Add</button>
+        </div>
+        <div class="quality-list" id="qualityList"></div>
+        <p class="small-muted">
+          URL Params supported: <code>?url=...&amp;sub=...&amp;proxy=...</code><br>
+          Shortcuts: <b>Space</b> Play/Pause • <b>←/→</b> ±10s • <b>↑/↓</b> Volume • <b>M</b> Mute • <b>F</b> Fullscreen • <b>P</b> PiP
+        </p>
+      </div>
     </div>
-</div>
+  </div>
 
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-    import { getFirestore, collection, getDocs, query, where, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+  <script>
+    const video = document.getElementById('video');
+    const playerContainer = document.getElementById('playerContainer');
+    const urlInput = document.getElementById('urlInput');
+    const loadUrlBtn = document.getElementById('loadUrlBtn');
+    const localVideoFile = document.getElementById('localVideoFile');
+    const errorBanner = document.getElementById('errorBanner');
+    const spinner = document.getElementById('spinner');
+    const toast = document.getElementById('toast');
 
-    const firebaseConfig = {
-        apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
-        authDomain: "question-metabase.firebaseapp.com",
-        databaseURL: "https://question-metabase-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "question-metabase",
-        storageBucket: "question-metabase.firebasestorage.app",
-        messagingSenderId: "770698198753",
-        appId: "1:770698198753:web:59ae49d78b6013bab5c1a0"
-    };
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const rewBtn = document.getElementById('rewBtn');
+    const fwdBtn = document.getElementById('fwdBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressFilled = document.getElementById('progressFilled');
+    const progressBuffered = document.getElementById('progressBuffered');
+    const seekTooltip = document.getElementById('seekTooltip');
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const resolutionBadge = document.getElementById('resolutionBadge');
+    const speedSelect = document.getElementById('speedSelect');
+    const qualitySelect = document.getElementById('qualitySelect');
+    const audioTrackSelect = document.getElementById('audioTrackSelect');
+    const subtitleSelect = document.getElementById('subtitleSelect');
+    const fitBtn = document.getElementById('fitBtn');
+    const pipBtn = document.getElementById('pipBtn');
+    const fsBtn = document.getElementById('fsBtn');
 
-    /* ================= INLINE ERROR HELPERS ================= */
-    const errorEl = document.getElementById('errorMessage');
-    const identifierInput = document.getElementById('identifier');
+    const subtitleText = document.getElementById('subtitleText');
+    const mkvSubStatus = document.getElementById('mkvSubStatus');
+    const corsProxyInput = document.getElementById('corsProxyInput');
+    const retryMkvScanBtn = document.getElementById('retryMkvScanBtn');
+    const subFileInput = document.getElementById('subFileInput');
+    const subUrlInput = document.getElementById('subUrlInput');
+    const loadSubUrlBtn = document.getElementById('loadSubUrlBtn');
+    const subDelayInput = document.getElementById('subDelayInput');
+    const subMinusBtn = document.getElementById('subMinusBtn');
+    const subPlusBtn = document.getElementById('subPlusBtn');
+    const subSizeSelect = document.getElementById('subSizeSelect');
 
-    function showError(message) {
-        if (errorEl) {
-            errorEl.textContent = message;
-            errorEl.classList.add('visible');
-        }
-        if (identifierInput) {
-            identifierInput.classList.add('input-error');
-        }
+    const qualLabelInput = document.getElementById('qualLabelInput');
+    const qualUrlInput = document.getElementById('qualUrlInput');
+    const addQualityBtn = document.getElementById('addQualityBtn');
+    const qualityList = document.getElementById('qualityList');
+
+    let hideControlsTimer = null;
+    let isSeeking = false;
+    const fitModes = ['contain', 'cover', 'fill'];
+    let fitIndex = 0;
+
+    let qualitySources = [];
+    let currentSourceUrl = '';
+    let currentLocalFile = null;
+
+    let subtitleTracks = [];
+    let activeSubtitleId = 'off';
+    let subtitleDelay = 0;
+
+    // Restore saved proxy setting
+    try {
+      const savedProxy = localStorage.getItem('mkv_cors_proxy');
+      if (savedProxy) corsProxyInput.value = savedProxy;
+    } catch {}
+
+    corsProxyInput.addEventListener('input', () => {
+      try { localStorage.setItem('mkv_cors_proxy', corsProxyInput.value.trim()); } catch {}
+    });
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function showError(msg) {
+      errorBanner.innerHTML = msg;
+      errorBanner.style.display = 'block';
     }
 
     function clearError() {
-        if (errorEl) {
-            errorEl.textContent = '';
-            errorEl.classList.remove('visible');
-        }
-        if (identifierInput) {
-            identifierInput.classList.remove('input-error');
-        }
+      errorBanner.style.display = 'none';
+      errorBanner.innerHTML = '';
     }
 
-    if (identifierInput) {
-        identifierInput.addEventListener('input', clearError);
-        identifierInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                document.getElementById('continueBtn').click();
-            }
+    function setSubStatus(msg, type = '') {
+      mkvSubStatus.className = 'status-box' + (type ? ' ' + type : '');
+      mkvSubStatus.innerHTML = msg;
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      const pad = (n) => String(n).padStart(2, '0');
+      return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    }
+
+    // =========================================================================
+    // Matroska (EBML) Embedded Subtitle Extractor
+    // =========================================================================
+    const mkvState = {
+      active: false,
+      url: null,
+      file: null,
+      segmentDataOffset: 0,
+      timestampScale: 1000000,
+      subTracks: {},
+      cues: [],
+      firstClusterOffset: 0,
+      fetchedClusters: new Set(),
+      fetchingClusters: new Set(),
+      seqOffset: 0,
+      seqScanning: false,
+      seqDone: false,
+      lastSeqTime: -1,
+      sessionToken: 0
+    };
+
+    function getFetchUrl(rawUrl) {
+      const proxy = corsProxyInput.value.trim();
+      if (!proxy) return rawUrl;
+      return proxy + encodeURIComponent(rawUrl);
+    }
+
+    async function readByteRange(start, endInclusive, token) {
+      if (token !== mkvState.sessionToken) throw new Error('ABORTED');
+
+      if (mkvState.file) {
+        if (start >= mkvState.file.size) return new Uint8Array(0);
+        const slice = mkvState.file.slice(start, Math.min(endInclusive + 1, mkvState.file.size));
+        return new Uint8Array(await slice.arrayBuffer());
+      }
+
+      const fetchUrl = getFetchUrl(mkvState.url);
+      const res = await fetch(fetchUrl, {
+        headers: { Range: `bytes=${start}-${endInclusive}` }
+      });
+
+      if (!res.ok && res.status !== 206) {
+        if (res.status === 416) return new Uint8Array(0);
+        throw new Error(`HTTP_${res.status}`);
+      }
+
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (res.status === 200 && buf.length > (endInclusive - start + 1)) {
+        return buf.slice(start, endInclusive + 1);
+      }
+      return buf;
+    }
+
+    function readEbmlId(buf, pos) {
+      if (pos >= buf.length) return null;
+      const b0 = buf[pos];
+      let len = 0;
+      if (b0 & 0x80) len = 1;
+      else if (b0 & 0x40) len = 2;
+      else if (b0 & 0x20) len = 3;
+      else if (b0 & 0x10) len = 4;
+      else return null;
+      if (pos + len > buf.length) return null;
+      let id = 0;
+      for (let i = 0; i < len; i++) id = id * 256 + buf[pos + i];
+      return { id, len };
+    }
+
+    function readEbmlSize(buf, pos) {
+      if (pos >= buf.length) return null;
+      const b0 = buf[pos];
+      let len = 0;
+      for (let i = 0; i < 8; i++) {
+        if (b0 & (0x80 >> i)) { len = i + 1; break; }
+      }
+      if (!len || pos + len > buf.length) return null;
+      const mask = (0x80 >> (len - 1)) - 1;
+      let val = b0 & mask;
+      let allOnes = (val === mask);
+      for (let i = 1; i < len; i++) {
+        const b = buf[pos + i];
+        if (b !== 0xff) allOnes = false;
+        val = val * 256 + b;
+      }
+      return { size: allOnes ? Infinity : val, len };
+    }
+
+    function readUint(buf, pos, len) {
+      let val = 0;
+      for (let i = 0; i < len; i++) val = val * 256 + buf[pos + i];
+      return val;
+    }
+
+    function readUtf8(buf, pos, len) {
+      return new TextDecoder('utf-8').decode(buf.subarray(pos, pos + len));
+    }
+
+    function iterateEbmlElements(buf, start, end, callback) {
+      let pos = start;
+      while (pos < end && pos < buf.length) {
+        const idInfo = readEbmlId(buf, pos);
+        if (!idInfo) break;
+        const sizeInfo = readEbmlSize(buf, pos + idInfo.len);
+        if (!sizeInfo) break;
+        const dataStart = pos + idInfo.len + sizeInfo.len;
+        const dataEnd = sizeInfo.size === Infinity ? end : Math.min(end, dataStart + sizeInfo.size);
+        callback(idInfo.id, dataStart, dataEnd, pos);
+        if (sizeInfo.size === Infinity) break;
+        pos = dataStart + sizeInfo.size;
+      }
+    }
+
+    function parseInfoElement(buf, start, end) {
+      iterateEbmlElements(buf, start, end, (id, dStart, dEnd) => {
+        if (id === 0x2AD7B1) {
+          mkvState.timestampScale = readUint(buf, dStart, dEnd - dStart) || 1000000;
+        }
+      });
+    }
+
+    function parseTracksElement(buf, start, end) {
+      iterateEbmlElements(buf, start, end, (id, dStart, dEnd) => {
+        if (id !== 0xAE) return;
+        let trackNumber = 0;
+        let trackType = 0;
+        let codecId = '';
+        let lang = '';
+        let name = '';
+
+        iterateEbmlElements(buf, dStart, dEnd, (tid, ts, te) => {
+          const len = te - ts;
+          if (tid === 0xD7) trackNumber = readUint(buf, ts, len);
+          else if (tid === 0x83) trackType = readUint(buf, ts, len);
+          else if (tid === 0x86) codecId = readUtf8(buf, ts, len).replace(/\0/g, '');
+          else if (tid === 0x22B59C || tid === 0x22B59D) lang = readUtf8(buf, ts, len).replace(/\0/g, '');
+          else if (tid === 0x536E) name = readUtf8(buf, ts, len).replace(/\0/g, '');
         });
+
+        if (trackType === 17 && trackNumber > 0) {
+          const labelParts = [name, lang ? lang.toUpperCase() : '', codecId].filter(Boolean);
+          mkvState.subTracks[trackNumber] = {
+            id: `mkv-${trackNumber}`,
+            name: labelParts.join(' • ') || `Subtitle ${trackNumber}`,
+            sourceType: 'mkv',
+            trackNumber,
+            codecId,
+            cues: []
+          };
+        }
+      });
     }
 
-    /* ================= DEVICE TYPE DETECTION ================= */
-    function getDeviceType() {
-        const ua = navigator.userAgent || "";
-        const isIPadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
-        const isTablet = isIPadOS || /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
-        const isPhone = /Mobi|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
-
-        if (isTablet) return "Tablet";
-        if (isPhone) return "Phone";
-        return "Desktop";
-    }
-
-    const deviceTypeEl = document.getElementById('deviceType');
-    if (deviceTypeEl) {
-        deviceTypeEl.textContent = getDeviceType();
-    }
-
-    // Safeguard localStorage JSON parsing to prevent script crashes
-    try {
-        if (localStorage.getItem('saved_accounts')) {
-            let accounts = JSON.parse(localStorage.getItem('saved_accounts'));
-            if (accounts && accounts.length > 0) {
-                document.getElementById('accountChooserLink').style.display = 'inline-block';
-            }
-        }
-    } catch (e) {
-        console.error("Local storage read error:", e);
-    }
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const rawSession = urlParams.get('session');
-    let session = rawSession ? rawSession.trim() : "";
-    const hasContinueParam = urlParams.has('continue') && urlParams.get('continue').trim() !== "";
-    let continueUrl = hasContinueParam ? urlParams.get('continue') : '4.html';
-    const provider = urlParams.get('provider');
-    let hasResolvedProviderRedirect = false;
-    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
-
-    /* ================= URL BUILDERS ================= */
-    function buildStep2Url() {
-        let redirectUrl = `2.html?session=${encodeURIComponent(session)}&continue=${encodeURIComponent(continueUrl)}`;
-        if (provider) {
-            redirectUrl += `&provider=${encodeURIComponent(provider)}`;
-        }
-        if (theme) {
-            redirectUrl += `&theme=${encodeURIComponent(theme)}`;
-        }
-        return redirectUrl;
-    }
-
-    function buildFindUrl() {
-        let findUrl = `/find?session=${encodeURIComponent(session || '')}&get=email`;
-        if (theme) {
-            findUrl += `&theme=${encodeURIComponent(theme)}`;
-        }
-        return findUrl;
-    }
-
-    function updateForgotEmailHref() {
-        const forgotLink = document.getElementById('forgotEmailLink');
-        if (forgotLink) {
-            forgotLink.href = buildFindUrl();
-        }
-    }
-
-    updateForgotEmailHref();
-
-    document.getElementById('forgotEmailLink').addEventListener('click', (e) => {
-        e.preventDefault();
-        window.location.href = buildFindUrl();
-    });
-
-    /* ================= LIVE THEME ================= */
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-    function applyTheme() {
-        if (theme === "dark" || theme === "d") {
-            document.body.classList.add("dark");
-            return;
-        }
-        if (theme === "light" || theme === "l") {
-            document.body.classList.remove("dark");
-            return;
-        }
-        if (mediaQuery.matches) {
-            document.body.classList.add("dark");
-        } else {
-            document.body.classList.remove("dark");
-        }
-    }
-
-    applyTheme();
-
-    mediaQuery.addEventListener("change", () => {
-        if (!theme) {
-            applyTheme();
-        }
-    });
-
-    /* ================= 24-HOUR SESSION CLEANUP ================= */
-    function parseDocTimestampMs(data) {
-        const raw = data["Created_ON"] !== undefined ? data["Created_ON"] : data["createdAt"];
-        if (raw === undefined || raw === null) return null;
-        if (typeof raw.toMillis === "function") return raw.toMillis();
-        if (typeof raw.seconds === "number") return raw.seconds * 1000;
-        if (typeof raw === "number") return raw;
-        const parsed = Date.parse(String(raw));
-        return Number.isNaN(parsed) ? null : parsed;
-    }
-
-    async function cleanupExpiredSessions() {
-        try {
-            const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
-            const snapshot = await getDocs(collection(db, "ASPX Keys"));
-            const deletions = [];
-
-            snapshot.forEach((docSnap) => {
-                if (docSnap.id === session) return;
-                const createdMs = parseDocTimestampMs(docSnap.data());
-                if (createdMs !== null && createdMs <= cutoffMs) {
-                    deletions.push(deleteDoc(docSnap.ref));
-                }
+    function parseCuesElement(buf, start, end) {
+      const cues = [];
+      const scaleSec = mkvState.timestampScale / 1e9;
+      iterateEbmlElements(buf, start, end, (id, dStart, dEnd) => {
+        if (id !== 0xBB) return;
+        let cueTime = 0;
+        let clusterPos = -1;
+        iterateEbmlElements(buf, dStart, dEnd, (cid, cs, ce) => {
+          if (cid === 0xB3) {
+            cueTime = readUint(buf, cs, ce - cs);
+          } else if (cid === 0xB7) {
+            iterateEbmlElements(buf, cs, ce, (pid, ps, pe) => {
+              if (pid === 0xF1 && clusterPos === -1) {
+                clusterPos = readUint(buf, ps, pe - ps);
+              }
             });
-
-            if (deletions.length > 0) {
-                await Promise.allSettled(deletions);
-            }
-        } catch (err) {
-            console.error("Expired session cleanup error:", err);
+          }
+        });
+        if (clusterPos >= 0) {
+          cues.push({
+            timeSec: cueTime * scaleSec,
+            clusterOffset: mkvState.segmentDataOffset + clusterPos
+          });
         }
+      });
+      const seen = new Set();
+      mkvState.cues = cues
+        .filter(c => (seen.has(c.clusterOffset) ? false : seen.add(c.clusterOffset)))
+        .sort((a, b) => a.timeSec - b.timeSec);
     }
 
-    // 1. Fetch Provider/Sulg Redirect URL from "API Keys" collection
-    async function resolveProvider() {
-        if (provider) {
-            try {
-                const q = query(collection(db, "API Keys"), where("Sulg", "==", provider));
-                const querySnapshot = await getDocs(q);
-                if (!querySnapshot.empty) {
-                    const providerData = querySnapshot.docs[0].data();
-                    if (providerData["Redirect"]) {
-                        continueUrl = providerData["Redirect"];
-                        hasResolvedProviderRedirect = true;
-                    }
-                }
-            } catch (err) {
-                console.error("Failed to fetch provider details:", err);
-            }
+    function decodeSubtitlePayload(codecId, payloadBytes) {
+      const raw = new TextDecoder('utf-8').decode(payloadBytes);
+      if (codecId.includes('ASS') || codecId.includes('SSA')) {
+        let commas = 0;
+        let idx = -1;
+        for (let i = 0; i < raw.length; i++) {
+          if (raw[i] === ',') {
+            commas++;
+            if (commas === 8) { idx = i + 1; break; }
+          }
         }
+        const txt = idx >= 0 ? raw.slice(idx) : raw;
+        return txt
+          .replace(/\{[^}]*\}/g, '')
+          .replace(/\\N/gi, '\n')
+          .replace(/\\n/gi, '\n')
+          .replace(/\\h/g, ' ')
+          .trim();
+      }
+      return raw
+        .replace(/\{[^}]*\}/g, '')
+        .replace(/<[^>]+>/g, '')
+        .trim();
     }
 
-    // 2. Session Generation (only when session= is missing/empty), Continue Storage, & Existing Lotus/Email Check
-    async function initSession() {
-        const cleanupPromise = cleanupExpiredSessions();
+    function parseBlockAndEmit(buf, bStart, bEnd, clusterTimeTicks, durationTicks) {
+      const trackVint = readEbmlSize(buf, bStart);
+      if (!trackVint) return;
+      const trackNum = trackVint.size;
+      const trackObj = mkvState.subTracks[trackNum];
+      if (!trackObj) return;
 
-        if (!session) {
-            session = Math.floor(1000000000 + Math.random() * 9000000000).toString();
-            updateForgotEmailHref();
+      const headerPos = bStart + trackVint.len;
+      if (headerPos + 3 > bEnd) return;
 
-            try {
-                const updatedParams = new URLSearchParams(window.location.search);
-                updatedParams.set('session', session);
-                const newUrl = `${window.location.pathname}?${updatedParams.toString()}${window.location.hash}`;
-                window.history.replaceState({}, '', newUrl);
-            } catch (err) {
-                console.warn("Unable to update URL via replaceState:", err);
+      let relTime = (buf[headerPos] << 8) | buf[headerPos + 1];
+      if (relTime >= 32768) relTime -= 65536;
+
+      const scaleSec = mkvState.timestampScale / 1e9;
+      const startSec = (clusterTimeTicks + relTime) * scaleSec;
+      const durSec = durationTicks > 0 ? durationTicks * scaleSec : 3.5;
+
+      const text = decodeSubtitlePayload(trackObj.codecId, buf.subarray(headerPos + 3, bEnd));
+      if (!text) return;
+
+      const exists = trackObj.cues.some(c => Math.abs(c.start - startSec) < 0.01 && c.text === text);
+      if (!exists) {
+        trackObj.cues.push({ start: startSec, end: startSec + durSec, text });
+      }
+    }
+
+    function parseClusterBytes(buf, start, end) {
+      let clusterTime = 0;
+      iterateEbmlElements(buf, start, end, (id, dStart, dEnd) => {
+        if (id === 0xE7) {
+          clusterTime = readUint(buf, dStart, dEnd - dStart);
+          mkvState.lastSeqTime = Math.max(mkvState.lastSeqTime, clusterTime * (mkvState.timestampScale / 1e9));
+        } else if (id === 0xA3) {
+          parseBlockAndEmit(buf, dStart, dEnd, clusterTime, 0);
+        } else if (id === 0xA0) {
+          let blockStart = -1, blockEnd = -1, dur = 0;
+          iterateEbmlElements(buf, dStart, dEnd, (gid, gs, ge) => {
+            if (gid === 0xA1) { blockStart = gs; blockEnd = ge; }
+            else if (gid === 0x9B) { dur = readUint(buf, gs, ge - gs); }
+          });
+          if (blockStart !== -1) {
+            parseBlockAndEmit(buf, blockStart, blockEnd, clusterTime, dur);
+          }
+        }
+      });
+    }
+
+    async function initMkvSubtitles(url, file = null) {
+      mkvState.sessionToken++;
+      const token = mkvState.sessionToken;
+
+      mkvState.active = false;
+      mkvState.url = url;
+      mkvState.file = file;
+      mkvState.segmentDataOffset = 0;
+      mkvState.timestampScale = 1000000;
+      mkvState.subTracks = {};
+      mkvState.cues = [];
+      mkvState.firstClusterOffset = 0;
+      mkvState.fetchedClusters.clear();
+      mkvState.fetchingClusters.clear();
+      mkvState.seqOffset = 0;
+      mkvState.seqScanning = false;
+      mkvState.seqDone = false;
+      mkvState.lastSeqTime = -1;
+
+      subtitleTracks = subtitleTracks.filter(t => t.sourceType !== 'mkv');
+      if (activeSubtitleId.startsWith('mkv-')) activeSubtitleId = 'off';
+      renderSubtitleSelect();
+
+      setSubStatus('Scanning MKV header for embedded subtitle tracks...');
+
+      try {
+        const headBuf = await readByteRange(0, 524287, token);
+        if (token !== mkvState.sessionToken) return;
+
+        const firstId = readEbmlId(headBuf, 0);
+        if (!firstId || firstId.id !== 0x1A45DFA3) {
+          setSubStatus('Not a Matroska (.mkv) container or no EBML header found.');
+          return;
+        }
+
+        let segDataOffset = -1;
+        iterateEbmlElements(headBuf, 0, headBuf.length, (id, dStart) => {
+          if (id === 0x18538067 && segDataOffset === -1) segDataOffset = dStart;
+        });
+
+        if (segDataOffset === -1) {
+          setSubStatus('Could not locate MKV Segment header.');
+          return;
+        }
+        mkvState.segmentDataOffset = segDataOffset;
+
+        let tracksFound = false;
+        let cuesFound = false;
+        const seekPositions = { tracks: -1, info: -1, cues: -1 };
+
+        let pos = segDataOffset;
+        while (pos < headBuf.length) {
+          const idInfo = readEbmlId(headBuf, pos);
+          if (!idInfo) break;
+          const sizeInfo = readEbmlSize(headBuf, pos + idInfo.len);
+          if (!sizeInfo) break;
+          const dStart = pos + idInfo.len + sizeInfo.len;
+          const dEnd = sizeInfo.size === Infinity ? headBuf.length : dStart + sizeInfo.size;
+
+          if (idInfo.id === 0x1F43B675) {
+            if (!mkvState.firstClusterOffset) mkvState.firstClusterOffset = pos;
+            break;
+          }
+
+          if (dEnd <= headBuf.length) {
+            if (idInfo.id === 0x1549A966) {
+              parseInfoElement(headBuf, dStart, dEnd);
+            } else if (idInfo.id === 0x1654AE6B) {
+              parseTracksElement(headBuf, dStart, dEnd);
+              tracksFound = true;
+            } else if (idInfo.id === 0x1C53BB6B) {
+              parseCuesElement(headBuf, dStart, dEnd);
+              cuesFound = true;
+            } else if (idInfo.id === 0x114D9B74) {
+              iterateEbmlElements(headBuf, dStart, dEnd, (sid, ss, se) => {
+                if (sid !== 0x4DBB) return;
+                let seekId = 0, seekPos = -1;
+                iterateEbmlElements(headBuf, ss, se, (kid, ks, ke) => {
+                  if (kid === 0x53AB) seekId = readUint(headBuf, ks, ke - ks);
+                  else if (kid === 0x53AC) seekPos = readUint(headBuf, ks, ke - ks);
+                });
+                if (seekId === 0x1654AE6B) seekPositions.tracks = seekPos;
+                else if (seekId === 0x1549A966) seekPositions.info = seekPos;
+                else if (seekId === 0x1C53BB6B) seekPositions.cues = seekPos;
+              });
             }
+          }
+          if (sizeInfo.size === Infinity) break;
+          pos = dEnd;
+        }
 
-            try {
-                await setDoc(doc(db, "ASPX Keys", session), {
-                    Continue: continueUrl,
-                    Created_ON: new Date()
-                }, { merge: true });
-            } catch (err) {
-                console.error("Session database write failed:", err);
+        if (!tracksFound && seekPositions.tracks >= 0) {
+          const absPos = segDataOffset + seekPositions.tracks;
+          const tBuf = await readByteRange(absPos, absPos + 131071, token);
+          const tid = readEbmlId(tBuf, 0);
+          const tsz = tid ? readEbmlSize(tBuf, tid.len) : null;
+          if (tid && tid.id === 0x1654AE6B && tsz) {
+            const fullEnd = tid.len + tsz.len + tsz.size;
+            let fullBuf = tBuf;
+            if (fullEnd > tBuf.length) {
+              fullBuf = await readByteRange(absPos, absPos + fullEnd - 1, token);
             }
+            parseTracksElement(fullBuf, tid.len + tsz.len, fullEnd);
+            tracksFound = true;
+          }
+        }
 
-            return false;
+        if (!cuesFound && seekPositions.cues >= 0) {
+          const absPos = segDataOffset + seekPositions.cues;
+          const cBuf = await readByteRange(absPos, absPos + 262143, token);
+          const cid = readEbmlId(cBuf, 0);
+          const csz = cid ? readEbmlSize(cBuf, cid.len) : null;
+          if (cid && cid.id === 0x1C53BB6B && csz) {
+            const fullEnd = cid.len + csz.len + csz.size;
+            let fullBuf = cBuf;
+            if (fullEnd > cBuf.length && csz.size < 8 * 1024 * 1024) {
+              fullBuf = await readByteRange(absPos, absPos + fullEnd - 1, token);
+            }
+            parseCuesElement(fullBuf, cid.len + csz.len, Math.min(fullBuf.length, fullEnd));
+            cuesFound = true;
+          }
+        }
+
+        if (token !== mkvState.sessionToken) return;
+
+        const foundTracks = Object.values(mkvState.subTracks);
+        if (foundTracks.length === 0) {
+          setSubStatus('No embedded subtitle tracks found in this MKV header.');
+          return;
+        }
+
+        foundTracks.forEach(t => subtitleTracks.push(t));
+        const firstText = foundTracks.find(t => t.codecId.includes('UTF8') || t.codecId.includes('ASS') || t.codecId.includes('SSA')) || foundTracks[0];
+        activeSubtitleId = firstText.id;
+        mkvState.active = true;
+        mkvState.seqOffset = mkvState.firstClusterOffset || segDataOffset;
+
+        renderSubtitleSelect();
+
+        const hasImageOnly = !foundTracks.some(t => t.codecId.includes('UTF8') || t.codecId.includes('ASS') || t.codecId.includes('SSA'));
+        if (hasImageOnly) {
+          setSubStatus(
+            `Found ${foundTracks.length} embedded track(s), but they use image-based subtitles (${foundTracks.map(t => t.codecId).join(', ')}) which require external .srt/.vtt in browsers.`,
+            'warn'
+          );
+          return;
+        }
+
+        setSubStatus(
+          `Found <b>${foundTracks.length}</b> embedded MKV subtitle track(s). ` +
+          (mkvState.cues.length > 0 ? `Seek index loaded (${mkvState.cues.length} clusters).` : `Streaming sequentially.`),
+          'ok'
+        );
+        showToast(`Embedded subtitles ready: ${firstText.name}`);
+
+        ensureMkvSubtitlesAt(video.currentTime || 0);
+      } catch (err) {
+        if (err.message === 'ABORTED') return;
+        setSubStatus(
+          `<b>Could not read embedded MKV subtitles from URL</b> (${err.message}).<br>
+           The remote server likely lacks CORS headers (<code>Access-Control-Allow-Origin: *</code>).<br>
+           <b>Fix:</b> Paste a CORS Proxy URL above, open the MKV locally, or upload a <code>.srt/.vtt</code> file.`,
+          'warn'
+        );
+      }
+    }
+
+    async function fetchAndParseClusterAt(cueIndex, token) {
+      const cue = mkvState.cues[cueIndex];
+      if (!cue) return;
+      const start = cue.clusterOffset;
+      if (mkvState.fetchedClusters.has(start) || mkvState.fetchingClusters.has(start)) return;
+
+      mkvState.fetchingClusters.add(start);
+      try {
+        const nextCue = mkvState.cues[cueIndex + 1];
+        let approxLen = nextCue ? (nextCue.clusterOffset - start) : 2 * 1024 * 1024;
+        approxLen = Math.min(Math.max(approxLen, 65536), 8 * 1024 * 1024);
+
+        let buf = await readByteRange(start, start + approxLen - 1, token);
+        const cid = readEbmlId(buf, 0);
+        const csz = cid ? readEbmlSize(buf, cid.len) : null;
+
+        if (cid && cid.id === 0x1F43B675 && csz && csz.size !== Infinity) {
+          const totalLen = cid.len + csz.len + csz.size;
+          if (totalLen > buf.length && totalLen <= 12 * 1024 * 1024) {
+            buf = await readByteRange(start, start + totalLen - 1, token);
+          }
+          parseClusterBytes(buf, cid.len + csz.len, Math.min(buf.length, totalLen));
+        } else if (cid && cid.id === 0x1F43B675 && csz) {
+          parseClusterBytes(buf, cid.len + csz.len, buf.length);
+        }
+
+        mkvState.fetchedClusters.add(start);
+        updateSubtitleDisplay();
+      } catch {
+        // Ignore transient cluster read failure
+      } finally {
+        mkvState.fetchingClusters.delete(start);
+      }
+    }
+
+    async function scanSequentialClusters(targetTimeSec, token) {
+      if (mkvState.seqScanning || mkvState.seqDone) return;
+      if (mkvState.lastSeqTime > targetTimeSec + 20) return;
+      mkvState.seqScanning = true;
+      try {
+        let safety = 0;
+        while (!mkvState.seqDone && mkvState.lastSeqTime <= targetTimeSec + 20 && safety < 6) {
+          safety++;
+          const start = mkvState.seqOffset;
+          const buf = await readByteRange(start, start + 2 * 1024 * 1024 - 1, token);
+          if (buf.length === 0) { mkvState.seqDone = true; break; }
+
+          const eid = readEbmlId(buf, 0);
+          const esz = eid ? readEbmlSize(buf, eid.len) : null;
+          if (!eid || !esz || esz.size === Infinity) { mkvState.seqDone = true; break; }
+
+          const totalLen = eid.len + esz.len + esz.size;
+          if (eid.id === 0x1F43B675) {
+            let fullBuf = buf;
+            if (totalLen > buf.length && totalLen <= 12 * 1024 * 1024) {
+              fullBuf = await readByteRange(start, start + totalLen - 1, token);
+            }
+            if (totalLen <= fullBuf.length) {
+              parseClusterBytes(fullBuf, eid.len + esz.len, totalLen);
+            }
+          }
+          mkvState.seqOffset += totalLen;
+          updateSubtitleDisplay();
+        }
+      } catch {
+        // Ignore transient error
+      } finally {
+        mkvState.seqScanning = false;
+      }
+    }
+
+    function ensureMkvSubtitlesAt(timeSec) {
+      if (!mkvState.active) return;
+      const token = mkvState.sessionToken;
+      const cues = mkvState.cues;
+
+      if (cues.length === 0) {
+        scanSequentialClusters(timeSec, token);
+        return;
+      }
+
+      let lo = 0, hi = cues.length - 1, idx = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (cues[mid].timeSec <= timeSec) {
+          idx = mid;
+          lo = mid + 1;
         } else {
-            updateForgotEmailHref();
-            try {
-                const sessionRef = doc(db, "ASPX Keys", session);
-                const sessionSnap = await getDoc(sessionRef);
-
-                if (sessionSnap.exists()) {
-                    const sessionData = sessionSnap.data();
-
-                    // Preserve stored Continue if URL didn't explicitly supply one
-                    if (!hasContinueParam && !hasResolvedProviderRedirect && sessionData["Continue"]) {
-                        continueUrl = sessionData["Continue"];
-                    } else if (hasContinueParam || hasResolvedProviderRedirect) {
-                        await setDoc(sessionRef, { Continue: continueUrl }, { merge: true });
-                    }
-
-                    // If Lotus is present in ASPX Keys (set internally), log in user without password and redirect to 2.html
-                    if (sessionData["Lotus"] && String(sessionData["Lotus"]).trim() !== "") {
-                        const lotusFromAspx = String(sessionData["Lotus"]).trim();
-                        document.getElementById('continueBtn').innerText = "Logging in...";
-                        const q = query(collection(db, "UARM"), where("Lotus", "==", lotusFromAspx));
-                        const querySnapshot = await getDocs(q);
-
-                        if (!querySnapshot.empty) {
-                            const userData = querySnapshot.docs[0].data();
-                            saveAccountAndLogin(userData);
-                        }
-
-                        await cleanupPromise;
-                        window.location.href = buildStep2Url();
-                        return true;
-                    }
-
-                    // If Email is already present in ASPX Keys, redirect directly to 2.html (without Lotus)
-                    if (sessionData["Email"] && String(sessionData["Email"]).trim() !== "") {
-                        await cleanupPromise;
-                        window.location.href = buildStep2Url();
-                        return true;
-                    }
-                } else {
-                    await setDoc(sessionRef, {
-                        Continue: continueUrl,
-                        Created_ON: new Date()
-                    }, { merge: true });
-                }
-            } catch (err) {
-                console.error("Session check/update failed:", err);
-            }
-            return false;
+          hi = mid - 1;
         }
+      }
+
+      for (let i = Math.max(0, idx); i < Math.min(cues.length, idx + 3); i++) {
+        fetchAndParseClusterAt(i, token);
+      }
     }
 
-    // 3. Auto Login Checks (Passwordless & Lotus Link - separate purpose)
-    async function checkAutoLogins(alreadyRedirecting) {
-        if (alreadyRedirecting) return;
+    // =========================================================================
+    // Video Source & Quality Controls
+    // =========================================================================
+    function loadSource(url, label = 'Source', preserveTime = false, localFileObj = null) {
+      if (!url) return;
+      clearError();
 
-        try {
-            // A. Existing SafeOpt Passwordless Check
-            if (urlParams.get('env') === 'safeopt' && urlParams.get('e') && urlParams.get('p')) {
-                const email = urlParams.get('e');
-                const pass = urlParams.get('p');
-                
-                const q = query(collection(db, "UARM"), where("Email", "==", email), where("Password", "==", pass));
-                const querySnapshot = await getDocs(q);
-                
-                if (!querySnapshot.empty) {
-                    const userData = querySnapshot.docs[0].data();
-                    saveAccountAndLogin(userData);
-                    window.location.href = continueUrl;
-                    return;
-                } else {
-                    showError("Invalid passwordless login link.");
-                }
-            }
+      const resumeTime = preserveTime ? video.currentTime : 0;
+      const wasPlaying = preserveTime ? !video.paused : true;
 
-            // B. Automatic Lotus ID Login Check
-            const lotusId = urlParams.get('lotus') || urlParams.get('Lotus');
-            if (lotusId) {
-                document.getElementById('continueBtn').innerText = "Logging in...";
-                const q = query(collection(db, "UARM"), where("Lotus", "==", lotusId));
-                const querySnapshot = await getDocs(q);
-                
-                if (!querySnapshot.empty) {
-                    const userData = querySnapshot.docs[0].data();
-                    saveAccountAndLogin(userData);
-                    window.location.href = continueUrl;
-                } else {
-                    showError("Invalid automatic login token.");
-                    document.getElementById('continueBtn').innerText = "Continue";
-                }
-            }
-        } catch (err) {
-            console.error("Auto-login error:", err);
+      currentSourceUrl = url;
+      currentLocalFile = localFileObj;
+      spinner.style.display = 'block';
+      resolutionBadge.textContent = 'Loading...';
+
+      if (!qualitySources.some(q => q.url === url)) {
+        const autoLabel = guessQualityLabel(url) || label;
+        qualitySources.unshift({ label: autoLabel, url });
+      }
+      renderQualityControls();
+
+      video.src = url;
+      video.load();
+
+      const onLoaded = () => {
+        video.removeEventListener('loadedmetadata', onLoaded);
+        if (preserveTime && resumeTime > 0 && resumeTime < video.duration) {
+          video.currentTime = resumeTime;
         }
+        updateResolutionBadge();
+        inspectNativeTracks();
+        if (wasPlaying) {
+          video.play().catch(() => { playPauseBtn.textContent = '▶'; });
+        }
+      };
+
+      video.addEventListener('loadedmetadata', onLoaded);
+
+      if (/\.mkv(\?|$)/i.test(url) || localFileObj) {
+        initMkvSubtitles(url, localFileObj);
+      } else {
+        setSubStatus('Non-MKV URL loaded. Upload or load external .srt/.vtt if needed.');
+      }
     }
 
-    function saveAccountAndLogin(userData) {
-        try {
-            let accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
-            const email = userData["Email"];
-            const firstName = userData["First Name"];
-            const lotus = userData["Lotus"];
-
-            if (email && !accounts.some(acc => acc.email === email)) {
-                accounts.push({ email: email, firstName: firstName || "", lotus: lotus || "" });
-                localStorage.setItem('saved_accounts', JSON.stringify(accounts));
-            }
-            localStorage.setItem('active_user', JSON.stringify(userData));
-        } catch (e) {
-            console.error("Local storage save error:", e);
-        }
+    function guessQualityLabel(url) {
+      const m = url.match(/(2160p|4k|1080p|720p|480p|360p)/i);
+      return m ? m[1] : 'Original';
     }
 
-    // Initialize in sequence: Provider -> Session (and cleanup) -> Auto-logins
-    resolveProvider()
-        .then(initSession)
-        .then(checkAutoLogins);
+    function updateResolutionBadge() {
+      if (video.videoWidth && video.videoHeight) {
+        const h = video.videoHeight;
+        let tag = `${h}p`;
+        if (h >= 2160) tag = '4K';
+        else if (h >= 1080) tag = '1080p';
+        else if (h >= 720) tag = '720p';
+        resolutionBadge.textContent = `${tag} • ${video.videoWidth}×${video.videoHeight}`;
+      } else {
+        resolutionBadge.textContent = 'Audio / Unknown';
+      }
+    }
 
-    // 4. Handle Manual Form Submit
-    document.getElementById('continueBtn').addEventListener('click', async () => {
-        clearError();
-        let identifier = document.getElementById('identifier').value.trim();
-        if (!identifier) {
-            showError("Please enter your Email ID or Phone Number.");
-            return;
-        }
+    function renderQualityControls() {
+      qualitySelect.innerHTML = '';
+      qualityList.innerHTML = '';
 
-        // Format identifier
-        const isMobile = /^\+?\d+$/.test(identifier);
-        if (!isMobile && !identifier.includes('@')) {
-            identifier += '@perplexity.com';
-        }
+      qualitySources.forEach(q => {
+        const opt = document.createElement('option');
+        opt.value = q.url;
+        opt.textContent = q.label;
+        if (q.url === currentSourceUrl) opt.selected = true;
+        qualitySelect.appendChild(opt);
 
-        const continueBtn = document.getElementById('continueBtn');
-        continueBtn.innerText = "Checking...";
-        continueBtn.disabled = true;
-        
-        try {
-            // Ensure session exists before writing if user clicked fast
-            if (!session) {
-                session = Math.floor(1000000000 + Math.random() * 9000000000).toString();
-            }
+        const chip = document.createElement('button');
+        chip.className = 'quality-chip' + (q.url === currentSourceUrl ? ' active' : '');
+        chip.textContent = q.label;
+        chip.onclick = () => {
+          if (q.url !== currentSourceUrl) {
+            loadSource(q.url, q.label, true);
+            showToast(`Switched to ${q.label}`);
+          }
+        };
+        qualityList.appendChild(chip);
+      });
+    }
 
-            // Check UARM Database using Capitalized fields
-            let q;
-            if (isMobile) {
-                q = query(collection(db, "UARM"), where("Phone Number", "==", identifier));
-            } else {
-                q = query(collection(db, "UARM"), where("Email", "==", identifier));
-            }
-
-            const querySnapshot = await getDocs(q);
-            
-            if (querySnapshot.empty) {
-                showError("No user found from this Credentials");
-                continueBtn.innerText = "Continue";
-                continueBtn.disabled = false;
-                return;
-            }
-
-            // If Phone Number is linked with multiple accounts, redirect to /find?session=<id>&get=email
-            if (isMobile && querySnapshot.size > 1) {
-                await setDoc(doc(db, "ASPX Keys", session), {
-                    "Phone Number": identifier,
-                    Continue: continueUrl,
-                    Created_ON: new Date()
-                }, { merge: true });
-
-                window.location.href = buildFindUrl();
-                return;
-            }
-
-            // Single account matched: Store Email and Continue in ASPX Keys, then redirect to 2.html without Lotus
-            const userData = querySnapshot.docs[0].data();
-            const foundEmail = userData["Email"] || (!isMobile ? identifier : "");
-
-            await setDoc(doc(db, "ASPX Keys", session), {
-                Email: foundEmail,
-                Continue: continueUrl,
-                Created_ON: new Date()
-            }, { merge: true });
-
-            window.location.href = buildStep2Url();
-        } catch (error) {
-            console.error("Form submission error:", error);
-            showError("Database connection error. Please try again.");
-            continueBtn.innerText = "Continue";
-            continueBtn.disabled = false;
-        }
+    qualitySelect.addEventListener('change', () => {
+      const url = qualitySelect.value;
+      const item = qualitySources.find(q => q.url === url);
+      if (url && url !== currentSourceUrl) {
+        loadSource(url, item ? item.label : 'Quality', true);
+        showToast(`Switched to ${item ? item.label : 'Quality'}`);
+      }
     });
-</script>
+
+    addQualityBtn.addEventListener('click', () => {
+      const label = qualLabelInput.value.trim() || guessQualityLabel(qualUrlInput.value.trim());
+      const url = qualUrlInput.value.trim();
+      if (!url) return;
+      qualitySources.push({ label, url });
+      qualLabelInput.value = '';
+      qualUrlInput.value = '';
+      renderQualityControls();
+      showToast(`Added ${label}`);
+    });
+
+    function inspectNativeTracks() {
+      if (video.audioTracks && video.audioTracks.length > 0) {
+        audioTrackSelect.innerHTML = '';
+        for (let i = 0; i < video.audioTracks.length; i++) {
+          const t = video.audioTracks[i];
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `Audio: ${t.label || t.language || 'Track ' + (i + 1)}`;
+          if (t.enabled) opt.selected = true;
+          audioTrackSelect.appendChild(opt);
+        }
+        audioTrackSelect.style.display = 'inline-block';
+      } else {
+        audioTrackSelect.style.display = 'none';
+      }
+
+      subtitleTracks = subtitleTracks.filter(t => t.sourceType !== 'native');
+      if (video.textTracks && video.textTracks.length > 0) {
+        for (let i = 0; i < video.textTracks.length; i++) {
+          const nt = video.textTracks[i];
+          nt.mode = 'hidden';
+          subtitleTracks.push({
+            id: `native-${i}`,
+            name: `Browser: ${nt.label || nt.language || 'Track ' + (i + 1)}`,
+            sourceType: 'native',
+            nativeTrack: nt,
+            cues: []
+          });
+        }
+      }
+      renderSubtitleSelect();
+    }
+
+    audioTrackSelect.addEventListener('change', () => {
+      if (!video.audioTracks) return;
+      const idx = Number(audioTrackSelect.value);
+      for (let i = 0; i < video.audioTracks.length; i++) {
+        video.audioTracks[i].enabled = (i === idx);
+      }
+      showToast('Audio track switched');
+    });
+
+    // External SRT & VTT Parser
+    function parseSubtitles(rawText) {
+      const text = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+      const blocks = text.split(/\n{2,}/);
+      const cues = [];
+
+      const timeToSec = (str) => {
+        const clean = str.trim().replace(',', '.');
+        const parts = clean.split(':').map(Number);
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        if (parts.length === 2) return parts[0] * 60 + parts[1];
+        return 0;
+      };
+
+      for (const block of blocks) {
+        const lines = block.split('\n');
+        const timingIndex = lines.findIndex(l => l.includes('-->'));
+        if (timingIndex === -1) continue;
+
+        const match = lines[timingIndex].match(/(\d{1,2}:?\d{2}:\d{2}[.,]\d{3})\s*-->\s*(\d{1,2}:?\d{2}:\d{2}[.,]\d{3})/);
+        if (!match) continue;
+
+        const start = timeToSec(match[1]);
+        const end = timeToSec(match[2]);
+        const content = lines.slice(timingIndex + 1).join('\n').replace(/<[^>]+>/g, '').trim();
+        if (content) cues.push({ start, end, text: content });
+      }
+      return cues;
+    }
+
+    function addExternalSubtitleTrack(name, rawText) {
+      const cues = parseSubtitles(rawText);
+      if (cues.length === 0) {
+        showToast('No valid subtitle cues found');
+        return;
+      }
+      const id = 'ext-' + Date.now();
+      subtitleTracks.push({ id, name, cues, sourceType: 'external' });
+      activeSubtitleId = id;
+      renderSubtitleSelect();
+      updateSubtitleDisplay();
+      showToast(`Loaded ${cues.length} subtitle lines`);
+    }
+
+    function renderSubtitleSelect() {
+      subtitleSelect.innerHTML = '<option value="off">CC: Off</option>';
+      subtitleTracks.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = `CC: ${t.name}`;
+        if (t.id === activeSubtitleId) opt.selected = true;
+        subtitleSelect.appendChild(opt);
+      });
+    }
+
+    subtitleSelect.addEventListener('change', () => {
+      activeSubtitleId = subtitleSelect.value;
+      updateSubtitleDisplay();
+    });
+
+    function updateSubtitleDisplay() {
+      if (activeSubtitleId === 'off') {
+        subtitleText.textContent = '';
+        return;
+      }
+      const track = subtitleTracks.find(t => t.id === activeSubtitleId);
+      if (!track) {
+        subtitleText.textContent = '';
+        return;
+      }
+
+      const t = video.currentTime - subtitleDelay;
+
+      if (track.sourceType === 'native' && track.nativeTrack && track.nativeTrack.cues) {
+        const cues = track.nativeTrack.cues;
+        for (let i = 0; i < cues.length; i++) {
+          if (t >= cues[i].startTime && t <= cues[i].endTime) {
+            subtitleText.textContent = cues[i].text;
+            return;
+          }
+        }
+        subtitleText.textContent = '';
+        return;
+      }
+
+      const activeCues = track.cues.filter(c => t >= c.start && t <= c.end);
+      subtitleText.textContent = activeCues.map(c => c.text).join('\n');
+    }
+
+    retryMkvScanBtn.addEventListener('click', () => {
+      if (currentLocalFile) initMkvSubtitles(currentSourceUrl, currentLocalFile);
+      else if (currentSourceUrl) initMkvSubtitles(currentSourceUrl, null);
+    });
+
+    subFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => addExternalSubtitleTrack(file.name, reader.result);
+      reader.readAsText(file);
+    });
+
+    async function loadExternalSubtitleFromUrl(url) {
+      if (!url) return;
+      try {
+        const res = await fetch(getFetchUrl(url));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        addExternalSubtitleTrack(url.split('/').pop().split('?')[0] || 'Remote Sub', text);
+      } catch {
+        showToast('Failed to fetch subtitle (CORS or invalid URL)');
+      }
+    }
+
+    loadSubUrlBtn.addEventListener('click', () => {
+      loadExternalSubtitleFromUrl(subUrlInput.value.trim());
+    });
+
+    subDelayInput.addEventListener('input', () => {
+      subtitleDelay = parseFloat(subDelayInput.value) || 0;
+      updateSubtitleDisplay();
+    });
+
+    subMinusBtn.addEventListener('click', () => {
+      subtitleDelay = Math.round((subtitleDelay - 0.5) * 10) / 10;
+      subDelayInput.value = subtitleDelay;
+      updateSubtitleDisplay();
+    });
+
+    subPlusBtn.addEventListener('click', () => {
+      subtitleDelay = Math.round((subtitleDelay + 0.5) * 10) / 10;
+      subDelayInput.value = subtitleDelay;
+      updateSubtitleDisplay();
+    });
+
+    subSizeSelect.addEventListener('change', () => {
+      subtitleText.style.fontSize = subSizeSelect.value;
+    });
+
+    // Video Events
+    video.addEventListener('play', () => {
+      playPauseBtn.textContent = '⏸';
+      scheduleHideControls();
+    });
+
+    video.addEventListener('pause', () => {
+      playPauseBtn.textContent = '▶';
+      showControls();
+    });
+
+    video.addEventListener('waiting', () => { spinner.style.display = 'block'; });
+    video.addEventListener('playing', () => { spinner.style.display = 'none'; });
+    video.addEventListener('canplay', () => { spinner.style.display = 'none'; });
+
+    video.addEventListener('seeked', () => {
+      ensureMkvSubtitlesAt(video.currentTime);
+      updateSubtitleDisplay();
+    });
+
+    video.addEventListener('timeupdate', () => {
+      if (!isSeeking && video.duration) {
+        progressFilled.style.width = `${(video.currentTime / video.duration) * 100}%`;
+      }
+      timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+      ensureMkvSubtitlesAt(video.currentTime);
+      updateSubtitleDisplay();
+    });
+
+    video.addEventListener('progress', () => {
+      if (video.duration && video.buffered.length > 0) {
+        const end = video.buffered.end(video.buffered.length - 1);
+        progressBuffered.style.width = `${(end / video.duration) * 100}%`;
+      }
+    });
+
+    video.addEventListener('error', () => {
+      spinner.style.display = 'none';
+      const err = video.error;
+      let reason = 'Playback failed.';
+      if (err && err.code === 4) {
+        reason = 'Format or codec not supported by this browser (e.g., HEVC/H.265 or AC3/EAC3/DTS audio inside MKV), or URL blocked.';
+      } else if (err && err.code === 2) {
+        reason = 'Network error while streaming the MKV URL.';
+      } else if (err && err.code === 3) {
+        reason = 'Media decode error in this browser.';
+      }
+      showError(`<strong>Unable to play stream:</strong> ${reason} Try Chrome/Edge or VLC.`);
+    });
+
+    function togglePlay() {
+      if (!video.src) return;
+      video.paused ? video.play() : video.pause();
+    }
+
+    playPauseBtn.addEventListener('click', togglePlay);
+    video.addEventListener('click', togglePlay);
+    video.addEventListener('dblclick', toggleFullscreen);
+
+    rewBtn.addEventListener('click', () => { video.currentTime = Math.max(0, video.currentTime - 10); });
+    fwdBtn.addEventListener('click', () => { video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); });
+
+    volumeSlider.addEventListener('input', () => {
+      video.volume = parseFloat(volumeSlider.value);
+      video.muted = video.volume === 0;
+      muteBtn.textContent = video.muted ? '🔇' : '🔊';
+    });
+
+    muteBtn.addEventListener('click', () => {
+      video.muted = !video.muted;
+      muteBtn.textContent = video.muted ? '🔇' : '🔊';
+      if (!video.muted && video.volume === 0) {
+        video.volume = 0.5;
+        volumeSlider.value = 0.5;
+      }
+    });
+
+    speedSelect.addEventListener('change', () => {
+      video.playbackRate = parseFloat(speedSelect.value);
+      showToast(`Speed: ${video.playbackRate}x`);
+    });
+
+    fitBtn.addEventListener('click', () => {
+      fitIndex = (fitIndex + 1) % fitModes.length;
+      const mode = fitModes[fitIndex];
+      video.style.objectFit = mode;
+      fitBtn.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
+      showToast(`Aspect Fit: ${mode}`);
+    });
+
+    pipBtn.addEventListener('click', async () => {
+      try {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        else await video.requestPictureInPicture();
+      } catch {
+        showToast('PiP unavailable');
+      }
+    });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) playerContainer.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+    fsBtn.addEventListener('click', toggleFullscreen);
+
+    // Seekbar (Mouse + Touch)
+    function seekFromClientX(clientX) {
+      const rect = progressWrap.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      if (video.duration) {
+        video.currentTime = ratio * video.duration;
+        progressFilled.style.width = `${ratio * 100}%`;
+      }
+    }
+
+    progressWrap.addEventListener('mousedown', (e) => { isSeeking = true; seekFromClientX(e.clientX); });
+    window.addEventListener('mousemove', (e) => { if (isSeeking) seekFromClientX(e.clientX); });
+    window.addEventListener('mouseup', () => { isSeeking = false; });
+
+    progressWrap.addEventListener('touchstart', (e) => {
+      isSeeking = true;
+      seekFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (isSeeking && e.touches[0]) seekFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener('touchend', () => { isSeeking = false; });
+
+    progressWrap.addEventListener('mousemove', (e) => {
+      const rect = progressWrap.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      seekTooltip.style.left = `${ratio * 100}%`;
+      seekTooltip.textContent = formatTime((video.duration || 0) * ratio);
+      seekTooltip.style.display = 'block';
+    });
+
+    progressWrap.addEventListener('mouseleave', () => { seekTooltip.style.display = 'none'; });
+
+    function showControls() {
+      playerContainer.classList.remove('controls-hidden', 'hide-cursor');
+      scheduleHideControls();
+    }
+
+    function scheduleHideControls() {
+      clearTimeout(hideControlsTimer);
+      if (!video.paused) {
+        hideControlsTimer = setTimeout(() => {
+          playerContainer.classList.add('controls-hidden', 'hide-cursor');
+        }, 2500);
+      }
+    }
+
+    playerContainer.addEventListener('mousemove', showControls);
+    playerContainer.addEventListener('touchstart', showControls, { passive: true });
+    playerContainer.addEventListener('mouseleave', () => {
+      if (!video.paused) playerContainer.classList.add('controls-hidden');
+    });
+
+    loadUrlBtn.addEventListener('click', () => {
+      const url = urlInput.value.trim();
+      if (!url) return;
+      qualitySources = [];
+      loadSource(url, 'Original', false, null);
+    });
+
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadUrlBtn.click();
+    });
+
+    localVideoFile.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const blobUrl = URL.createObjectURL(file);
+      urlInput.value = file.name;
+      qualitySources = [];
+      loadSource(blobUrl, file.name, false, file);
+    });
+
+    playerContainer.addEventListener('dragover', (e) => e.preventDefault());
+    playerContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      if (/\.(srt|vtt)$/i.test(file.name)) {
+        const reader = new FileReader();
+        reader.onload = () => addExternalSubtitleTrack(file.name, reader.result);
+        reader.readAsText(file);
+      } else {
+        const blobUrl = URL.createObjectURL(file);
+        urlInput.value = file.name;
+        qualitySources = [];
+        loadSource(blobUrl, file.name, false, file);
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      switch (e.key.toLowerCase()) {
+        case ' ': e.preventDefault(); togglePlay(); break;
+        case 'arrowleft': video.currentTime = Math.max(0, video.currentTime - 10); showControls(); break;
+        case 'arrowright': video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); showControls(); break;
+        case 'arrowup':
+          e.preventDefault();
+          video.volume = Math.min(1, video.volume + 0.1);
+          volumeSlider.value = video.volume;
+          showToast(`Volume: ${Math.round(video.volume * 100)}%`);
+          break;
+        case 'arrowdown':
+          e.preventDefault();
+          video.volume = Math.max(0, video.volume - 0.1);
+          volumeSlider.value = video.volume;
+          showToast(`Volume: ${Math.round(video.volume * 100)}%`);
+          break;
+        case 'm': muteBtn.click(); break;
+        case 'f': toggleFullscreen(); break;
+        case 'p': pipBtn.click(); break;
+      }
+    });
+
+    // Auto-load from query string (?url=...&sub=...&proxy=...)
+    (function initFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const qProxy = params.get('proxy');
+      const qUrl = params.get('url');
+      const qSub = params.get('sub');
+
+      if (qProxy) corsProxyInput.value = qProxy;
+      if (qUrl) {
+        urlInput.value = qUrl;
+        loadSource(qUrl, 'Original', false, null);
+      }
+      if (qSub) {
+        subUrlInput.value = qSub;
+        loadExternalSubtitleFromUrl(qSub);
+      }
+    })();
+  </script>
 </body>
 </html>
