@@ -1,2591 +1,601 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Hotstar Movie Player</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In</title>
+    <style>
+        /* CSS Variables for Dynamic Light/Dark Mode */
+        :root {
+            --bg-color: #ffffff;
+            --text-primary: #000000;
+            --text-secondary: #555555;
+            --input-border: #dddddd;
+            --input-focus: #000000;
+            --input-bg: #ffffff;
+            --btn-bg: #111111;
+            --btn-text: #ffffff;
+            --btn-hover: #333333;
+            --link-color: #0066cc;
+            --error-bg: #fdecea;
+            --error-border: #f5c2c0;
+            --error-text: #b42318;
+        }
 
-  <!-- HLS.js for .m3u8 streams -->
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <!-- YouTube IFrame API (lazy-used only if Trailer is a YouTube link) -->
-  <script src="https://www.youtube.com/iframe_api" async></script>
+        body.dark {
+            --bg-color: #000000;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --input-border: #3a3a3a;
+            --input-focus: #ffffff;
+            --input-bg: #000000; /* Inner input background is set to black */
+            --btn-bg: #ffffff;
+            --btn-text: #000000;
+            --btn-hover: #e0e0e0;
+            --link-color: #4da3ff;
+            --error-bg: #2c1215;
+            --error-border: #5c2226;
+            --error-text: #ff8a80;
+        }
 
-  <style>
-    :root {
-      --bg-dark: #0f1015;
-      --player-bg: #000000;
-      --accent-blue: #0072ef;
-      --text-main: #ffffff;
-      --text-muted: #8f98b2;
-      --border-color: #1e2230;
-      --card-bg: #161822;
-    }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
-      -webkit-tap-highlight-color: transparent !important;
-      outline: none !important;
-    }
+        .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
+        
+        h1 { font-size: 32px; font-weight: 600; margin-bottom: 10px; color: var(--text-primary); }
+        
+        p.subtitle { color: var(--text-secondary); font-size: 15px; margin-bottom: 24px; line-height: 1.5; }
 
-    *:focus { outline: none !important; box-shadow: none !important; }
+        .error-banner {
+            display: none;
+            background-color: var(--error-bg);
+            border: 1px solid var(--error-border);
+            color: var(--error-text);
+            font-size: 13.5px;
+            line-height: 1.4;
+            padding: 10px 14px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            text-align: left;
+        }
 
-    body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      min-height: 100vh;
-      overflow-x: hidden;
-      user-select: none;
-      contain: layout style;
-    }
+        .error-banner.visible {
+            display: block;
+        }
+        
+        .input-group { position: relative; margin-bottom: 10px; text-align: left; }
+        
+        .input-group label {
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background: var(--bg-color);
+            padding: 0 5px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
 
-    .main-wrapper { max-width: 1200px; margin: 0 auto; }
+        input[type="text"] {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            box-sizing: border-box;
+            outline: none;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            transition: border-color 0.2s, background-color 0.3s, color 0.3s;
+        }
 
-    /* Video Player Root Container */
-    .player-container {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16/9;
-      background: #000;
-      overflow: hidden;
-      touch-action: manipulation;
-      will-change: transform;
-      transform: translateZ(0);
-    }
+        input[type="text"]:focus { border-color: var(--input-focus); }
+        input[type="text"].input-error { border-color: var(--error-text); }
 
-    /* Landscape / Fullscreen Mode */
-    body.landscape-mode .details-wrapper { display: none !important; }
-    body.landscape-mode .player-container,
-    .player-container:fullscreen {
-      position: fixed;
-      inset: 0;
-      width: 100vw !important;
-      height: 100vh !important;
-      aspect-ratio: auto;
-      z-index: 99999;
-    }
+        .forgot-row {
+            text-align: left;
+            margin-bottom: 20px;
+            padding-left: 4px;
+        }
 
-    /* Video Engines */
-    video {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      z-index: 1;
-      background: #000;
-      transition: object-fit 0.2s ease, opacity 0.22s ease;
-    }
-    video.switching { opacity: 0.25; }
-    video.fill-screen { object-fit: cover !important; }
+        .forgot-row a {
+            display: inline-block;
+            color: var(--link-color);
+            font-size: 14px;
+            text-decoration: none;
+            cursor: pointer;
+        }
 
-    /* Precast Dual-Video Layer */
-    .precast-video-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      z-index: 4;
-      background: #000;
-      display: none;
-      opacity: 1;
-      transition: opacity 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-      pointer-events: none;
-    }
-    .precast-video-layer.fill-screen { object-fit: cover !important; }
+        .forgot-row a:hover { text-decoration: underline; }
 
-    /* YouTube Trailer Host */
-    #ytFrameHost {
-      position: absolute;
-      inset: 0;
-      display: none;
-      overflow: hidden;
-      pointer-events: none;
-      z-index: 5;
-      background: #000;
-    }
-    #ytFrameHost iframe {
-      width: calc(100% + 140px) !important;
-      height: calc(100% + 200px) !important;
-      position: absolute !important;
-      top: -100px !important;
-      left: -70px !important;
-      pointer-events: none;
-      transition: transform 0.2s ease;
-    }
-    #ytFrameHost.fill-screen iframe { transform: scale(1.35) !important; }
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 16px;
+            width: 100%;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s, color 0.2s;
+        }
 
-    /* Buffering Spinner */
-    .player-spinner {
-      position: absolute;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 20;
-      pointer-events: none;
-      background: rgba(0, 0, 0, 0.25);
-    }
-    .player-spinner.active { display: flex; }
-    .spinner-ring {
-      width: 44px;
-      height: 44px;
-      border: 3.5px solid rgba(255, 255, 255, 0.2);
-      border-top-color: var(--accent-blue);
-      border-radius: 50%;
-      animation: spin 0.75s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+        .btn:hover { background: var(--btn-hover); }
 
-    /* Custom Enterprise Subtitle Overlay */
-    .subtitle-overlay {
-      position: absolute;
-      left: 50%;
-      bottom: 12%;
-      transform: translateX(-50%);
-      max-width: 85%;
-      text-align: center;
-      z-index: 22;
-      pointer-events: none;
-      color: #ffffff;
-      font-size: clamp(13px, 2.2vw, 22px);
-      font-weight: 600;
-      line-height: 1.38;
-      padding: 4px 12px;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.65);
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-      display: none;
-      transition: bottom 0.2s ease;
-    }
-    .controls-overlay.show ~ .subtitle-overlay,
-    body.controls-visible .subtitle-overlay {
-      bottom: 22%;
-    }
+        .links {
+            margin-top: 20px;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
 
-    /* Skip Intro Pill Button for Pre-Cast */
-    .btn-skip-precast {
-      position: absolute;
-      bottom: 68px;
-      right: 20px;
-      z-index: 32;
-      background: rgba(18, 20, 26, 0.88);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      color: #ffffff;
-      padding: 7px 15px;
-      border-radius: 20px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      gap: 7px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-      transition: background 0.15s ease, transform 0.1s ease, opacity 0.2s ease;
-      touch-action: manipulation;
-    }
-    .btn-skip-precast:active { background: rgba(255, 255, 255, 0.25); transform: scale(0.95); }
-    .btn-skip-precast svg { width: 14px; height: 14px; fill: currentColor; }
-
-    /* Double Tap Seek Feedback Ripple */
-    .seek-ripple {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 40%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-      z-index: 28;
-    }
-    .seek-ripple.left { left: 0; border-radius: 0 50% 50% 0; }
-    .seek-ripple.right { right: 0; border-radius: 50% 0 0 50%; }
-    .seek-ripple.show { opacity: 1; }
-
-    /* Toast Notification */
-    .toast-alert {
-      position: absolute;
-      top: 14%;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(18, 20, 26, 0.92);
-      border: 1px solid rgba(255,255,255,0.16);
-      color: #fff;
-      padding: 7px 16px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      z-index: 60;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s;
-      white-space: nowrap;
-    }
-    .toast-alert.show { opacity: 1; }
-
-    /* Timestamp Tooltip above scrubber */
-    .chapter-preview-tooltip {
-      position: absolute;
-      bottom: 32px;
-      transform: translateX(-50%);
-      background: rgba(15, 16, 21, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-      padding: 4px 9px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 600;
-      pointer-events: none;
-      white-space: nowrap;
-      display: none;
-      z-index: 30;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-    }
-
-    /* Controls Overlay */
-    .controls-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 25;
-      background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, transparent 28%, transparent 68%, rgba(0,0,0,0.92) 100%);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 14px 18px;
-      opacity: 0;
-      transition: opacity 0.2s ease-in-out;
-      pointer-events: none;
-    }
-    .controls-overlay.show { opacity: 1; pointer-events: auto; }
-
-    /* Top Bar */
-    .ctrl-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      pointer-events: auto;
-    }
-    .ctrl-top-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      max-width: 65%;
-    }
-    .title-meta-box { display: flex; flex-direction: column; min-width: 0; }
-    .ctrl-title {
-      font-size: 15px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: #ffffff;
-    }
-    .ctrl-subtitle {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 500;
-      margin-top: 1px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ctrl-top-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-left: auto;
-    }
-
-    body:not(.landscape-mode) .ctrl-top-left { display: none !important; }
-    body:not(.landscape-mode) #lockBtn { display: none !important; }
-    body:not(.landscape-mode) #aspectBtn { display: none !important; }
-    body:not(.landscape-mode) #btnWatchNext { display: none !important; }
-
-    .icon-btn {
-      background: none;
-      border: none;
-      color: #fff;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 6px;
-      border-radius: 50%;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-    .icon-btn:active { background: rgba(255,255,255,0.15); transform: scale(0.92); }
-    .icon-btn svg { width: 22px; height: 22px; fill: currentColor; }
-
-    /* Center Controls */
-    .ctrl-center {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      display: flex;
-      align-items: center;
-      gap: 48px;
-      pointer-events: auto;
-    }
-    .ctrl-center .icon-btn svg { width: 34px; height: 34px; }
-    .btn-main-play svg { width: 46px; height: 46px; fill: #ffffff; }
-
-    /* Bottom Controls */
-    .ctrl-bottom {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 100%;
-      pointer-events: auto;
-    }
-
-    .timeline-container {
-      position: relative;
-      display: flex;
-      align-items: center;
-      width: 100%;
-      height: 24px;
-      cursor: pointer;
-    }
-    .timeline-track-wrap {
-      position: relative;
-      width: 100%;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.22);
-      border-radius: 2px;
-      cursor: pointer;
-      overflow: hidden;
-      display: flex;
-      transition: height 0.15s ease;
-    }
-    .timeline-container:hover .timeline-track-wrap,
-    .timeline-container.dragging .timeline-track-wrap { height: 6px; }
-    .timeline-buffered {
-      position: absolute;
-      top: 0; left: 0;
-      height: 100%;
-      background: rgba(255, 255, 255, 0.35);
-      width: 0%;
-      z-index: 1;
-      pointer-events: none;
-    }
-    .timeline-fill {
-      position: absolute;
-      top: 0; left: 0;
-      height: 100%;
-      background: var(--accent-blue);
-      border-radius: 2px;
-      width: 0%;
-      z-index: 2;
-      pointer-events: none;
-    }
-    .timeline-segments-host {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      z-index: 3;
-      pointer-events: none;
-    }
-    .timeline-segment-divider {
-      position: relative;
-      height: 100%;
-      border-right: 2.5px solid var(--accent-blue);
-    }
-    .progress-bar-input {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      cursor: pointer;
-      z-index: 5;
-      touch-action: none;
-    }
-    .timeline-thumb-indicator {
-      position: absolute;
-      top: 50%;
-      left: 0%;
-      transform: translate(-50%, -50%);
-      width: 12px;
-      height: 12px;
-      background: #ffffff;
-      border-radius: 50%;
-      pointer-events: none;
-      box-shadow: 0 0 6px rgba(0,0,0,0.8);
-      z-index: 6;
-      transition: transform 0.15s ease;
-    }
-    .timeline-container:hover .timeline-thumb-indicator,
-    .timeline-container.dragging .timeline-thumb-indicator {
-      transform: translate(-50%, -50%) scale(1.35);
-    }
-    .time-val {
-      font-size: 12px;
-      font-weight: 700;
-      color: #ffffff;
-      white-space: nowrap;
-      margin-left: 14px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .action-bar-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-top: 2px;
-    }
-    .action-btn {
-      background: none;
-      border: none;
-      color: #ffffff;
-      font-size: 12.5px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      opacity: 0.92;
-      padding: 4px 8px;
-      border-radius: 6px;
-      transition: background 0.15s ease, opacity 0.15s ease;
-    }
-    .action-btn:active { opacity: 1; background: rgba(255,255,255,0.12); }
-    .action-btn svg { width: 17px; height: 17px; fill: currentColor; }
-
-    .quality-pill {
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.18);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-    }
-
-    .lock-overlay-btn {
-      position: absolute;
-      top: 16px;
-      left: 16px;
-      z-index: 35;
-      background: rgba(0,0,0,0.8);
-      border: 1px solid rgba(255,255,255,0.25);
-      padding: 8px 14px;
-      border-radius: 20px;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      gap: 6px;
-    }
-
-    /* Settings Modal */
-    .settings-modal {
-      position: absolute;
-      inset: 0;
-      z-index: 50;
-      background: rgba(0, 0, 0, 0.94);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      display: none;
-      flex-direction: column;
-      padding: 18px 22px;
-    }
-    .settings-modal.active { display: flex; }
-
-    .sheet-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      padding-bottom: 12px;
-      margin-bottom: 14px;
-    }
-    .sheet-tabs { display: flex; gap: 22px; }
-    .tab-btn {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      padding-bottom: 6px;
-      position: relative;
-    }
-    .tab-btn.active { color: #fff; }
-    .tab-btn.active::after {
-      content: '';
-      position: absolute;
-      bottom: -13px;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: #fff;
-      border-radius: 2px;
-    }
-    .sheet-actions { display: flex; align-items: center; gap: 18px; font-size: 13px; }
-    .sheet-actions .close-btn { background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; padding: 2px 6px; }
-
-    .tab-content-panel { display: none; width: 100%; height: 100%; overflow-y: auto; }
-    .tab-content-panel.active { display: block; }
-
-    .quality-option-list { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
-    .q-item { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 5px 0; }
-    .q-check { width: 18px; color: var(--accent-blue); font-weight: bold; font-size: 15px; }
-    .q-title { font-size: 14px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 8px; }
-    .q-sub { font-size: 11px; color: var(--text-muted); font-weight: 400; }
-
-    .two-col-layout { display: flex; gap: 28px; height: 100%; }
-    .col-half { flex: 1; display: flex; flex-direction: column; }
-    .col-divider { width: 1px; background: rgba(255,255,255,0.1); height: 100%; }
-    .col-title { font-size: 11px; font-weight: 800; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 12px; }
-
-    .audio-option-list, .sub-option-list { display: flex; flex-direction: column; gap: 12px; }
-    .lang-item { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 3px 0; }
-    .lang-check { width: 18px; color: var(--accent-blue); font-weight: bold; font-size: 15px; }
-    .lang-label { font-size: 14px; font-weight: 600; color: #fff; }
-
-    /* Landscape Drawer Overlay (Watch Next) */
-    .drawer-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 40;
-      background: rgba(0, 0, 0, 0.95);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 14px 20px;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(100%);
-      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease;
-      touch-action: pan-y;
-    }
-    .drawer-overlay.show { opacity: 1; pointer-events: auto; transform: translateY(0%); }
-
-    .drawer-drag-area { width: 100%; padding: 6px 0 10px; cursor: grab; }
-    .drawer-drag-handle { width: 44px; height: 4px; background: rgba(255,255,255,0.35); border-radius: 3px; margin: 0 auto; }
-    .drawer-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .drawer-title-tabs { display: flex; gap: 20px; align-items: center; }
-    .drawer-tab-btn {
-      background: none;
-      border: none;
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      padding-bottom: 4px;
-      border-bottom: 2px solid #fff;
-    }
-
-    .cards-scroll-row {
-      display: flex;
-      gap: 14px;
-      overflow-x: auto;
-      padding: 6px 0 10px;
-      scrollbar-width: none;
-      min-height: 150px;
-    }
-    .cards-scroll-row::-webkit-scrollbar { display: none; }
-
-    .watch-card {
-      min-width: 195px;
-      width: 195px;
-      text-decoration: none;
-      color: #fff;
-      cursor: pointer;
-      will-change: transform;
-      transition: transform 0.15s ease;
-    }
-    .watch-card:active { transform: scale(0.96); }
-    .watch-card-thumb-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16/9;
-      border-radius: 6px;
-      overflow: hidden;
-      background: #111;
-      margin-bottom: 6px;
-      border: 1px solid rgba(255,255,255,0.12);
-    }
-    .watch-card-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; }
-    .play-badge {
-      position: absolute;
-      bottom: 6px;
-      left: 6px;
-      width: 22px;
-      height: 22px;
-      background: rgba(0,0,0,0.65);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid rgba(255,255,255,0.4);
-    }
-    .play-badge svg { width: 10px; height: 10px; fill: #fff; margin-left: 1px; }
-    .watch-card-name {
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.3;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .watch-card-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    /* Details Section */
-    .details-wrapper { padding: 18px 16px 36px; }
-    .ch-title-head { font-size: 21px; font-weight: 800; color: #fff; line-height: 1.25; }
-
-    .movie-meta-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-      font-size: 12.5px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-    .meta-badge {
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-      padding: 2px 7px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .meta-rating { color: #f5c518; font-weight: 700; }
-
-    .movie-desc {
-      margin-top: 12px;
-      font-size: 13.5px;
-      line-height: 1.5;
-      color: #c5cbe0;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      cursor: pointer;
-    }
-    .movie-desc.expanded { -webkit-line-clamp: unset; }
-
-    .meta-actions-bar {
-      display: flex;
-      gap: 32px;
-      margin: 18px 0 22px;
-    }
-    .meta-action-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      opacity: 0.85;
-      transition: opacity 0.15s ease, transform 0.1s ease;
-    }
-    .meta-action-item:active { opacity: 1; transform: scale(0.94); }
-    .meta-action-item.active { color: var(--accent-blue); }
-    .meta-action-item svg { width: 22px; height: 22px; fill: currentColor; }
-
-    .section-head { font-size: 17px; font-weight: 800; margin: 18px 0 12px; color: #fff; letter-spacing: 0.3px; }
-
-    /* Horizontal Recommendations Cards */
-    .horizontal-banners-scroll {
-      display: flex;
-      gap: 14px;
-      overflow-x: auto;
-      padding-bottom: 14px;
-      scrollbar-width: none;
-    }
-    .horizontal-banners-scroll::-webkit-scrollbar { display: none; }
-
-    .banner-card {
-      min-width: 205px;
-      width: 205px;
-      text-decoration: none;
-      color: #fff;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.15s ease;
-      will-change: transform;
-    }
-    .banner-card:active { transform: scale(0.96); }
-    .banner-thumb-box {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16/9;
-      border-radius: 8px;
-      overflow: hidden;
-      background: #151821;
-      border: 1px solid var(--border-color);
-    }
-    .banner-thumb-box img.main-thumb { width: 100%; height: 100%; object-fit: cover; }
-    .banner-logo-badge {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      width: 28px;
-      height: 28px;
-      object-fit: contain;
-      background: rgba(0,0,0,0.65);
-      border-radius: 4px;
-      padding: 2px;
-      border: 1px solid rgba(255,255,255,0.15);
-    }
-    .banner-title {
-      font-size: 13.5px;
-      font-weight: 700;
-      margin-top: 7px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .banner-subtitle {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .loader-box { text-align: center; padding: 60px 20px; color: var(--accent-blue); font-weight: 600; font-size: 15px; }
-  </style>
+        .links a {
+            display: inline-block;
+            width: fit-content;
+            color: var(--link-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .links a:hover { text-decoration: underline; }
+    </style>
 </head>
 <body>
 
-<div id="loader" class="loader-box">Loading movie...</div>
+<div class="container">
+    <h1>Sign in</h1>
+    <p class="subtitle">Use your Email ID or Phone Number. The account will be added to this <span id="deviceType">Desktop</span> and available for our product and services</p>
 
-<div id="appContent" style="display: none;">
-  <div class="main-wrapper">
+    <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
-    <!-- Player Container -->
-    <div class="player-container" id="playerContainer">
-
-      <!-- Toast Alert -->
-      <div class="toast-alert" id="toastAlert">Ready</div>
-
-      <!-- Scrubber Time Tooltip -->
-      <div class="chapter-preview-tooltip" id="chapterTooltip">00:00</div>
-
-      <!-- Native Video Engine (.mkv, .mp4, .m3u8 via HLS.js) -->
-      <video id="nativeVideoPlayer" playsinline preload="auto"></video>
-      <!-- Pre-Cast Dual-Video Layer -->
-      <video id="precastVideoPlayer" playsinline preload="auto" class="precast-video-layer"></video>
-      <!-- YouTube Trailer Host -->
-      <div id="ytFrameHost"></div>
-
-      <!-- Buffering Spinner -->
-      <div class="player-spinner" id="playerSpinner">
-        <div class="spinner-ring"></div>
-      </div>
-
-      <!-- Custom Subtitles Overlay (.srt / .vtt) -->
-      <div class="subtitle-overlay" id="subtitleOverlay"></div>
-
-      <!-- Skip Precast Intro Button -->
-      <button class="btn-skip-precast" id="skipPrecastBtn">
-        Skip Intro
-        <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-      </button>
-
-      <!-- Double Tap Seek Feedback Ripple -->
-      <div class="seek-ripple left" id="seekRippleLeft">◀◀ 10s</div>
-      <div class="seek-ripple right" id="seekRippleRight">10s ▶▶</div>
-
-      <!-- Unlock Overlay Button -->
-      <div class="lock-overlay-btn" id="unlockBtn">
-        🔓 Tap to Unlock Controls
-      </div>
-
-      <!-- Controls Overlay -->
-      <div class="controls-overlay" id="controlsOverlay">
-
-        <!-- Top Bar -->
-        <div class="ctrl-top">
-          <div class="ctrl-top-left" id="ctrlTopLeft">
-            <button class="icon-btn" id="backBtn" title="Back">
-              <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            </button>
-            <div class="title-meta-box">
-              <div class="ctrl-title" id="overlayTitle">Movie</div>
-              <div class="ctrl-subtitle" id="overlaySubtitle"></div>
-            </div>
-          </div>
-          <div class="ctrl-top-right">
-            <button class="icon-btn" id="aspectBtn" title="Fit / Fill Screen">
-              <svg viewBox="0 0 24 24"><path d="M15 3l2.3 2.3-2.89 2.87 1.42 1.42L18.7 6.7 21 9V3h-6zM3 9l2.3-2.3 2.87 2.89 1.42-1.42L6.7 5.3 9 3H3v6zm6 12l-2.3-2.3 2.89-2.87-1.42-1.42L5.3 17.3 3 15v6h6zm12-6l-2.3 2.3-2.87-2.89-1.42 1.42 2.89 2.87L15 21h6v-6z"/></svg>
-            </button>
-            <button class="icon-btn" id="lockBtn" title="Lock Screen">
-              <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-            </button>
-            <button class="icon-btn" id="settingsBtn" title="Settings">
-              <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-            </button>
-            <button class="icon-btn" id="fullscreenToggleBtn" title="Fullscreen">
-              <svg viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Center Controls -->
-        <div class="ctrl-center">
-          <button class="icon-btn" id="rewindBtn" title="Rewind 10s">
-            <svg viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
-          </button>
-
-          <button class="icon-btn btn-main-play" id="playBtn" title="Play/Pause">
-            <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-            <svg id="pauseIcon" viewBox="0 0 24 24" style="display:none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-          </button>
-
-          <button class="icon-btn" id="forwardBtn" title="Forward 10s">
-            <svg viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
-          </button>
-        </div>
-
-        <!-- Bottom Controls -->
-        <div class="ctrl-bottom">
-          <div class="timeline-container" id="timelineContainer">
-            <div class="timeline-track-wrap" id="timelineTrack">
-              <div class="timeline-buffered" id="timelineBuffered"></div>
-              <div class="timeline-segments-host" id="timelineSegmentsHost"></div>
-              <div class="timeline-fill" id="timelineFill"></div>
-              <div class="timeline-thumb-indicator" id="thumbIndicator"></div>
-            </div>
-            <input type="range" id="progressBarInput" class="progress-bar-input" value="0" min="0" max="100" step="0.05">
-            <span class="time-val" id="timeDisplay">00:00 / 00:00</span>
-          </div>
-
-          <div class="action-bar-row">
-            <div style="display:flex; gap:12px; align-items:center;">
-              <button class="action-btn" id="btnWatchNext">
-                <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
-                Watch Next
-              </button>
-              <button class="action-btn" id="muteBtn" title="Mute / Unmute">
-                <svg id="volIcon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-              </button>
-            </div>
-
-            <div style="display:flex; gap:10px; margin-left:auto; align-items:center;">
-              <button class="action-btn" id="qualityBadgeBtn">
-                <span class="quality-pill" id="activeQualityLabel">AUTO</span>
-              </button>
-              <button class="action-btn" id="audioSubQuickBtn">
-                <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z"/></svg>
-                Subtitles
-              </button>
-              <button class="action-btn" id="speedBtn">
-                <svg viewBox="0 0 24 24"><path d="M10 8v8l6-4-6-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/></svg>
-                1x
-              </button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Settings Drawer Modal -->
-      <div class="settings-modal" id="settingsModal">
-        <div class="sheet-header">
-          <div class="sheet-tabs">
-            <button class="tab-btn active" id="tabQuality">Quality</button>
-            <button class="tab-btn" id="tabAudio">Audio & Subtitles</button>
-            <button class="tab-btn" id="tabSpeed">Speed</button>
-          </div>
-          <div class="sheet-actions">
-            <button class="close-btn" id="closeSettingsBtn">✕</button>
-          </div>
-        </div>
-
-        <!-- Quality Panel (Populated Dynamically from Firestore Quality Array + HLS) -->
-        <div class="tab-content-panel active" id="qualityPanel">
-          <div class="quality-option-list" id="qualityOptionsList"></div>
-        </div>
-
-        <!-- Audio & Subtitles Panel (Populated Dynamically from Firestore Subtitles Array + HLS/Video) -->
-        <div class="tab-content-panel" id="audioPanel">
-          <div class="two-col-layout">
-            <div class="col-half">
-              <div class="col-title">AUDIO</div>
-              <div class="audio-option-list" id="audioOptionsList"></div>
-            </div>
-            <div class="col-divider"></div>
-            <div class="col-half">
-              <div class="col-title">SUBTITLES</div>
-              <div class="sub-option-list" id="subtitlesOptionsList"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Playback Speed Panel -->
-        <div class="tab-content-panel" id="speedPanel">
-          <div class="quality-option-list" id="speedOptionsList">
-            <div class="q-item" data-speed="0.75"><div class="q-check"></div><div class="q-title">0.75x</div></div>
-            <div class="q-item" data-speed="1"><div class="q-check">✓</div><div class="q-title">Normal (1x)</div></div>
-            <div class="q-item" data-speed="1.25"><div class="q-check"></div><div class="q-title">1.25x</div></div>
-            <div class="q-item" data-speed="1.5"><div class="q-check"></div><div class="q-title">1.5x</div></div>
-            <div class="q-item" data-speed="2"><div class="q-check"></div><div class="q-title">2x</div></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Landscape Watch Next Drawer -->
-      <div class="drawer-overlay" id="drawerOverlay">
-        <div>
-          <div class="drawer-drag-area">
-            <div class="drawer-drag-handle"></div>
-          </div>
-          <div class="drawer-header">
-            <div class="drawer-title-tabs">
-              <button class="drawer-tab-btn">Watch Next</button>
-            </div>
-            <button class="icon-btn" id="closeDrawerBtn">✕</button>
-          </div>
-        </div>
-        <div class="cards-scroll-row" id="drawerCardsRow"></div>
-      </div>
-
+    <div class="input-group">
+        <label for="identifier">Email or Mobile</label>
+        <input type="text" id="identifier" placeholder="" autocomplete="off">
     </div>
 
-    <!-- Movie Details Section -->
-    <div class="details-wrapper">
-      <div class="ch-title-head" id="chTitle">Movie Title</div>
-      <div class="movie-meta-row" id="movieMetaRow"></div>
-      <div class="movie-desc" id="movieDesc" title="Tap to expand"></div>
-
-      <!-- Action items row: Watchlist, Share, Trailer -->
-      <div class="meta-actions-bar">
-        <div class="meta-action-item" id="actionWatchlist">
-          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-          <span id="watchlistText">Watchlist</span>
-        </div>
-        <div class="meta-action-item" id="actionShare">
-          <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92c0-1.61-1.31-2.92-2.92-2.92z"/></svg>
-          Share
-        </div>
-        <div class="meta-action-item" id="actionTrailer" style="display:none;">
-          <svg viewBox="0 0 24 24"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg>
-          <span id="trailerBtnText">Trailer</span>
-        </div>
-      </div>
-
-      <!-- MORE LIKE THIS -->
-      <div class="section-head">More Like This</div>
-      <div class="horizontal-banners-scroll" id="recommendationsGrid"></div>
-
-      <!-- TRAILER & MORE SECTION -->
-      <div id="trailerMoreSection" style="display:none; margin-top: 14px;">
-        <div class="section-head">Trailers & More</div>
-        <div class="horizontal-banners-scroll" id="trailerMoreGrid"></div>
-      </div>
+    <div class="forgot-row">
+        <a id="forgotEmailLink" href="/find?session=&get=email">Forgot Email?</a>
     </div>
 
-  </div>
+    <button class="btn" id="continueBtn">Continue</button>
+    
+    <div class="links">
+        <a href="http://knox-app.github.io/cloud/links/task#new-account">Create a New Account</a>
+        <a id="accountChooserLink" href="3.html" style="display: none;">Choose an existing account</a>
+    </div>
 </div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getFirestore, doc, onSnapshot, collection, getDoc, getDocs, updateDoc, arrayUnion, arrayRemove, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { getFirestore, collection, getDocs, query, where, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-  /* ================== FIREBASE INITIALIZATION ================== */
-  const channelConfig = {
-    apiKey: "AIzaSyBjeUSAmhtANyIPMTK2j-x-APGOYD3D-6g",
-    authDomain: "internal-systems-46728.firebaseapp.com",
-    projectId: "internal-systems-46728",
-    storageBucket: "internal-systems-46728.firebasestorage.app",
-    messagingSenderId: "172177452674",
-    appId: "1:172177452674:web:155a2417da5531dd7ece9b",
-    measurementId: "G-Y87B8VRQ1N"
-  };
-  const channelApp = initializeApp(channelConfig, "channelApp");
-  const channelDb = getFirestore(channelApp);
-
-  const authConfig = {
-    apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
-    authDomain: "question-metabase.firebaseapp.com",
-    databaseURL: "https://question-metabase-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "question-metabase",
-    storageBucket: "question-metabase.firebasestorage.app",
-    messagingSenderId: "770698198753",
-    appId: "1:770698198753:web:59ae49d78b6013bab5c1a0",
-    measurementId: "G-6ZP1FPMKSJ"
-  };
-  const authApp = initializeApp(authConfig, "authApp");
-  const authDb = getFirestore(authApp);
-
-  /* ================== DOM REFERENCES ================== */
-  const nativeVid = document.getElementById('nativeVideoPlayer');
-  const precastVid = document.getElementById('precastVideoPlayer');
-  const ytFrameHost = document.getElementById('ytFrameHost');
-  const skipPrecastBtn = document.getElementById('skipPrecastBtn');
-  const spinner = document.getElementById('playerSpinner');
-  const subtitleOverlay = document.getElementById('subtitleOverlay');
-  const controlsOverlay = document.getElementById('controlsOverlay');
-
-  /* ================== RUNTIME STATE ================== */
-  const PRIMARY_COLLECTION = "Movies.New";
-  const FALLBACK_COLLECTION = "Movies";
-
-  let activeCollectionName = PRIMARY_COLLECTION;
-  let currentDocId = new URLSearchParams(window.location.search).get('watch');
-  const actionParam = new URLSearchParams(window.location.search).get('action');
-
-  let currentMovie = null;
-  let cachedMoviesList = [];
-  let cachedMoviesMap = {};
-  let cachedPartners = null;
-
-  let hlsInstance = null;
-  let ytPlayer = null;
-  let isPlayingTrailer = false;
-
-  let movieDocUnsub = null;
-  let recommendationsUnsub = null;
-  let activeStreamSignature = null;
-
-  // Preferences persisted across movie switches
-  let userPrefs = {
-    quality: 'auto',     // 'auto' | '1080p' | '720p' | '420p' etc.
-    speed: 1,
-    muted: false,
-    subtitleLang: 'Off'  // matches label or 'Off'
-  };
-
-  // Parsed qualities & subtitles for current movie
-  let availableQualities = []; // [{ label: '1080p', url: '...', rank: 1080 }]
-  let availableSubtitles = []; // [{ label: 'English', url: '...', source: 'firestore' | 'hls', hlsIdx?: number }]
-  let activeSubCues = [];      // [{ start: number, end: number, text: string }]
-  let lastCueIdx = 0;
-  let subAbortController = null;
-
-  // UI & Controls state
-  let hideControlsTimer = null;
-  let isScreenLocked = false;
-  let isFillScreen = false;
-  let isScrubbing = false;
-  let lastProgressSave = 0;
-
-  // User Watchlist state
-  let currentUser = null;
-  let userDocRef = null;
-  let userWatchlist = [];
-
-  // Pre-Cast Intro Engine State
-  let preCastState = {
-    active: false,
-    intros: [],
-    startTime: 0,
-    mainMovieData: null,
-    currentStage: 'intro', // 'intro' | 'movie'
-    introIndex: 0,
-    totalIntroDuration: 0,
-    movieDuration: 5400,
-    totalTimelineDuration: 5400,
-    moviePreloaded: false
-  };
-
-  /* ================== UTILITIES ================== */
-  function safeUrl(url) {
-    if (!url || typeof url !== 'string') return '';
-    return url.trim().replace(/^http:\/\//i, 'https://');
-  }
-
-  function getPosterH(m) {
-    if (!m) return '';
-    return safeUrl(m["Poster.h"] || m.Poster_h || m.poster_h || m.Banner || m.banner || m.Poster || m.Logo || '');
-  }
-
-  function isHlsUrl(url) {
-    if (!url) return false;
-    try {
-      const p = new URL(url).pathname.toLowerCase();
-      return p.endsWith('.m3u8');
-    } catch {
-      return /\.m3u8(\?|$|#)/i.test(url);
-    }
-  }
-
-  function isYouTubeUrl(url) {
-    return /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)/i.test(url || '');
-  }
-
-  function extractYouTubeId(url) {
-    const m = (url || '').match(/(?:v=|\/embed\/|\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    return m ? m[1] : null;
-  }
-
-  function formatTime(seconds) {
-    if (!seconds || isNaN(seconds) || !isFinite(seconds) || seconds < 0) return "00:00";
-    const total = Math.floor(seconds);
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = total % 60;
-    const mm = m < 10 ? '0' + m : '' + m;
-    const ss = s < 10 ? '0' + s : '' + s;
-    return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-  }
-
-  function showToast(msg) {
-    const toast = document.getElementById('toastAlert');
-    toast.innerText = msg;
-    toast.classList.add('show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => toast.classList.remove('show'), 2200);
-  }
-
-  function setBuffering(active) {
-    spinner.classList.toggle('active', active);
-  }
-
-  function getSavedProgress(movieId) {
-    if (actionParam === 'starting') return 0;
-    try {
-      const saved = localStorage.getItem(`movie_progress_${movieId}`);
-      return saved ? parseFloat(saved) : 0;
-    } catch { return 0; }
-  }
-
-  function saveProgressThrottled(movieId, time) {
-    if (!movieId || isPlayingTrailer) return;
-    const now = Date.now();
-    if (now - lastProgressSave > 1500) {
-      lastProgressSave = now;
-      try { localStorage.setItem(`movie_progress_${movieId}`, time.toString()); } catch {}
-    }
-  }
-
-  /* ================== ORIENTATION & FULLSCREEN ================== */
-  function checkOrientation() {
-    const isLandscape = window.innerWidth > window.innerHeight;
-    document.body.classList.toggle('landscape-mode', isLandscape || !!document.fullscreenElement);
-  }
-  window.addEventListener('resize', checkOrientation, { passive: true });
-  window.addEventListener('orientationchange', checkOrientation, { passive: true });
-  document.addEventListener('fullscreenchange', checkOrientation);
-  checkOrientation();
-
-  /* ================== FIRESTORE QUALITY & SUBTITLES PARSERS ================== */
-  function parseQualityRank(label) {
-    const s = String(label).toLowerCase();
-    if (s.includes('4k') || s.includes('2160')) return 2160;
-    const num = parseInt(s.replace(/\D/g, ''));
-    return isNaN(num) ? 500 : num;
-  }
-
-  // Handles Firestore Quality Array: [ { "420p": "url" }, { "720p": "url" }, { "1080p": "url" } ]
-  // OR plain Map: { "420p": "url", ... }
-  function parseFirestoreQualities(movie) {
-    const raw = movie?.Quality || movie?.quality;
-    const list = [];
-
-    const addEntry = (label, url) => {
-      const cleanUrl = safeUrl(url);
-      if (cleanUrl) {
-        list.push({ label: String(label).trim(), url: cleanUrl, rank: parseQualityRank(label) });
-      }
+    const firebaseConfig = {
+        apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
+        authDomain: "question-metabase.firebaseapp.com",
+        databaseURL: "https://question-metabase-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "question-metabase",
+        storageBucket: "question-metabase.firebasestorage.app",
+        messagingSenderId: "770698198753",
+        appId: "1:770698198753:web:59ae49d78b6013bab5c1a0"
     };
 
-    if (Array.isArray(raw)) {
-      raw.forEach(item => {
-        if (item && typeof item === 'object') {
-          Object.entries(item).forEach(([k, v]) => addEntry(k, v));
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    /* ================= INLINE ERROR HELPERS ================= */
+    const errorEl = document.getElementById('errorMessage');
+    const identifierInput = document.getElementById('identifier');
+
+    function showError(message) {
+        if (errorEl) {
+            errorEl.textContent = message;
+            errorEl.classList.add('visible');
         }
-      });
-    } else if (raw && typeof raw === 'object') {
-      Object.entries(raw).forEach(([k, v]) => addEntry(k, v));
-    }
-
-    // Sort descending (1080p -> 720p -> 420p)
-    list.sort((a, b) => b.rank - a.rank);
-    return list;
-  }
-
-  // Handles Firestore Subtitles Array: [ { "Hindi": "url" }, { "English": "url" } ]
-  function parseFirestoreSubtitles(movie) {
-    const raw = movie?.Subtitles || movie?.subtitles;
-    const list = [];
-
-    const addEntry = (label, url) => {
-      const cleanUrl = safeUrl(url);
-      if (cleanUrl) {
-        list.push({ label: String(label).trim(), url: cleanUrl, source: 'firestore' });
-      }
-    };
-
-    if (Array.isArray(raw)) {
-      raw.forEach(item => {
-        if (item && typeof item === 'object') {
-          Object.entries(item).forEach(([k, v]) => addEntry(k, v));
+        if (identifierInput) {
+            identifierInput.classList.add('input-error');
         }
-      });
-    } else if (raw && typeof raw === 'object') {
-      Object.entries(raw).forEach(([k, v]) => addEntry(k, v));
-    }
-    return list;
-  }
-
-  /* ================== SRT / VTT SUBTITLE ENGINE ================== */
-  function parseSubTimeToSec(str) {
-    const clean = str.trim().replace(',', '.');
-    const parts = clean.split(':').map(parseFloat);
-    if (parts.length === 3) return (parts[0] * 3600) + (parts[1] * 60) + parts[2];
-    if (parts.length === 2) return (parts[0] * 60) + parts[1];
-    return 0;
-  }
-
-  function parseSrtOrVtt(rawText) {
-    const cues = [];
-    const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/^\uFEFF/, '');
-    const blocks = normalized.split(/\n\s*\n/);
-
-    for (const block of blocks) {
-      const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-      if (!lines.length) continue;
-      if (lines[0].startsWith('WEBVTT') || lines[0].startsWith('NOTE')) continue;
-
-      let timeLineIdx = lines.findIndex(l => l.includes('-->'));
-      if (timeLineIdx === -1) continue;
-
-      const [startStr, endStrRaw] = lines[timeLineIdx].split('-->');
-      const endStr = (endStrRaw || '').trim().split(/\s+/)[0];
-      const start = parseSubTimeToSec(startStr);
-      const end = parseSubTimeToSec(endStr);
-      const text = lines.slice(timeLineIdx + 1).join('<br>').replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
-
-      if (!isNaN(start) && !isNaN(end) && text) {
-        cues.push({ start, end, text });
-      }
-    }
-    return cues;
-  }
-
-  function updateSubtitleOverlayAt(currentTime) {
-    if (!activeSubCues.length) {
-      if (subtitleOverlay.style.display !== 'none') subtitleOverlay.style.display = 'none';
-      return;
     }
 
-    // Fast path: check cached cue index and neighbor
-    let cue = activeSubCues[lastCueIdx];
-    if (!cue || currentTime < cue.start || currentTime > cue.end) {
-      // Binary search for current cue
-      let lo = 0, hi = activeSubCues.length - 1, found = -1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        const c = activeSubCues[mid];
-        if (currentTime < c.start) hi = mid - 1;
-        else if (currentTime > c.end) lo = mid + 1;
-        else { found = mid; break; }
-      }
-      if (found !== -1) {
-        lastCueIdx = found;
-        cue = activeSubCues[found];
-      } else {
-        cue = null;
-      }
-    }
-
-    if (cue) {
-      if (subtitleOverlay.innerHTML !== cue.text) subtitleOverlay.innerHTML = cue.text;
-      subtitleOverlay.style.display = 'block';
-    } else if (subtitleOverlay.style.display !== 'none') {
-      subtitleOverlay.style.display = 'none';
-    }
-  }
-
-  async function selectSubtitleTrack(track) {
-    if (subAbortController) subAbortController.abort();
-    activeSubCues = [];
-    lastCueIdx = 0;
-    subtitleOverlay.style.display = 'none';
-
-    if (!track || track.label === 'Off') {
-      userPrefs.subtitleLang = 'Off';
-      if (hlsInstance) hlsInstance.subtitleTrack = -1;
-      return;
-    }
-
-    userPrefs.subtitleLang = track.label;
-
-    if (track.source === 'hls' && hlsInstance) {
-      hlsInstance.subtitleTrack = track.hlsIdx;
-      hlsInstance.subtitleDisplay = true;
-      return;
-    }
-
-    if (hlsInstance) hlsInstance.subtitleTrack = -1;
-    if (!track.url) return;
-
-    subAbortController = new AbortController();
-    try {
-      const res = await fetch(track.url, { signal: subAbortController.signal });
-      if (!res.ok) throw new Error('Subtitle fetch failed');
-      const raw = await res.text();
-      activeSubCues = parseSrtOrVtt(raw);
-      updateSubtitleOverlayAt(nativeVid.currentTime || 0);
-    } catch (err) {
-      if (err.name !== 'AbortError') showToast(`Could not load ${track.label} subtitles`);
-    }
-  }
-
-  /* ================== CORE MOVIE STREAM ENGINE (.mkv / .mp4 / .m3u8) ================== */
-  function destroyStreamEngines() {
-    if (subAbortController) { subAbortController.abort(); subAbortController = null; }
-    activeSubCues = [];
-    subtitleOverlay.style.display = 'none';
-
-    if (hlsInstance) {
-      hlsInstance.destroy();
-      hlsInstance = null;
-    }
-
-    nativeVid.pause();
-    nativeVid.removeAttribute('src');
-    nativeVid.load();
-    nativeVid.style.display = 'block';
-
-    if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
-      try { ytPlayer.stopVideo(); } catch {}
-    }
-    ytFrameHost.style.display = 'none';
-  }
-
-  function loadMediaUrl(streamUrl, seekSeconds = 0, autoPlay = true) {
-    const cleanUrl = safeUrl(streamUrl);
-    if (!cleanUrl) {
-      setBuffering(false);
-      showToast("No playable stream URL found");
-      return;
-    }
-
-    setBuffering(true);
-    nativeVid.classList.add('switching');
-    ytFrameHost.style.display = 'none';
-    nativeVid.style.display = 'block';
-
-    // Handle YouTube URL (e.g. for Trailer playback)
-    if (isYouTubeUrl(cleanUrl)) {
-      loadYouTubeTrailer(cleanUrl);
-      return;
-    }
-
-    // Tear down previous HLS without resetting video poster abruptly
-    if (hlsInstance) {
-      hlsInstance.destroy();
-      hlsInstance = null;
-    }
-
-    nativeVid.muted = userPrefs.muted;
-    nativeVid.playbackRate = userPrefs.speed;
-
-    if (isHlsUrl(cleanUrl) && window.Hls && Hls.isSupported()) {
-      hlsInstance = new Hls({
-        enableWorker: true,
-        lowLatencyMode: false,
-        startPosition: seekSeconds > 0 ? seekSeconds : -1,
-        maxBufferLength: 30,
-        maxMaxBufferLength: 60
-      });
-
-      hlsInstance.loadSource(cleanUrl);
-      hlsInstance.attachMedia(nativeVid);
-
-      hlsInstance.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
-        nativeVid.playbackRate = userPrefs.speed;
-        buildQualityMenu(data.levels || []);
-        buildAudioMenu();
-        buildSubtitleMenu();
-
-        if (autoPlay) {
-          nativeVid.play().catch(() => {});
+    function clearError() {
+        if (errorEl) {
+            errorEl.textContent = '';
+            errorEl.classList.remove('visible');
         }
-      });
-
-      hlsInstance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => buildAudioMenu());
-      hlsInstance.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => buildSubtitleMenu());
-
-      hlsInstance.on(Hls.Events.ERROR, (event, data) => {
-        if (data.fatal) {
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-            hlsInstance.startLoad();
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-            hlsInstance.recoverMediaError();
-          } else {
-            setBuffering(false);
-            nativeVid.classList.remove('switching');
-            showToast("Stream playback error");
-          }
+        if (identifierInput) {
+            identifierInput.classList.remove('input-error');
         }
-      });
-    } else {
-      // Progressive playback for .mkv, .mp4, .webm, or native Safari HLS
-      nativeVid.src = cleanUrl;
-      nativeVid.load();
-
-      const onMeta = () => {
-        nativeVid.removeEventListener('loadedmetadata', onMeta);
-        if (seekSeconds > 0 && isFinite(nativeVid.duration)) {
-          nativeVid.currentTime = Math.min(seekSeconds, Math.max(0, nativeVid.duration - 1));
-        }
-        nativeVid.playbackRate = userPrefs.speed;
-        buildQualityMenu([]);
-        buildAudioMenu();
-        buildSubtitleMenu();
-        if (autoPlay) {
-          nativeVid.play().catch(() => {});
-        }
-      };
-      nativeVid.addEventListener('loadedmetadata', onMeta, { once: true });
     }
-  }
 
-  function loadYouTubeTrailer(url) {
-    const vidId = extractYouTubeId(url);
-    if (!vidId) {
-      setBuffering(false);
-      showToast("Invalid Trailer URL");
-      return;
-    }
-    nativeVid.pause();
-    nativeVid.style.display = 'none';
-    ytFrameHost.style.display = 'block';
-
-    const initYT = () => {
-      if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-        ytPlayer.loadVideoById(vidId);
-        setBuffering(false);
-      } else if (window.YT && YT.Player) {
-        ytFrameHost.innerHTML = '<div id="ytInnerPlayer"></div>';
-        ytPlayer = new YT.Player('ytInnerPlayer', {
-          videoId: vidId,
-          playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1 },
-          events: {
-            onReady: () => { setBuffering(false); ytPlayer.playVideo(); },
-            onStateChange: (ev) => {
-              updatePlayPauseUI(ev.data === YT.PlayerState.PLAYING);
-              if (ev.data === YT.PlayerState.ENDED) {
-                isPlayingTrailer = false;
-                switchMovieInPlace(currentDocId, true);
-              }
+    if (identifierInput) {
+        identifierInput.addEventListener('input', clearError);
+        identifierInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('continueBtn').click();
             }
-          }
         });
-      }
-    };
-
-    if (window.YT && YT.Player) initYT();
-    else setTimeout(initYT, 600);
-  }
-
-  /* ================== DYNAMIC SETTINGS MENUS ================== */
-  function resolveInitialStreamUrl(movie) {
-    availableQualities = parseFirestoreQualities(movie);
-    const defaultStream = safeUrl(movie.Stream || movie.stream || '');
-
-    // Pick preferred quality if user already chose one
-    if (userPrefs.quality !== 'auto' && availableQualities.length > 0) {
-      const match = availableQualities.find(q => q.label.toLowerCase() === userPrefs.quality.toLowerCase());
-      if (match) {
-        document.getElementById('activeQualityLabel').innerText = match.label.toUpperCase();
-        return match.url;
-      }
     }
 
-    // Auto mode: prefer default Stream if present (e.g., adaptive m3u8 or primary mp4/mkv), else 720p or highest available
-    if (defaultStream) {
-      document.getElementById('activeQualityLabel').innerText = 'AUTO';
-      return defaultStream;
-    }
-    if (availableQualities.length > 0) {
-      const q720 = availableQualities.find(q => q.rank === 720) || availableQualities[0];
-      document.getElementById('activeQualityLabel').innerText = q720.label.toUpperCase();
-      return q720.url;
-    }
-    return '';
-  }
+    /* ================= DEVICE TYPE DETECTION ================= */
+    function getDeviceType() {
+        const ua = navigator.userAgent || "";
+        const isIPadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+        const isTablet = isIPadOS || /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+        const isPhone = /Mobi|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
 
-  function buildQualityMenu(hlsLevels = []) {
-    const host = document.getElementById('qualityOptionsList');
-    const items = [];
-
-    // Case 1: Firestore explicit Quality URLs exist
-    if (availableQualities.length > 0) {
-      const defaultStream = safeUrl(currentMovie?.Stream || '');
-      if (defaultStream) {
-        items.push({
-          id: 'auto',
-          title: 'Auto',
-          sub: 'Recommended (Default Stream)',
-          active: userPrefs.quality === 'auto',
-          onSelect: () => switchFirestoreQuality('auto', defaultStream)
-        });
-      }
-      availableQualities.forEach(q => {
-        const isActive = userPrefs.quality.toLowerCase() === q.label.toLowerCase() || (!defaultStream && availableQualities[0].label === q.label && userPrefs.quality === 'auto');
-        items.push({
-          id: q.label,
-          title: q.label,
-          sub: q.rank >= 1080 ? 'Full HD' : (q.rank >= 720 ? 'HD' : 'Data Saver'),
-          active: isActive,
-          onSelect: () => switchFirestoreQuality(q.label, q.url)
-        });
-      });
-    }
-    // Case 2: Adaptive HLS levels inside .m3u8
-    else if (hlsInstance && hlsLevels.length > 1) {
-      items.push({
-        id: 'auto',
-        title: 'Auto',
-        sub: 'Adaptive bitrate',
-        active: hlsInstance.currentLevel === -1,
-        onSelect: () => {
-          hlsInstance.currentLevel = -1;
-          userPrefs.quality = 'auto';
-          document.getElementById('activeQualityLabel').innerText = 'AUTO';
-          showToast('Quality: Auto');
-        }
-      });
-
-      const sorted = hlsLevels.map((lvl, idx) => ({ lvl, idx })).sort((a, b) => (b.lvl.height || 0) - (a.lvl.height || 0));
-      sorted.forEach(({ lvl, idx }) => {
-        const label = lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`;
-        items.push({
-          id: label,
-          title: label,
-          sub: lvl.bitrate ? `${Math.round(lvl.bitrate / 1000)} kbps` : '',
-          active: hlsInstance.currentLevel === idx,
-          onSelect: () => {
-            hlsInstance.currentLevel = idx;
-            userPrefs.quality = label;
-            document.getElementById('activeQualityLabel').innerText = label.toUpperCase();
-            showToast(`Quality: ${label}`);
-          }
-        });
-      });
-    }
-    // Case 3: Single progressive .mp4 / .mkv Stream
-    else {
-      items.push({
-        id: 'auto',
-        title: 'Auto (Original)',
-        sub: 'Direct stream',
-        active: true,
-        onSelect: () => {}
-      });
+        if (isTablet) return "Tablet";
+        if (isPhone) return "Phone";
+        return "Desktop";
     }
 
-    host.innerHTML = items.map((it, i) => `
-      <div class="q-item" data-idx="${i}">
-        <div class="q-check">${it.active ? '✓' : ''}</div>
-        <div><div class="q-title">${it.title} <span class="q-sub">${it.sub}</span></div></div>
-      </div>
-    `).join('');
-
-    host.querySelectorAll('.q-item').forEach((el, i) => {
-      el.onclick = (e) => {
-        e.stopPropagation();
-        host.querySelectorAll('.q-check').forEach(c => c.innerText = '');
-        el.querySelector('.q-check').innerText = '✓';
-        items[i].onSelect();
-        document.getElementById('settingsModal').classList.remove('active');
-      };
-    });
-  }
-
-  function switchFirestoreQuality(label, targetUrl) {
-    userPrefs.quality = label;
-    document.getElementById('activeQualityLabel').innerText = label.toUpperCase();
-    const resumeTime = nativeVid.currentTime || 0;
-    const wasPlaying = !nativeVid.paused;
-    showToast(`Switching to ${label}...`);
-    loadMediaUrl(targetUrl, resumeTime, wasPlaying);
-  }
-
-  function buildAudioMenu() {
-    const list = document.getElementById('audioOptionsList');
-
-    // HLS embedded multi-audio
-    if (hlsInstance && hlsInstance.audioTracks && hlsInstance.audioTracks.length > 0) {
-      const tracks = hlsInstance.audioTracks;
-      list.innerHTML = tracks.map((t, idx) => `
-        <div class="lang-item" data-hls-audio="${idx}">
-          <div class="lang-check">${idx === hlsInstance.audioTrack ? '✓' : ''}</div>
-          <div class="lang-label">${t.name || t.lang || `Audio ${idx + 1}`}</div>
-        </div>
-      `).join('');
-
-      list.querySelectorAll('.lang-item').forEach(el => {
-        el.onclick = (e) => {
-          e.stopPropagation();
-          const idx = parseInt(el.dataset.hlsAudio);
-          hlsInstance.audioTrack = idx;
-          list.querySelectorAll('.lang-check').forEach(c => c.innerText = '');
-          el.querySelector('.lang-check').innerText = '✓';
-          showToast(`Audio: ${el.querySelector('.lang-label').innerText}`);
-          document.getElementById('settingsModal').classList.remove('active');
-        };
-      });
-      return;
+    const deviceTypeEl = document.getElementById('deviceType');
+    if (deviceTypeEl) {
+        deviceTypeEl.textContent = getDeviceType();
     }
 
-    // Native audioTracks (for multi-audio MKV/MP4 where supported)
-    if (nativeVid.audioTracks && nativeVid.audioTracks.length > 1) {
-      const tracks = Array.from(nativeVid.audioTracks);
-      list.innerHTML = tracks.map((t, idx) => `
-        <div class="lang-item" data-native-audio="${idx}">
-          <div class="lang-check">${t.enabled ? '✓' : ''}</div>
-          <div class="lang-label">${t.label || t.language || `Track ${idx + 1}`}</div>
-        </div>
-      `).join('');
-
-      list.querySelectorAll('.lang-item').forEach(el => {
-        el.onclick = (e) => {
-          e.stopPropagation();
-          const idx = parseInt(el.dataset.nativeAudio);
-          tracks.forEach((tr, i) => tr.enabled = (i === idx));
-          list.querySelectorAll('.lang-check').forEach(c => c.innerText = '');
-          el.querySelector('.lang-check').innerText = '✓';
-          showToast(`Audio: ${el.querySelector('.lang-label').innerText}`);
-          document.getElementById('settingsModal').classList.remove('active');
-        };
-      });
-      return;
-    }
-
-    // Default single language from Firestore
-    const langName = currentMovie?.Language || 'Original';
-    list.innerHTML = `
-      <div class="lang-item">
-        <div class="lang-check">✓</div>
-        <div class="lang-label">${langName}</div>
-      </div>
-    `;
-  }
-
-  function buildSubtitleMenu() {
-    const list = document.getElementById('subtitlesOptionsList');
-    const fsSubs = parseFirestoreSubtitles(currentMovie);
-    const hlsSubs = (hlsInstance && hlsInstance.subtitleTracks)
-      ? hlsInstance.subtitleTracks.map((t, idx) => ({ label: t.name || t.lang || `Track ${idx + 1}`, source: 'hls', hlsIdx: idx }))
-      : [];
-
-    availableSubtitles = [{ label: 'Off', source: 'none' }, ...fsSubs, ...hlsSubs];
-
-    // Auto-apply saved preference if available on the newly switched movie
-    let matchedTrack = availableSubtitles.find(t => t.label.toLowerCase() === userPrefs.subtitleLang.toLowerCase());
-    if (!matchedTrack) matchedTrack = availableSubtitles[0];
-
-    list.innerHTML = availableSubtitles.map((t, idx) => `
-      <div class="lang-item" data-sub-idx="${idx}">
-        <div class="lang-check">${t === matchedTrack ? '✓' : ''}</div>
-        <div class="lang-label">${t.label}</div>
-      </div>
-    `).join('');
-
-    list.querySelectorAll('.lang-item').forEach(el => {
-      el.onclick = (e) => {
-        e.stopPropagation();
-        const idx = parseInt(el.dataset.subIdx);
-        list.querySelectorAll('.lang-check').forEach(c => c.innerText = '');
-        el.querySelector('.lang-check').innerText = '✓';
-        const track = availableSubtitles[idx];
-        selectSubtitleTrack(track);
-        showToast(track.label === 'Off' ? 'Subtitles Off' : `Subtitles: ${track.label}`);
-        document.getElementById('settingsModal').classList.remove('active');
-      };
-    });
-
-    if (matchedTrack && matchedTrack.label !== 'Off') {
-      selectSubtitleTrack(matchedTrack);
-    } else {
-      selectSubtitleTrack(null);
-    }
-  }
-
-  /* ================== PRE_CAST & PARTNERS INTRO ENGINE ================== */
-  async function resolvePreCastIntros(movieData) {
-    let intros = [];
-    const rawPreCast = movieData.Pre_Cast || movieData.pre_cast || movieData.PreCast || movieData.precast;
-    if (Array.isArray(rawPreCast) && rawPreCast.length > 0) {
-      intros = rawPreCast.filter(Boolean);
-    } else if (typeof rawPreCast === 'string' && rawPreCast.trim().length > 0) {
-      intros = [rawPreCast.trim()];
-    }
-
-    const studioName = (movieData.Studio || movieData.Partner || movieData.partner || '').trim();
-    if (intros.length === 0 && studioName) {
-      try {
-        if (!cachedPartners) {
-          const partnersSnap = await getDocs(collection(channelDb, "Partners"));
-          cachedPartners = partnersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        }
-        const targetStudio = studioName.toLowerCase();
-        for (const pData of cachedPartners) {
-          const pId = pData.id.toLowerCase();
-          const pName = (pData.Name || pData.name || '').toLowerCase();
-          const subStudios = pData["Sub-studio"] || pData["Sub_studio"] || pData["sub-studio"] || pData.subStudio || [];
-          const isSubMatch = Array.isArray(subStudios) && subStudios.some(s => String(s).trim().toLowerCase() === targetStudio);
-
-          if (pId === targetStudio || pName === targetStudio || isSubMatch) {
-            const introField = pData.Intro || pData.intro || pData.Pre_Cast || pData.pre_cast;
-            if (Array.isArray(introField)) intros = introField.filter(Boolean);
-            else if (typeof introField === 'string' && introField.trim()) intros = [introField.trim()];
-            if (intros.length > 0) break;
-          }
-        }
-      } catch {}
-    }
-    return intros;
-  }
-
-  function resetPrecastState() {
-    preCastState.active = false;
-    preCastState.moviePreloaded = false;
-    skipPrecastBtn.style.display = 'none';
-    precastVid.style.display = 'none';
-    precastVid.style.opacity = '0';
-    precastVid.pause();
-    precastVid.removeAttribute('src');
-    precastVid.load();
-    document.getElementById('timelineSegmentsHost').innerHTML = '';
-  }
-
-  function buildPreCastTimelineBar() {
-    const segmentsHost = document.getElementById('timelineSegmentsHost');
-    segmentsHost.innerHTML = '';
-    if (!preCastState.active || !preCastState.totalTimelineDuration) return;
-    const pct = (preCastState.totalIntroDuration / preCastState.totalTimelineDuration) * 100;
-    if (pct > 0 && pct < 100) {
-      const seg = document.createElement('div');
-      seg.className = 'timeline-segment-divider';
-      seg.style.width = `${pct}%`;
-      segmentsHost.appendChild(seg);
-    }
-  }
-
-  function transitionFromPrecastToMovie(seekOffset = null) {
-    if (!preCastState.active) return;
-    preCastState.currentStage = 'movie';
-    skipPrecastBtn.style.display = 'none';
-
-    precastVid.style.opacity = '0';
-    setTimeout(() => {
-      precastVid.style.display = 'none';
-      precastVid.pause();
-      precastVid.removeAttribute('src');
-      precastVid.load();
-    }, 300);
-
-    const targetTime = seekOffset !== null ? seekOffset : preCastState.startTime;
-    nativeVid.muted = userPrefs.muted;
-
-    if (preCastState.moviePreloaded && seekOffset === null) {
-      nativeVid.play().catch(() => {});
-    } else {
-      const streamUrl = resolveInitialStreamUrl(preCastState.mainMovieData);
-      loadMediaUrl(streamUrl, targetTime, true);
-    }
-    updatePlayPauseUI(true);
-  }
-
-  async function launchMoviePlayback(movie) {
-    isPlayingTrailer = false;
-    const rawStart = movie.Start_Time ?? movie.start_time ?? movie.StartTime ?? 0;
-    const startTimeSec = Math.max(0, parseFloat(rawStart) || 0);
-    const introsList = await resolvePreCastIntros(movie);
-
-    // Guard against user already switching to another movie while resolving intros
-    if (currentMovie?.id !== movie.id) return;
-
-    const mainStreamUrl = resolveInitialStreamUrl(movie);
-
-    if (introsList.length > 0 && mainStreamUrl) {
-      preCastState = {
-        active: true,
-        intros: introsList.map(url => ({ stream: safeUrl(url), duration: 6.5 })),
-        startTime: startTimeSec,
-        mainMovieData: movie,
-        currentStage: 'intro',
-        introIndex: 0,
-        totalIntroDuration: introsList.length * 6.5,
-        movieDuration: 5400,
-        totalTimelineDuration: (introsList.length * 6.5) + 5400,
-        moviePreloaded: false
-      };
-
-      const savedGlobal = getSavedProgress(movie.id);
-      if (savedGlobal >= preCastState.totalIntroDuration) {
-        resetPrecastState();
-        const movieOffset = startTimeSec + (savedGlobal - preCastState.totalIntroDuration);
-        loadMediaUrl(mainStreamUrl, movieOffset, true);
-      } else {
-        precastVid.style.display = 'block';
-        precastVid.style.opacity = '1';
-        skipPrecastBtn.style.display = 'flex';
-        buildPreCastTimelineBar();
-
-        precastVid.src = preCastState.intros[0].stream;
-        precastVid.currentTime = savedGlobal;
-        precastVid.play().catch(() => {});
-
-        // Pre-buffer main movie silently in background
-        nativeVid.muted = true;
-        loadMediaUrl(mainStreamUrl, startTimeSec, false);
-        nativeVid.addEventListener('canplay', () => {
-          preCastState.moviePreloaded = true;
-          setBuffering(false);
-        }, { once: true });
-      }
-    } else {
-      resetPrecastState();
-      const savedTime = getSavedProgress(movie.id);
-      loadMediaUrl(mainStreamUrl, Math.max(startTimeSec, savedTime), true);
-    }
-  }
-
-  /* ================== SEAMLESS MOVIE LOADING & SWITCHING ================== */
-  async function initApp() {
+    // Safeguard localStorage JSON parsing to prevent script crashes
     try {
-      const stored = localStorage.getItem('active_user') || localStorage.getItem('user') || localStorage.getItem('UARM');
-      currentUser = stored ? JSON.parse(stored) : null;
-    } catch { currentUser = null; }
-
-    // Warm up Movies.New collection cache for instant seamless switching & recommendations
-    listenToRecommendations();
-
-    if (currentDocId) {
-      loadMovieById(currentDocId, true);
-    } else {
-      // If no ?watch= provided, auto-load the first available movie in Movies.New
-      const snap = await getDocs(collection(channelDb, PRIMARY_COLLECTION));
-      if (!snap.empty) {
-        const firstDoc = snap.docs[0];
-        currentDocId = firstDoc.id;
-        window.history.replaceState({}, '', `?watch=${currentDocId}`);
-        loadMovieById(currentDocId, true);
-      } else {
-        document.getElementById('loader').innerText = "No movies found in Movies.New";
-      }
-    }
-  }
-
-  async function loadMovieById(docId, isInitialBoot = false) {
-    currentDocId = docId;
-    if (movieDocUnsub) { movieDocUnsub(); movieDocUnsub = null; }
-
-    // 1. Instant Cache Hit -> 0ms UI & Stream Start!
-    if (cachedMoviesMap[docId]) {
-      applyMovieData(cachedMoviesMap[docId], isInitialBoot);
-    } else if (!isInitialBoot) {
-      setBuffering(true);
-    }
-
-    // 2. Detect collection (Movies.New primary, fallback to Movies)
-    let targetCol = activeCollectionName;
-    if (!cachedMoviesMap[docId]) {
-      const snapNew = await getDoc(doc(channelDb, PRIMARY_COLLECTION, docId));
-      if (snapNew.exists()) {
-        targetCol = PRIMARY_COLLECTION;
-      } else {
-        const snapOld = await getDoc(doc(channelDb, FALLBACK_COLLECTION, docId));
-        if (snapOld.exists()) targetCol = FALLBACK_COLLECTION;
-      }
-      activeCollectionName = targetCol;
-    }
-
-    // 3. Attach real-time Firestore listener (skips re-loading video if stream didn't change)
-    movieDocUnsub = onSnapshot(doc(channelDb, activeCollectionName, docId), (snap) => {
-      if (!snap.exists()) {
-        if (isInitialBoot) document.getElementById('loader').innerText = `Movie '${docId}' not found.`;
-        return;
-      }
-      const data = { id: snap.id, ...snap.data() };
-      cachedMoviesMap[docId] = data;
-      applyMovieData(data, isInitialBoot);
-    });
-  }
-
-  function applyMovieData(movie, isInitialBoot) {
-    currentMovie = movie;
-
-    if (isInitialBoot) {
-      document.getElementById('loader').style.display = 'none';
-      document.getElementById('appContent').style.display = 'block';
-    }
-
-    renderMovieMetadataUI(movie);
-    renderRecommendations();
-    if (currentUser) initWatchlistState();
-
-    // Prevent restarting playback if onSnapshot fires with the exact same stream URLs
-    const sig = `${movie.id}::${movie.Stream || ''}::${JSON.stringify(movie.Quality || [])}`;
-    if (activeStreamSignature === sig) return;
-    activeStreamSignature = sig;
-
-    resetPrecastState();
-    destroyStreamEngines();
-    launchMoviePlayback(movie);
-  }
-
-  window.switchMovieInPlace = function(newId) {
-    if (!newId || newId === currentDocId) {
-      closeDrawer();
-      return;
-    }
-    closeDrawer();
-    document.getElementById('settingsModal').classList.remove('active');
-    window.history.pushState({ watch: newId }, '', `?watch=${newId}`);
-    activeStreamSignature = null;
-    loadMovieById(newId, false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  window.addEventListener('popstate', () => {
-    const id = new URLSearchParams(window.location.search).get('watch');
-    if (id && id !== currentDocId) {
-      activeStreamSignature = null;
-      loadMovieById(id, false);
-    }
-  });
-
-  /* ================== UI METADATA & RECOMMENDATIONS ================== */
-  function renderMovieMetadataUI(m) {
-    const title = m.Name || m.Title || "Movie";
-    document.title = `${title} - Hotstar`;
-    document.getElementById('overlayTitle').innerText = title;
-    document.getElementById('chTitle').innerText = title;
-
-    const subBits = [m.Release_Date, m.Age_Rating, m.Language].filter(Boolean);
-    document.getElementById('overlaySubtitle').innerText = subBits.join(' • ');
-
-    const metaRow = document.getElementById('movieMetaRow');
-    let metaHtml = '';
-    if (m.Release_Date) metaHtml += `<span>${m.Release_Date}</span>`;
-    if (m.Age_Rating) metaHtml += `<span class="meta-badge">${m.Age_Rating}</span>`;
-    if (m.Rating) metaHtml += `<span class="meta-rating">★ ${m.Rating}</span>`;
-    if (m.Language) metaHtml += `<span>• ${m.Language}</span>`;
-    if (m.Genres) metaHtml += `<span>• ${m.Genres}</span>`;
-    if (m.Studio) metaHtml += `<span class="meta-badge">${m.Studio}</span>`;
-    metaRow.innerHTML = metaHtml;
-
-    const descEl = document.getElementById('movieDesc');
-    descEl.innerText = m.Description || '';
-    descEl.style.display = m.Description ? '-webkit-box' : 'none';
-    descEl.classList.remove('expanded');
-
-    // Trailer button & Trailers & More section
-    const trailerUrl = safeUrl(m.Trailer || m.trailer || '');
-    const actionTrailer = document.getElementById('actionTrailer');
-    const trailerMoreSection = document.getElementById('trailerMoreSection');
-    const trailerMoreGrid = document.getElementById('trailerMoreGrid');
-
-    const trailersArr = Array.isArray(m["Trailer & More"]) ? [...m["Trailer & More"]] : [];
-    if (trailerUrl && !trailersArr.some(t => safeUrl(t.Stream) === trailerUrl)) {
-      trailersArr.unshift({ Title: `${title} - Official Trailer`, Stream: trailerUrl, Thumbnail: getPosterH(m) });
-    }
-
-    if (trailerUrl) {
-      actionTrailer.style.display = 'flex';
-      actionTrailer.onclick = () => playTrailerStream(trailerUrl, `${title} (Trailer)`);
-    } else {
-      actionTrailer.style.display = 'none';
-    }
-
-    if (trailersArr.length > 0) {
-      trailerMoreSection.style.display = 'block';
-      window._trailersCached = trailersArr;
-      trailerMoreGrid.innerHTML = trailersArr.map((t, idx) => `
-        <div onclick="window.playTrailerFromList(${idx})" class="banner-card">
-          <div class="banner-thumb-box">
-            <img class="main-thumb" src="${safeUrl(t.Thumbnail || t.Poster) || getPosterH(m)}" alt="${t.Title || t.Tittle || 'Trailer'}" loading="lazy">
-          </div>
-          <div class="banner-title">${t.Title || t.Tittle || t.Name || 'Trailer'}</div>
-          <div class="banner-subtitle">Trailer</div>
-        </div>
-      `).join('');
-    } else {
-      trailerMoreSection.style.display = 'none';
-    }
-  }
-
-  window.playTrailerFromList = function(idx) {
-    const item = window._trailersCached?.[idx];
-    if (item?.Stream) playTrailerStream(item.Stream, item.Title || item.Tittle || 'Trailer');
-  };
-
-  function playTrailerStream(url, title) {
-    isPlayingTrailer = true;
-    resetPrecastState();
-    document.getElementById('overlayTitle').innerText = title;
-    document.getElementById('overlaySubtitle').innerText = 'Trailer';
-    loadMediaUrl(url, 0, true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function listenToRecommendations() {
-    if (recommendationsUnsub) recommendationsUnsub();
-    recommendationsUnsub = onSnapshot(collection(channelDb, PRIMARY_COLLECTION), (snap) => {
-      const items = [];
-      snap.forEach(d => {
-        const obj = { id: d.id, ...d.data() };
-        items.push(obj);
-        cachedMoviesMap[d.id] = obj;
-      });
-      cachedMoviesList = items;
-      renderRecommendations();
-    });
-  }
-
-  function renderRecommendations() {
-    const recGrid = document.getElementById('recommendationsGrid');
-    const drawerRow = document.getElementById('drawerCardsRow');
-    const candidates = cachedMoviesList.filter(m => m.id !== currentDocId);
-
-    recGrid.innerHTML = candidates.map(m => `
-      <div onclick="window.switchMovieInPlace('${m.id}')" class="banner-card">
-        <div class="banner-thumb-box">
-          <img class="main-thumb" src="${getPosterH(m)}" alt="${m.Name || 'Movie'}" loading="lazy">
-          ${m.Logo ? `<img class="banner-logo-badge" src="${safeUrl(m.Logo)}" alt="Logo" loading="lazy">` : ''}
-        </div>
-        <div class="banner-title">${m.Name || 'Movie'}</div>
-        <div class="banner-subtitle">${[m.Release_Date, m.Genres, m.Language].filter(Boolean).join(' • ')}</div>
-      </div>
-    `).join('');
-
-    drawerRow.innerHTML = candidates.map(m => `
-      <div onclick="window.switchMovieInPlace('${m.id}')" class="watch-card">
-        <div class="watch-card-thumb-wrap">
-          <img src="${getPosterH(m)}" alt="${m.Name || 'Movie'}" loading="lazy">
-          <div class="play-badge"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
-        </div>
-        <div class="watch-card-name">${m.Name || 'Movie'}</div>
-        <div class="watch-card-sub">${[m.Release_Date, m.Genres].filter(Boolean).join(' • ')}</div>
-      </div>
-    `).join('');
-  }
-
-  /* ================== VIDEO EVENTS & TIMELINE SYNC ================== */
-  function updatePlayPauseUI(isPlaying) {
-    document.getElementById('playIcon').style.display = isPlaying ? 'none' : 'block';
-    document.getElementById('pauseIcon').style.display = isPlaying ? 'block' : 'none';
-  }
-
-  nativeVid.addEventListener('waiting', () => setBuffering(true));
-  nativeVid.addEventListener('loadstart', () => setBuffering(true));
-  nativeVid.addEventListener('canplay', () => {
-    setBuffering(false);
-    nativeVid.classList.remove('switching');
-  });
-  nativeVid.addEventListener('playing', () => {
-    setBuffering(false);
-    nativeVid.classList.remove('switching');
-    if (!preCastState.active || preCastState.currentStage === 'movie') updatePlayPauseUI(true);
-  });
-  nativeVid.addEventListener('pause', () => {
-    if (!preCastState.active || preCastState.currentStage === 'movie') updatePlayPauseUI(false);
-  });
-  nativeVid.addEventListener('error', () => {
-    setBuffering(false);
-    nativeVid.classList.remove('switching');
-    const err = nativeVid.error;
-    if (err && err.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
-      showToast("Video format or codec not supported by this browser");
-    }
-  });
-  nativeVid.addEventListener('ended', () => {
-    updatePlayPauseUI(false);
-    if (isPlayingTrailer && currentMovie) {
-      isPlayingTrailer = false;
-      switchMovieInPlace(currentMovie.id);
-    }
-  });
-
-  nativeVid.addEventListener('durationchange', () => {
-    if (preCastState.active && preCastState.currentStage === 'movie' && isFinite(nativeVid.duration)) {
-      preCastState.movieDuration = nativeVid.duration;
-      preCastState.totalTimelineDuration = preCastState.totalIntroDuration + Math.max(0, nativeVid.duration - preCastState.startTime);
-      buildPreCastTimelineBar();
-    }
-  });
-
-  nativeVid.addEventListener('progress', () => {
-    if (nativeVid.buffered.length > 0 && nativeVid.duration > 0) {
-      const bufEnd = nativeVid.buffered.end(nativeVid.buffered.length - 1);
-      const pct = Math.min(100, (bufEnd / nativeVid.duration) * 100);
-      document.getElementById('timelineBuffered').style.width = `${pct}%`;
-    }
-  });
-
-  nativeVid.addEventListener('timeupdate', () => {
-    const cur = nativeVid.currentTime || 0;
-    updateSubtitleOverlayAt(cur);
-
-    if (isScrubbing) return;
-    if (preCastState.active && preCastState.currentStage === 'intro') return;
-
-    updateTimelineUI(cur, nativeVid.duration || 0);
-  });
-
-  // Precast Events
-  precastVid.addEventListener('playing', () => {
-    setBuffering(false);
-    if (preCastState.active && preCastState.currentStage === 'intro') updatePlayPauseUI(true);
-  });
-  precastVid.addEventListener('pause', () => {
-    if (preCastState.active && preCastState.currentStage === 'intro') updatePlayPauseUI(false);
-  });
-  precastVid.addEventListener('loadedmetadata', () => {
-    if (isFinite(precastVid.duration) && preCastState.intros[preCastState.introIndex]) {
-      preCastState.intros[preCastState.introIndex].duration = precastVid.duration;
-      preCastState.totalIntroDuration = preCastState.intros.reduce((acc, it) => acc + (it.duration || 6.5), 0);
-      preCastState.totalTimelineDuration = preCastState.totalIntroDuration + Math.max(0, preCastState.movieDuration - preCastState.startTime);
-      buildPreCastTimelineBar();
-    }
-  });
-  precastVid.addEventListener('timeupdate', () => {
-    if (!isScrubbing && preCastState.active && preCastState.currentStage === 'intro') {
-      updateTimelineUI(precastVid.currentTime || 0, precastVid.duration || 6.5);
-    }
-  });
-  precastVid.addEventListener('ended', () => {
-    if (!preCastState.active || preCastState.currentStage !== 'intro') return;
-    if (preCastState.introIndex + 1 < preCastState.intros.length) {
-      preCastState.introIndex++;
-      precastVid.src = preCastState.intros[preCastState.introIndex].stream;
-      precastVid.currentTime = 0;
-      precastVid.play().catch(() => {});
-    } else {
-      transitionFromPrecastToMovie();
-    }
-  });
-
-  skipPrecastBtn.onclick = (e) => {
-    e.stopPropagation();
-    transitionFromPrecastToMovie();
-  };
-
-  function updateTimelineUI(cur, dur) {
-    const timelineFill = document.getElementById('timelineFill');
-    const thumbIndicator = document.getElementById('thumbIndicator');
-    const progressBarInput = document.getElementById('progressBarInput');
-    const timeDisplay = document.getElementById('timeDisplay');
-
-    if (preCastState.active) {
-      let globalCurrent = 0;
-      if (preCastState.currentStage === 'intro') {
-        for (let i = 0; i < preCastState.introIndex; i++) globalCurrent += (preCastState.intros[i].duration || 6.5);
-        globalCurrent += cur;
-      } else {
-        globalCurrent = preCastState.totalIntroDuration + Math.max(0, cur - preCastState.startTime);
-      }
-      const total = preCastState.totalTimelineDuration || 1;
-      const pct = Math.min(100, Math.max(0, (globalCurrent / total) * 100));
-      timelineFill.style.width = `${pct}%`;
-      thumbIndicator.style.left = `${pct}%`;
-      progressBarInput.value = pct;
-      timeDisplay.innerText = `${formatTime(globalCurrent)} / ${formatTime(total)}`;
-      saveProgressThrottled(currentDocId, globalCurrent);
-      return;
-    }
-
-    if (dur > 0 && isFinite(dur)) {
-      const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
-      timelineFill.style.width = `${pct}%`;
-      thumbIndicator.style.left = `${pct}%`;
-      progressBarInput.value = pct;
-      timeDisplay.innerText = `${formatTime(cur)} / ${formatTime(dur)}`;
-      saveProgressThrottled(currentDocId, cur);
-    }
-  }
-
-  function performSeekDelta(deltaSec) {
-    if (preCastState.active) {
-      let globalCurrent = 0;
-      if (preCastState.currentStage === 'intro') {
-        for (let i = 0; i < preCastState.introIndex; i++) globalCurrent += (preCastState.intros[i].duration || 6.5);
-        globalCurrent += (precastVid.currentTime || 0);
-      } else {
-        globalCurrent = preCastState.totalIntroDuration + Math.max(0, (nativeVid.currentTime || 0) - preCastState.startTime);
-      }
-      seekPreCastTimeline(globalCurrent + deltaSec);
-      return;
-    }
-    if (nativeVid.duration && isFinite(nativeVid.duration)) {
-      nativeVid.currentTime = Math.max(0, Math.min(nativeVid.duration, (nativeVid.currentTime || 0) + deltaSec));
-    }
-  }
-
-  function seekPreCastTimeline(targetGlobalSec) {
-    targetGlobalSec = Math.max(0, Math.min(preCastState.totalTimelineDuration, targetGlobalSec));
-    if (targetGlobalSec < preCastState.totalIntroDuration) {
-      let acc = 0, idx = 0, offset = targetGlobalSec;
-      for (let i = 0; i < preCastState.intros.length; i++) {
-        const d = preCastState.intros[i].duration || 6.5;
-        if (acc + d > targetGlobalSec) { idx = i; offset = targetGlobalSec - acc; break; }
-        acc += d;
-      }
-      preCastState.currentStage = 'intro';
-      preCastState.introIndex = idx;
-      precastVid.style.display = 'block';
-      precastVid.style.opacity = '1';
-      skipPrecastBtn.style.display = 'flex';
-      precastVid.src = preCastState.intros[idx].stream;
-      precastVid.currentTime = offset;
-      precastVid.play().catch(() => {});
-    } else {
-      const movieOffset = preCastState.startTime + (targetGlobalSec - preCastState.totalIntroDuration);
-      if (preCastState.currentStage === 'intro') {
-        transitionFromPrecastToMovie(movieOffset);
-      } else {
-        nativeVid.currentTime = movieOffset;
-      }
-    }
-  }
-
-  /* ================== WATCHLIST & SHARE ================== */
-  async function initWatchlistState() {
-    if (!currentUser) return;
-    try {
-      let q = null;
-      if (currentUser.Lotus) q = query(collection(authDb, "UARM"), where("Lotus", "==", currentUser.Lotus));
-      else if (currentUser.Email) q = query(collection(authDb, "UARM"), where("Email", "==", currentUser.Email));
-      else if (currentUser.id) userDocRef = doc(authDb, "UARM", currentUser.id);
-
-      if (q) {
-        const snap = await getDocs(q);
-        if (!snap.empty) {
-          userDocRef = doc(authDb, "UARM", snap.docs[0].id);
-          userWatchlist = snap.docs[0].data().Watchlist || [];
-          updateWatchlistUI(userWatchlist.includes(currentDocId));
+        if (localStorage.getItem('saved_accounts')) {
+            let accounts = JSON.parse(localStorage.getItem('saved_accounts'));
+            if (accounts && accounts.length > 0) {
+                document.getElementById('accountChooserLink').style.display = 'inline-block';
+            }
         }
-      } else if (userDocRef) {
-        const docSnap = await getDoc(userDocRef);
-        if (docSnap.exists()) {
-          userWatchlist = docSnap.data().Watchlist || [];
-          updateWatchlistUI(userWatchlist.includes(currentDocId));
+    } catch (e) {
+        console.error("Local storage read error:", e);
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawSession = urlParams.get('session');
+    let session = rawSession ? rawSession.trim() : "";
+    const hasContinueParam = urlParams.has('continue') && urlParams.get('continue').trim() !== "";
+    let continueUrl = hasContinueParam ? urlParams.get('continue') : '4.html';
+    const provider = urlParams.get('provider');
+    let hasResolvedProviderRedirect = false;
+    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
+
+    /* ================= URL BUILDERS ================= */
+    function buildStep2Url() {
+        let redirectUrl = `2.html?session=${encodeURIComponent(session)}&continue=${encodeURIComponent(continueUrl)}`;
+        if (provider) {
+            redirectUrl += `&provider=${encodeURIComponent(provider)}`;
         }
-      }
-    } catch {}
-  }
+        if (theme) {
+            redirectUrl += `&theme=${encodeURIComponent(theme)}`;
+        }
+        return redirectUrl;
+    }
 
-  function updateWatchlistUI(isAdded) {
-    const el = document.getElementById('actionWatchlist');
-    const txt = document.getElementById('watchlistText');
-    el.classList.toggle('active', isAdded);
-    txt.innerText = isAdded ? "Added" : "Watchlist";
-    el.querySelector('svg').innerHTML = isAdded
-      ? '<path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/>'
-      : '<path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>';
-  }
+    function buildFindUrl() {
+        let findUrl = `/find?session=${encodeURIComponent(session || '')}&get=email`;
+        if (theme) {
+            findUrl += `&theme=${encodeURIComponent(theme)}`;
+        }
+        return findUrl;
+    }
 
-  document.getElementById('actionWatchlist').onclick = async () => {
-    if (!userDocRef && !currentUser) { showToast("Please login to use Watchlist"); return; }
-    const isAdded = document.getElementById('actionWatchlist').classList.contains('active');
-    try {
-      if (userDocRef) {
-        if (isAdded) {
-          await updateDoc(userDocRef, { Watchlist: arrayRemove(currentDocId) });
-          userWatchlist = userWatchlist.filter(id => id !== currentDocId);
-          updateWatchlistUI(false);
-          showToast("Removed from Watchlist");
+    function updateForgotEmailHref() {
+        const forgotLink = document.getElementById('forgotEmailLink');
+        if (forgotLink) {
+            forgotLink.href = buildFindUrl();
+        }
+    }
+
+    updateForgotEmailHref();
+
+    document.getElementById('forgotEmailLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        window.location.href = buildFindUrl();
+    });
+
+    /* ================= LIVE THEME ================= */
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function applyTheme() {
+        if (theme === "dark" || theme === "d") {
+            document.body.classList.add("dark");
+            return;
+        }
+        if (theme === "light" || theme === "l") {
+            document.body.classList.remove("dark");
+            return;
+        }
+        if (mediaQuery.matches) {
+            document.body.classList.add("dark");
         } else {
-          await updateDoc(userDocRef, { Watchlist: arrayUnion(currentDocId) });
-          userWatchlist.push(currentDocId);
-          updateWatchlistUI(true);
-          showToast("Added to Watchlist");
+            document.body.classList.remove("dark");
         }
-      }
-    } catch {}
-  };
-
-  document.getElementById('actionShare').onclick = async () => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}?watch=${currentDocId}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: currentMovie?.Name || "Movie", text: `Watch ${currentMovie?.Name || 'this movie'}`, url: shareUrl });
-      } catch {}
-    } else {
-      navigator.clipboard?.writeText(shareUrl);
-      showToast("Link copied to clipboard!");
     }
-  };
 
-  /* ================== INTERACTIONS, CONTROLS & KEYBOARD ================== */
-  function openDrawer() {
-    const drawer = document.getElementById('drawerOverlay');
-    drawer.style.transform = 'translateY(0%)';
-    drawer.classList.add('show');
-  }
-  function closeDrawer() {
-    const drawer = document.getElementById('drawerOverlay');
-    drawer.style.transform = 'translateY(100%)';
-    drawer.classList.remove('show');
-  }
+    applyTheme();
 
-  function switchSettingsTab(tab) {
-    ['tabQuality', 'tabAudio', 'tabSpeed'].forEach(t => document.getElementById(t).classList.remove('active'));
-    ['qualityPanel', 'audioPanel', 'speedPanel'].forEach(p => document.getElementById(p).classList.remove('active'));
-    if (tab === 'quality') {
-      document.getElementById('tabQuality').classList.add('active');
-      document.getElementById('qualityPanel').classList.add('active');
-    } else if (tab === 'audio') {
-      document.getElementById('tabAudio').classList.add('active');
-      document.getElementById('audioPanel').classList.add('active');
-    } else {
-      document.getElementById('tabSpeed').classList.add('active');
-      document.getElementById('speedPanel').classList.add('active');
-    }
-  }
-
-  function setupInteractionListeners() {
-    const playerContainer = document.getElementById('playerContainer');
-    const progressBarInput = document.getElementById('progressBarInput');
-    const timelineContainer = document.getElementById('timelineContainer');
-    const timelineFill = document.getElementById('timelineFill');
-    const thumbIndicator = document.getElementById('thumbIndicator');
-    const timeDisplay = document.getElementById('timeDisplay');
-    const tooltip = document.getElementById('chapterTooltip');
-    const rippleLeft = document.getElementById('seekRippleLeft');
-    const rippleRight = document.getElementById('seekRippleRight');
-
-    const showControls = () => {
-      if (isScreenLocked) return;
-      controlsOverlay.classList.add('show');
-      document.body.classList.add('controls-visible');
-      clearTimeout(hideControlsTimer);
-      hideControlsTimer = setTimeout(() => {
-        controlsOverlay.classList.remove('show');
-        document.body.classList.remove('controls-visible');
-      }, 3500);
-    };
-
-    const togglePlay = () => {
-      if (preCastState.active && preCastState.currentStage === 'intro') {
-        if (precastVid.paused) { precastVid.play(); updatePlayPauseUI(true); }
-        else { precastVid.pause(); updatePlayPauseUI(false); }
-      } else if (isPlayingTrailer && ytFrameHost.style.display === 'block' && ytPlayer) {
-        const st = ytPlayer.getPlayerState();
-        if (st === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
-      } else {
-        if (nativeVid.paused) { nativeVid.play().catch(() => {}); updatePlayPauseUI(true); }
-        else { nativeVid.pause(); updatePlayPauseUI(false); }
-      }
-    };
-
-    // Scrubber
-    const startScrubbing = () => {
-      isScrubbing = true;
-      timelineContainer.classList.add('dragging');
-      clearTimeout(hideControlsTimer);
-    };
-    const updateScrubUI = (pct) => {
-      timelineFill.style.width = `${pct}%`;
-      thumbIndicator.style.left = `${pct}%`;
-      const totalSec = preCastState.active ? preCastState.totalTimelineDuration : (nativeVid.duration || 0);
-      const curSec = (pct / 100) * totalSec;
-      timeDisplay.innerText = `${formatTime(curSec)} / ${formatTime(totalSec)}`;
-      tooltip.style.display = 'block';
-      tooltip.style.left = `${pct}%`;
-      tooltip.innerText = preCastState.active && curSec < preCastState.totalIntroDuration ? 'Studio Intro' : formatTime(curSec);
-    };
-    const commitScrub = (pct) => {
-      if (!isScrubbing) return;
-      isScrubbing = false;
-      timelineContainer.classList.remove('dragging');
-      tooltip.style.display = 'none';
-      if (preCastState.active) seekPreCastTimeline((pct / 100) * preCastState.totalTimelineDuration);
-      else if (nativeVid.duration && isFinite(nativeVid.duration)) nativeVid.currentTime = (pct / 100) * nativeVid.duration;
-      showControls();
-    };
-
-    progressBarInput.addEventListener('pointerdown', startScrubbing);
-    progressBarInput.addEventListener('touchstart', startScrubbing, { passive: true });
-    progressBarInput.addEventListener('input', (e) => updateScrubUI(parseFloat(e.target.value)));
-    progressBarInput.addEventListener('change', (e) => commitScrub(parseFloat(e.target.value)));
-    progressBarInput.addEventListener('pointerup', (e) => commitScrub(parseFloat(e.target.value)));
-
-    // Tap & Double-tap Seek
-    let lastTapTime = 0;
-    playerContainer.addEventListener('click', (e) => {
-      if (e.target.closest('.icon-btn') || e.target.closest('.action-btn') || e.target.closest('.btn-skip-precast') || e.target.closest('input') || e.target.closest('.settings-modal') || e.target.closest('.drawer-overlay')) {
-        showControls();
-        return;
-      }
-      const now = Date.now();
-      if (now - lastTapTime < 280) {
-        const rect = playerContainer.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        if (x < rect.width * 0.4) {
-          performSeekDelta(-10);
-          rippleLeft.classList.add('show');
-          setTimeout(() => rippleLeft.classList.remove('show'), 400);
-        } else if (x > rect.width * 0.6) {
-          performSeekDelta(10);
-          rippleRight.classList.add('show');
-          setTimeout(() => rippleRight.classList.remove('show'), 400);
+    mediaQuery.addEventListener("change", () => {
+        if (!theme) {
+            applyTheme();
         }
-        showControls();
-      } else {
-        if (controlsOverlay.classList.contains('show')) {
-          controlsOverlay.classList.remove('show');
-          document.body.classList.remove('controls-visible');
-        } else showControls();
-      }
-      lastTapTime = now;
     });
 
-    document.getElementById('playBtn').onclick = (e) => { e.stopPropagation(); togglePlay(); showControls(); };
-    document.getElementById('rewindBtn').onclick = (e) => { e.stopPropagation(); performSeekDelta(-10); showControls(); };
-    document.getElementById('forwardBtn').onclick = (e) => { e.stopPropagation(); performSeekDelta(10); showControls(); };
+    /* ================= 24-HOUR SESSION CLEANUP ================= */
+    function parseDocTimestampMs(data) {
+        const raw = data["Created_ON"] !== undefined ? data["Created_ON"] : data["createdAt"];
+        if (raw === undefined || raw === null) return null;
+        if (typeof raw.toMillis === "function") return raw.toMillis();
+        if (typeof raw.seconds === "number") return raw.seconds * 1000;
+        if (typeof raw === "number") return raw;
+        const parsed = Date.parse(String(raw));
+        return Number.isNaN(parsed) ? null : parsed;
+    }
 
-    // Mute button
-    document.getElementById('muteBtn').onclick = (e) => {
-      e.stopPropagation();
-      userPrefs.muted = !userPrefs.muted;
-      nativeVid.muted = userPrefs.muted;
-      precastVid.muted = userPrefs.muted;
-      document.getElementById('volIcon').innerHTML = userPrefs.muted
-        ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
-        : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
-      showControls();
-    };
-
-    // Aspect Ratio Fit / Fill
-    document.getElementById('aspectBtn').onclick = (e) => {
-      e.stopPropagation();
-      isFillScreen = !isFillScreen;
-      nativeVid.classList.toggle('fill-screen', isFillScreen);
-      precastVid.classList.toggle('fill-screen', isFillScreen);
-      ytFrameHost.classList.toggle('fill-screen', isFillScreen);
-      showToast(isFillScreen ? 'Zoomed to Fill' : 'Fit to Screen');
-      showControls();
-    };
-
-    // Lock / Unlock
-    document.getElementById('lockBtn').onclick = (e) => {
-      e.stopPropagation();
-      isScreenLocked = true;
-      controlsOverlay.classList.remove('show');
-      document.getElementById('unlockBtn').style.display = 'flex';
-    };
-    document.getElementById('unlockBtn').onclick = (e) => {
-      e.stopPropagation();
-      isScreenLocked = false;
-      document.getElementById('unlockBtn').style.display = 'none';
-      showControls();
-    };
-
-    // Fullscreen
-    document.getElementById('fullscreenToggleBtn').onclick = async (e) => {
-      e.stopPropagation();
-      if (!document.fullscreenElement) {
+    async function cleanupExpiredSessions() {
         try {
-          await playerContainer.requestFullscreen();
-          if (screen.orientation?.lock) await screen.orientation.lock('landscape').catch(() => {});
-        } catch {}
-      } else {
-        if (document.exitFullscreen) await document.exitFullscreen().catch(() => {});
-      }
-      checkOrientation();
-    };
+            const cutoffMs = Date.now() - 24 * 60 * 60 * 1000;
+            const snapshot = await getDocs(collection(db, "ASPX Keys"));
+            const deletions = [];
 
-    // Settings Modal Triggers
-    document.getElementById('settingsBtn').onclick = () => document.getElementById('settingsModal').classList.add('active');
-    document.getElementById('qualityBadgeBtn').onclick = (e) => { e.stopPropagation(); switchSettingsTab('quality'); document.getElementById('settingsModal').classList.add('active'); };
-    document.getElementById('audioSubQuickBtn').onclick = (e) => { e.stopPropagation(); switchSettingsTab('audio'); document.getElementById('settingsModal').classList.add('active'); };
-    document.getElementById('speedBtn').onclick = (e) => { e.stopPropagation(); switchSettingsTab('speed'); document.getElementById('settingsModal').classList.add('active'); };
-    document.getElementById('closeSettingsBtn').onclick = () => document.getElementById('settingsModal').classList.remove('active');
+            snapshot.forEach((docSnap) => {
+                if (docSnap.id === session) return;
+                const createdMs = parseDocTimestampMs(docSnap.data());
+                if (createdMs !== null && createdMs <= cutoffMs) {
+                    deletions.push(deleteDoc(docSnap.ref));
+                }
+            });
 
-    document.getElementById('tabQuality').onclick = () => switchSettingsTab('quality');
-    document.getElementById('tabAudio').onclick = () => switchSettingsTab('audio');
-    document.getElementById('tabSpeed').onclick = () => switchSettingsTab('speed');
+            if (deletions.length > 0) {
+                await Promise.allSettled(deletions);
+            }
+        } catch (err) {
+            console.error("Expired session cleanup error:", err);
+        }
+    }
 
-    document.querySelectorAll('#speedOptionsList .q-item').forEach(item => {
-      item.onclick = (e) => {
-        e.stopPropagation();
-        document.querySelectorAll('#speedOptionsList .q-check').forEach(c => c.innerText = '');
-        item.querySelector('.q-check').innerText = '✓';
-        const spd = parseFloat(item.dataset.speed);
-        userPrefs.speed = spd;
-        nativeVid.playbackRate = spd;
-        precastVid.playbackRate = spd;
-        document.getElementById('speedBtn').innerHTML = `<svg viewBox="0 0 24 24"><path d="M10 8v8l6-4-6-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/></svg> ${spd}x`;
-        showToast(`Speed: ${spd}x`);
-        document.getElementById('settingsModal').classList.remove('active');
-      };
+    // 1. Fetch Provider/Sulg Redirect URL from "API Keys" collection
+    async function resolveProvider() {
+        if (provider) {
+            try {
+                const q = query(collection(db, "API Keys"), where("Sulg", "==", provider));
+                const querySnapshot = await getDocs(q);
+                if (!querySnapshot.empty) {
+                    const providerData = querySnapshot.docs[0].data();
+                    if (providerData["Redirect"]) {
+                        continueUrl = providerData["Redirect"];
+                        hasResolvedProviderRedirect = true;
+                    }
+                }
+            } catch (err) {
+                console.error("Failed to fetch provider details:", err);
+            }
+        }
+    }
+
+    // 2. Session Generation (only when session= is missing/empty), Continue Storage, & Existing Lotus/Email Check
+    async function initSession() {
+        const cleanupPromise = cleanupExpiredSessions();
+
+        if (!session) {
+            session = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+            updateForgotEmailHref();
+
+            try {
+                const updatedParams = new URLSearchParams(window.location.search);
+                updatedParams.set('session', session);
+                const newUrl = `${window.location.pathname}?${updatedParams.toString()}${window.location.hash}`;
+                window.history.replaceState({}, '', newUrl);
+            } catch (err) {
+                console.warn("Unable to update URL via replaceState:", err);
+            }
+
+            try {
+                await setDoc(doc(db, "ASPX Keys", session), {
+                    Continue: continueUrl,
+                    Created_ON: new Date()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Session database write failed:", err);
+            }
+
+            return false;
+        } else {
+            updateForgotEmailHref();
+            try {
+                const sessionRef = doc(db, "ASPX Keys", session);
+                const sessionSnap = await getDoc(sessionRef);
+
+                if (sessionSnap.exists()) {
+                    const sessionData = sessionSnap.data();
+
+                    // Preserve stored Continue if URL didn't explicitly supply one
+                    if (!hasContinueParam && !hasResolvedProviderRedirect && sessionData["Continue"]) {
+                        continueUrl = sessionData["Continue"];
+                    } else if (hasContinueParam || hasResolvedProviderRedirect) {
+                        await setDoc(sessionRef, { Continue: continueUrl }, { merge: true });
+                    }
+
+                    // If Lotus is present in ASPX Keys (set internally), log in user without password and redirect to 2.html
+                    if (sessionData["Lotus"] && String(sessionData["Lotus"]).trim() !== "") {
+                        const lotusFromAspx = String(sessionData["Lotus"]).trim();
+                        document.getElementById('continueBtn').innerText = "Logging in...";
+                        const q = query(collection(db, "UARM"), where("Lotus", "==", lotusFromAspx));
+                        const querySnapshot = await getDocs(q);
+
+                        if (!querySnapshot.empty) {
+                            const userData = querySnapshot.docs[0].data();
+                            saveAccountAndLogin(userData);
+                        }
+
+                        await cleanupPromise;
+                        window.location.href = buildStep2Url();
+                        return true;
+                    }
+
+                    // If Email is already present in ASPX Keys, redirect directly to 2.html (without Lotus)
+                    if (sessionData["Email"] && String(sessionData["Email"]).trim() !== "") {
+                        await cleanupPromise;
+                        window.location.href = buildStep2Url();
+                        return true;
+                    }
+                } else {
+                    await setDoc(sessionRef, {
+                        Continue: continueUrl,
+                        Created_ON: new Date()
+                    }, { merge: true });
+                }
+            } catch (err) {
+                console.error("Session check/update failed:", err);
+            }
+            return false;
+        }
+    }
+
+    // 3. Auto Login Checks (Passwordless & Lotus Link - separate purpose)
+    async function checkAutoLogins(alreadyRedirecting) {
+        if (alreadyRedirecting) return;
+
+        try {
+            // A. Existing SafeOpt Passwordless Check
+            if (urlParams.get('env') === 'safeopt' && urlParams.get('e') && urlParams.get('p')) {
+                const email = urlParams.get('e');
+                const pass = urlParams.get('p');
+                
+                const q = query(collection(db, "UARM"), where("Email", "==", email), where("Password", "==", pass));
+                const querySnapshot = await getDocs(q);
+                
+                if (!querySnapshot.empty) {
+                    const userData = querySnapshot.docs[0].data();
+                    saveAccountAndLogin(userData);
+                    window.location.href = continueUrl;
+                    return;
+                } else {
+                    showError("Invalid passwordless login link.");
+                }
+            }
+
+            // B. Automatic Lotus ID Login Check
+            const lotusId = urlParams.get('lotus') || urlParams.get('Lotus');
+            if (lotusId) {
+                document.getElementById('continueBtn').innerText = "Logging in...";
+                const q = query(collection(db, "UARM"), where("Lotus", "==", lotusId));
+                const querySnapshot = await getDocs(q);
+                
+                if (!querySnapshot.empty) {
+                    const userData = querySnapshot.docs[0].data();
+                    saveAccountAndLogin(userData);
+                    window.location.href = continueUrl;
+                } else {
+                    showError("Invalid automatic login token.");
+                    document.getElementById('continueBtn').innerText = "Continue";
+                }
+            }
+        } catch (err) {
+            console.error("Auto-login error:", err);
+        }
+    }
+
+    function saveAccountAndLogin(userData) {
+        try {
+            let accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
+            const email = userData["Email"];
+            const firstName = userData["First Name"];
+            const lotus = userData["Lotus"];
+
+            if (email && !accounts.some(acc => acc.email === email)) {
+                accounts.push({ email: email, firstName: firstName || "", lotus: lotus || "" });
+                localStorage.setItem('saved_accounts', JSON.stringify(accounts));
+            }
+            localStorage.setItem('active_user', JSON.stringify(userData));
+        } catch (e) {
+            console.error("Local storage save error:", e);
+        }
+    }
+
+    // Initialize in sequence: Provider -> Session (and cleanup) -> Auto-logins
+    resolveProvider()
+        .then(initSession)
+        .then(checkAutoLogins);
+
+    // 4. Handle Manual Form Submit
+    document.getElementById('continueBtn').addEventListener('click', async () => {
+        clearError();
+        let identifier = document.getElementById('identifier').value.trim();
+        if (!identifier) {
+            showError("Please enter your Email ID or Phone Number.");
+            return;
+        }
+
+        // Format identifier
+        const isMobile = /^\+?\d+$/.test(identifier);
+        if (!isMobile && !identifier.includes('@')) {
+            identifier += '@perplexity.com';
+        }
+
+        const continueBtn = document.getElementById('continueBtn');
+        continueBtn.innerText = "Checking...";
+        continueBtn.disabled = true;
+        
+        try {
+            // Ensure session exists before writing if user clicked fast
+            if (!session) {
+                session = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+            }
+
+            // Check UARM Database using Capitalized fields
+            let q;
+            if (isMobile) {
+                q = query(collection(db, "UARM"), where("Phone Number", "==", identifier));
+            } else {
+                q = query(collection(db, "UARM"), where("Email", "==", identifier));
+            }
+
+            const querySnapshot = await getDocs(q);
+            
+            if (querySnapshot.empty) {
+                showError("No user found from this Credentials");
+                continueBtn.innerText = "Continue";
+                continueBtn.disabled = false;
+                return;
+            }
+
+            // If Phone Number is linked with multiple accounts, redirect to /find?session=<id>&get=email
+            if (isMobile && querySnapshot.size > 1) {
+                await setDoc(doc(db, "ASPX Keys", session), {
+                    "Phone Number": identifier,
+                    Continue: continueUrl,
+                    Created_ON: new Date()
+                }, { merge: true });
+
+                window.location.href = buildFindUrl();
+                return;
+            }
+
+            // Single account matched: Store Email and Continue in ASPX Keys, then redirect to 2.html without Lotus
+            const userData = querySnapshot.docs[0].data();
+            const foundEmail = userData["Email"] || (!isMobile ? identifier : "");
+
+            await setDoc(doc(db, "ASPX Keys", session), {
+                Email: foundEmail,
+                Continue: continueUrl,
+                Created_ON: new Date()
+            }, { merge: true });
+
+            window.location.href = buildStep2Url();
+        } catch (error) {
+            console.error("Form submission error:", error);
+            showError("Database connection error. Please try again.");
+            continueBtn.innerText = "Continue";
+            continueBtn.disabled = false;
+        }
     });
-
-    document.getElementById('backBtn').onclick = () => window.history.back();
-    document.getElementById('movieDesc').onclick = (e) => e.currentTarget.classList.toggle('expanded');
-
-    // Watch Next Drawer + Swipe down to close
-    document.getElementById('btnWatchNext').onclick = (e) => { e.stopPropagation(); openDrawer(); };
-    document.getElementById('closeDrawerBtn').onclick = (e) => { e.stopPropagation(); closeDrawer(); };
-
-    const drawer = document.getElementById('drawerOverlay');
-    let startY = 0, currentY = 0, isDragging = false;
-    drawer.addEventListener('touchstart', (e) => {
-      if (e.target.closest('.watch-card')) return;
-      startY = e.touches[0].pageY;
-      isDragging = true;
-      drawer.style.transition = 'none';
-    }, { passive: true });
-    drawer.addEventListener('touchmove', (e) => {
-      if (!isDragging) return;
-      currentY = e.touches[0].pageY;
-      if (currentY - startY > 0) drawer.style.transform = `translateY(${currentY - startY}px)`;
-    }, { passive: true });
-    drawer.addEventListener('touchend', () => {
-      if (!isDragging) return;
-      isDragging = false;
-      drawer.style.transition = 'transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease';
-      if (currentY - startY > 70) closeDrawer();
-      else drawer.style.transform = 'translateY(0%)';
-      startY = 0; currentY = 0;
-    });
-
-    // Enterprise Keyboard Shortcuts
-    document.addEventListener('keydown', (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
-      switch (e.key.toLowerCase()) {
-        case ' ':
-        case 'k':
-          e.preventDefault(); togglePlay(); showControls(); break;
-        case 'arrowleft':
-        case 'j':
-          e.preventDefault(); performSeekDelta(-10); showControls(); break;
-        case 'arrowright':
-        case 'l':
-          e.preventDefault(); performSeekDelta(10); showControls(); break;
-        case 'f':
-          e.preventDefault(); document.getElementById('fullscreenToggleBtn').click(); break;
-        case 'm':
-          e.preventDefault(); document.getElementById('muteBtn').click(); break;
-      }
-    });
-  }
-
-  setupInteractionListeners();
-  initApp();
 </script>
 </body>
 </html>
