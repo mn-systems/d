@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enter Password</title>
+    <title>Hi</title>
+    <link id="favicon" rel="icon" type="image/png" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
     <style>
-        /* CSS Variables for Dynamic Light/Dark Mode */
         :root {
             --bg-color: #ffffff;
             --text-primary: #000000;
@@ -16,12 +17,19 @@
             --btn-bg: #111111;
             --btn-text: #ffffff;
             --btn-hover: #333333;
+            --btn-sec-bg: #f3f3f3;
+            --btn-sec-text: #111111;
+            --badge-bg: #f0f0f0;
+            --badge-text: #333333;
             --link-color: #0066cc;
-            --pill-bg: #f4f4f5;
-            --pill-border: #e4e4e7;
+            --modal-bg: #ffffff;
+            --overlay-bg: rgba(0, 0, 0, 0.5);
+            --error-color: #d93025;
             --error-bg: #fdecea;
             --error-border: #f5c2c0;
             --error-text: #b42318;
+            --warn-bg: #fce8e6;
+            --warn-text: #c5221f;
         }
 
         body.dark {
@@ -34,16 +42,23 @@
             --btn-bg: #ffffff;
             --btn-text: #000000;
             --btn-hover: #e0e0e0;
+            --btn-sec-bg: #1c1c1c;
+            --btn-sec-text: #ffffff;
+            --badge-bg: #222222;
+            --badge-text: #dddddd;
             --link-color: #4da3ff;
-            --pill-bg: #141414;
-            --pill-border: #2c2c2c;
+            --modal-bg: #212121;
+            --overlay-bg: rgba(0, 0, 0, 0.72);
+            --error-color: #f28b82;
             --error-bg: #2c1215;
             --error-border: #5c2226;
             --error-text: #ff8a80;
+            --warn-bg: #401715;
+            --warn-text: #f28b82;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -55,30 +70,40 @@
         }
 
         .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
-
-        .logo {
-            width: 56px;
-            height: 56px;
-            object-fit: contain;
-            margin-bottom: 14px;
-            border-radius: 12px;
+        h1 { font-size: 28px; font-weight: 600; margin-bottom: 15px; color: var(--text-primary); }
+        
+        .user-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--badge-bg);
+            padding: 4px 14px 4px 6px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: var(--badge-text);
+            margin-bottom: 20px;
+            font-weight: 500;
         }
 
-        h1 { font-size: 30px; font-weight: 600; margin: 0 0 10px 0; color: var(--text-primary); }
+        .user-badge img {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: none;
+        }
 
-        .account-pill {
-            display: inline-block;
-            background-color: var(--pill-bg);
-            border: 1px solid var(--pill-border);
-            color: var(--text-secondary);
-            font-size: 13.5px;
-            padding: 6px 14px;
-            border-radius: 999px;
-            margin-bottom: 24px;
-            max-width: 100%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+        .blocked-banner {
+            display: none;
+            background: var(--warn-bg);
+            color: var(--warn-text);
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.45;
+            margin-bottom: 16px;
+            text-align: left;
         }
 
         .error-banner {
@@ -99,7 +124,6 @@
         }
 
         .input-group { position: relative; margin-bottom: 10px; text-align: left; }
-
         .input-group label {
             position: absolute;
             top: -10px;
@@ -109,13 +133,11 @@
             font-size: 12px;
             color: var(--text-secondary);
             transition: background-color 0.3s ease, color 0.3s ease;
-            z-index: 1;
         }
 
-        input[type="password"],
-        input[type="text"] {
+        input[type="password"] {
             width: 100%;
-            padding: 16px 56px 16px 16px;
+            padding: 16px;
             font-size: 16px;
             border: 1px solid var(--input-border);
             border-radius: 12px;
@@ -126,23 +148,8 @@
             transition: border-color 0.2s, background-color 0.3s, color 0.3s;
         }
 
-        input[type="password"]:focus,
-        input[type="text"]:focus { border-color: var(--input-focus); }
-
-        input.input-error { border-color: var(--error-text); }
-
-        .toggle-password {
-            position: absolute;
-            right: 14px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: none;
-            border: none;
-            color: var(--text-secondary);
-            font-size: 13px;
-            cursor: pointer;
-            padding: 4px;
-        }
+        input[type="password"]:focus { border-color: var(--input-focus); }
+        input[type="password"].input-error { border-color: var(--error-text); }
 
         .forgot-row {
             text-align: left;
@@ -170,89 +177,205 @@
             font-size: 16px;
             cursor: pointer;
             margin-top: 10px;
-            transition: background 0.2s, color 0.2s, opacity 0.2s;
+            transition: background 0.2s, color 0.2s;
         }
 
         .btn:hover:not(:disabled) { background: var(--btn-hover); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
+        .btn-secondary {
+            background: var(--btn-sec-bg);
+            color: var(--btn-sec-text);
+            border: 1px solid var(--input-border);
+            margin-top: 12px;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--badge-bg);
+        }
+
         .links {
-            margin-top: 20px;
+            margin-top: 18px;
             font-size: 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
         }
 
-        .links a,
-        .links button {
+        .links a {
             display: inline-block;
             width: fit-content;
-            background: none;
-            border: none;
-            padding: 0;
-            font-family: inherit;
-            font-size: 14px;
             color: var(--link-color);
             text-decoration: none;
             cursor: pointer;
         }
 
-        .links a:hover,
-        .links button:hover { text-decoration: underline; }
+        .links a:hover { text-decoration: underline; }
+
+        /* Passkey PIN Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--overlay-bg);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background: var(--modal-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 22px;
+            width: 100%;
+            max-width: 380px;
+            padding: 24px;
+            text-align: left;
+            box-sizing: border-box;
+        }
+
+        .modal h3 { margin: 0 0 8px; font-size: 19px; }
+        .modal p { margin: 0 0 16px; font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+
+        .modal input[type="password"] { margin-bottom: 8px; }
+
+        .modal-err {
+            font-size: 13px;
+            color: var(--error-color);
+            min-height: 18px;
+            margin-bottom: 10px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            border: none;
+            border-radius: 24px;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .modal-btn.cancel {
+            background: var(--btn-sec-bg);
+            color: var(--btn-sec-text);
+        }
+
+        .modal-btn.confirm {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <img class="logo" src="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png" alt="Logo">
-    <h1 id="welcomeTitle">Hi</h1>
-    <div id="accountEmailPill" class="account-pill">Loading account...</div>
+    <h1>Welcome</h1>
+    
+    <div class="user-badge">
+        <img id="userAvatar" alt="Profile Picture" />
+        <span id="userEmailDisplay">Loading...</span>
+    </div>
 
+    <div class="blocked-banner" id="blockedBanner"></div>
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
     <div class="input-group">
         <label for="password">Password</label>
-        <input type="password" id="password" placeholder="" autocomplete="current-password">
-        <button type="button" class="toggle-password" id="togglePasswordBtn">Show</button>
+        <input type="password" id="password" placeholder="">
     </div>
 
     <div class="forgot-row">
-        <a id="forgotPasswordLink" href="/find?session=&get=password">Forgot Password?</a>
+        <a id="forgotPasswordLink" href="/find?session=&get=password">Forgot Password</a>
     </div>
 
-    <button class="btn" id="continueBtn" disabled>Continue</button>
+    <button class="btn" id="loginBtn">Login</button>
+
+    <button class="btn btn-secondary" id="passkeyLoginBtn" style="display: none;">Sign in with Passkey</button>
+
+    <button type="button" class="btn btn-secondary" id="anotherWaysBtn">Another Ways</button>
 
     <div class="links">
-        <button type="button" id="anotherWaysBtn">Another Ways</button>
+        <a id="transferPasskeyLink" href="passkey.html" style="display: none;">Transfer Passkey from another device</a>
+    </div>
+</div>
+
+<!-- PASSKEY PIN MODAL -->
+<div class="modal-overlay" id="passkeyPinModal">
+    <div class="modal">
+        <h3>Enter Passkey PIN</h3>
+        <p id="passkeyPinDesc">Verify your Passkey PIN to sign in.</p>
+        <input type="password" id="passkeyPinInput" maxlength="6" placeholder="Passkey PIN" autocomplete="off">
+        <div class="modal-err" id="passkeyPinErr"></div>
+        <div class="modal-actions">
+            <button type="button" class="modal-btn cancel" id="cancelPinBtn">Cancel</button>
+            <button type="button" class="modal-btn confirm" id="confirmPinLoginBtn">Verify &amp; Login</button>
+        </div>
     </div>
 </div>
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-    import { getFirestore, collection, getDocs, query, where, doc, getDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+    import { 
+        getFirestore, 
+        collection, 
+        getDocs, 
+        query, 
+        where, 
+        updateDoc, 
+        doc, 
+        getDoc,
+        deleteDoc,
+        addDoc, 
+        serverTimestamp 
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
+    // 1. Primary DB (UARM & ASPX Keys)
     const firebaseConfig = {
         apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
         authDomain: "question-metabase.firebaseapp.com",
-        databaseURL: "https://question-metabase-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "question-metabase",
-        storageBucket: "question-metabase.firebasestorage.app",
-        messagingSenderId: "770698198753",
-        appId: "1:770698198753:web:59ae49d78b6013bab5c1a0"
+        projectId: "question-metabase"
     };
-
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    /* ================= INLINE ERROR & UI HELPERS ================= */
+    // 2. Secondary DB (cloud-computer-4891a for Email collection)
+    const mailFirebaseConfig = {
+        apiKey: "AIzaSyAo8Uzs4XZHDHTSTfgx59w5h5NlYuGC8s0",
+        authDomain: "cloud-computer-4891a.firebaseapp.com",
+        projectId: "cloud-computer-4891a",
+        storageBucket: "cloud-computer-4891a.firebasestorage.app",
+        messagingSenderId: "744203234287",
+        appId: "1:744203234287:web:81d943ae9b75fd77dce41a",
+        measurementId: "G-QE17C33TMN"
+    };
+    const mailApp = initializeApp(mailFirebaseConfig, "mailApp");
+    const mailDb = getFirestore(mailApp);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawSession = urlParams.get('session');
+    const session = rawSession ? rawSession.trim() : '';
+    const hasContinueParam = urlParams.has('continue') && urlParams.get('continue').trim() !== '';
+    let continueUrl = hasContinueParam ? urlParams.get('continue') : '4.html';
+    const provider = urlParams.get('provider') || '';
+    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
+    
+    let currentUserDocId = null;
+    let currentUserData = null;
+    let matchedDevicePasskey = null;
+
+    /* ================= INLINE ERROR HELPERS ================= */
     const errorEl = document.getElementById('errorMessage');
     const passwordInput = document.getElementById('password');
-    const continueBtn = document.getElementById('continueBtn');
-    const togglePasswordBtn = document.getElementById('togglePasswordBtn');
-    const welcomeTitleEl = document.getElementById('welcomeTitle');
-    const accountEmailPill = document.getElementById('accountEmailPill');
 
     function showError(message) {
         if (errorEl) {
@@ -276,31 +399,7 @@
 
     if (passwordInput) {
         passwordInput.addEventListener('input', clearError);
-        passwordInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                continueBtn.click();
-            }
-        });
     }
-
-    if (togglePasswordBtn && passwordInput) {
-        togglePasswordBtn.addEventListener('click', () => {
-            const isHidden = passwordInput.type === 'password';
-            passwordInput.type = isHidden ? 'text' : 'password';
-            togglePasswordBtn.textContent = isHidden ? 'Hide' : 'Show';
-        });
-    }
-
-    /* ================= URL PARAMETERS ================= */
-    const urlParams = new URLSearchParams(window.location.search);
-    const rawSession = urlParams.get('session');
-    const session = rawSession ? rawSession.trim() : "";
-    const hasContinueParam = urlParams.has('continue') && urlParams.get('continue').trim() !== "";
-    let continueUrl = hasContinueParam ? urlParams.get('continue') : '4.html';
-    const provider = urlParams.get('provider');
-    let hasResolvedProviderRedirect = false;
-    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
 
     /* ================= LIVE THEME ================= */
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -329,278 +428,599 @@
         }
     });
 
-    /* ================= FIND URL BUILDERS ================= */
-    function buildForgotPasswordUrl() {
-        let url = `/find?session=${encodeURIComponent(session)}&get=password`;
-        if (theme) {
-            url += `&theme=${encodeURIComponent(theme)}`;
-        }
-        return url;
+    /* ================= URL BUILDERS ================= */
+    function buildStep1Url() {
+        const p = new URLSearchParams();
+        if (session) p.set('session', session);
+        if (hasContinueParam) p.set('continue', continueUrl);
+        if (provider) p.set('provider', provider);
+        if (theme) p.set('theme', theme);
+        const qs = p.toString();
+        return qs ? `1.html?${qs}` : '1.html';
     }
 
-    function buildAnotherWaysUrl() {
-        let url = `/find?session=${encodeURIComponent(session)}&get=recover&from=p`;
-        if (theme) {
-            url += `&theme=${encodeURIComponent(theme)}`;
-        }
-        return url;
+    function buildFindUrl(getMode, extraParams = {}) {
+        const p = new URLSearchParams();
+        p.set('session', session);
+        p.set('get', getMode);
+        Object.entries(extraParams).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && v !== '') {
+                p.set(k, v);
+            }
+        });
+        if (theme) p.set('theme', theme);
+        return `/find?${p.toString()}`;
     }
 
     const forgotPasswordLink = document.getElementById('forgotPasswordLink');
-    if (forgotPasswordLink) {
-        forgotPasswordLink.href = buildForgotPasswordUrl();
-        forgotPasswordLink.addEventListener('click', (e) => {
-            e.preventDefault();
-            window.location.href = buildForgotPasswordUrl();
-        });
-    }
+    forgotPasswordLink.href = buildFindUrl('password');
+    forgotPasswordLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        window.location.href = buildFindUrl('password');
+    });
 
-    const anotherWaysBtn = document.getElementById('anotherWaysBtn');
-    if (anotherWaysBtn) {
-        anotherWaysBtn.addEventListener('click', () => {
-            window.location.href = buildAnotherWaysUrl();
-        });
-    }
+    document.getElementById('anotherWaysBtn').addEventListener('click', () => {
+        window.location.href = buildFindUrl('recover', { from: 'p' });
+    });
 
-    /* ================= HELPERS ================= */
-    function generateNewLotusId(length = 24) {
-        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        const randomValues = new Uint32Array(length);
-        crypto.getRandomValues(randomValues);
-        let result = "";
-        for (let i = 0; i < length; i++) {
-            result += chars[randomValues[i] % chars.length];
+    /* ================= SHA-256 HELPER ================= */
+    async function sha256Hex(message) {
+        if (window.crypto && window.crypto.subtle) {
+            const msgUint8 = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+            return Array.from(new Uint8Array(hashBuffer))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
+        let ascii = unescape(encodeURIComponent(message));
+        const rightRotate = (v, a) => (v >>> a) | (v << (32 - a));
+        const mathPow = Math.pow;
+        const maxWord = mathPow(2, 32);
+        let result = '';
+        const words = [];
+        const asciiBitLength = ascii.length * 8;
+        const hash = [];
+        const k = [];
+        let primeCounter = 0;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+            if (!isComposite[candidate]) {
+                for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+            }
+        }
+        ascii += '\x80';
+        while (ascii.length % 64 - 56) ascii += '\x00';
+        for (let i = 0; i < ascii.length; i++) {
+            const j = ascii.charCodeAt(i);
+            words[i >> 2] |= j << (((3 - i) % 4) * 8);
+        }
+        words[words.length] = (asciiBitLength / maxWord) | 0;
+        words[words.length] = asciiBitLength;
+        const H = hash.slice(0, 8);
+        for (let j = 0; j < words.length;) {
+            const w = words.slice(j, (j += 16));
+            const oldHash = H.slice(0);
+            for (let i = 0; i < 64; i++) {
+                const w15 = w[i - 15], w2 = w[i - 2];
+                const a = H[0], e = H[4];
+                const temp1 = H[7]
+                    + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                    + ((e & H[5]) ^ ((~e) & H[6]))
+                    + k[i]
+                    + (w[i] = i < 16 ? w[i] : (
+                        w[i - 16]
+                        + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                        + w[i - 7]
+                        + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                    ) | 0);
+                const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                    + ((a & H[1]) ^ (a & H[2]) ^ (H[1] & H[2]));
+                H.unshift((temp1 + temp2) | 0);
+                H.pop();
+                H[4] = (H[4] + temp1) | 0;
+            }
+            for (let i = 0; i < 8; i++) H[i] = (H[i] + oldHash[i]) | 0;
+        }
+        for (let i = 0; i < 8; i++) {
+            for (let j = 3; j + 1; j--) {
+                const b = (H[i] >> (j * 8)) & 255;
+                result += ((b < 16) ? 0 : '') + b.toString(16);
+            }
         }
         return result;
     }
 
-    function saveAccountAndLogin(userData) {
-        try {
-            let accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
-            const email = userData["Email"];
-            const firstName = userData["First Name"];
-            const lotus = userData["Lotus"];
+    function buildPasskeyPageUrl(extra = {}) {
+        const p = new URLSearchParams();
+        if (session) p.set('session', session);
+        if (continueUrl) p.set('continue', continueUrl);
+        if (provider) p.set('provider', provider);
+        if (theme) p.set('theme', theme);
+        Object.entries(extra).forEach(([k, v]) => {
+            if (v) p.set(k, v);
+        });
+        return `passkey.html?${p.toString()}`;
+    }
 
-            const existingIndex = accounts.findIndex(acc => acc.email === email);
-            if (email && existingIndex === -1) {
-                accounts.push({ email: email, firstName: firstName || "", lotus: lotus || "" });
-            } else if (email && existingIndex !== -1) {
-                accounts[existingIndex].firstName = firstName || accounts[existingIndex].firstName;
-                accounts[existingIndex].lotus = lotus || accounts[existingIndex].lotus;
+    function applyUserUi(userData) {
+        const firstName = (userData["First Name"] || userData["Name"] || "").trim();
+        document.title = firstName ? `Hi, ${firstName}` : "Hi";
+
+        document.getElementById('userEmailDisplay').innerText = userData["Email"] || userData["Phone Number"] || "";
+
+        const profilePicUrl = userData["Profile_Picture"] || userData["Profile Picture"];
+        if (profilePicUrl) {
+            const avatar = document.getElementById('userAvatar');
+            avatar.src = profilePicUrl;
+            avatar.style.display = "inline-block";
+        }
+    }
+
+    async function fetchUser() {
+        try {
+            if (!session) {
+                window.location.href = buildStep1Url();
+                return;
             }
 
-            localStorage.setItem('saved_accounts', JSON.stringify(accounts));
-            localStorage.setItem('active_user', JSON.stringify(userData));
-        } catch (e) {
-            console.error("Local storage save error:", e);
-        }
-    }
-
-    async function deleteSessionKey() {
-        if (!session) return;
-        try {
-            await deleteDoc(doc(db, "ASPX Keys", session));
-        } catch (err) {
-            console.error("Failed to delete session key:", err);
-        }
-    }
-
-    async function rotateLotusAndLogin(userDocSnap) {
-        const userData = { ...userDocSnap.data() };
-        const newLotusId = generateNewLotusId();
-
-        try {
-            await updateDoc(userDocSnap.ref, { Lotus: newLotusId });
-            userData["Lotus"] = newLotusId;
-        } catch (err) {
-            console.error("Failed to rotate Lotus ID:", err);
-        }
-
-        saveAccountAndLogin(userData);
-        await deleteSessionKey();
-        window.location.href = continueUrl;
-    }
-
-    /* ================= PROVIDER RESOLUTION ================= */
-    async function resolveProvider() {
-        if (provider) {
-            try {
-                const q = query(collection(db, "API Keys"), where("Sulg", "==", provider));
-                const querySnapshot = await getDocs(q);
-                if (!querySnapshot.empty) {
-                    const providerData = querySnapshot.docs[0].data();
-                    if (providerData["Redirect"]) {
-                        continueUrl = providerData["Redirect"];
-                        hasResolvedProviderRedirect = true;
-                    }
-                }
-            } catch (err) {
-                console.error("Failed to fetch provider details:", err);
-            }
-        }
-    }
-
-    /* ================= SESSION & USER RESOLUTION ================= */
-    let activeUserData = null;
-
-    async function loadSessionUser() {
-        if (!session) {
-            accountEmailPill.textContent = "Session missing";
-            showError("Invalid or missing session. Please sign in again.");
-            return;
-        }
-
-        try {
             const sessionRef = doc(db, "ASPX Keys", session);
             const sessionSnap = await getDoc(sessionRef);
 
             if (!sessionSnap.exists()) {
-                accountEmailPill.textContent = "Session expired";
-                showError("Session expired or not found. Please sign in again.");
+                window.location.href = buildStep1Url();
                 return;
             }
 
             const sessionData = sessionSnap.data();
 
-            // Preserve stored Continue if URL didn't explicitly supply one
-            if (!hasContinueParam && !hasResolvedProviderRedirect && sessionData["Continue"]) {
+            // Use stored Continue from ASPX Keys if not explicitly overridden by URL
+            if (!hasContinueParam && sessionData["Continue"]) {
                 continueUrl = sessionData["Continue"];
             }
 
-            // 1. Internal Lotus Login (no password prompt + rotate Lotus ID + delete session)
-            if (sessionData["Lotus"] && String(sessionData["Lotus"]).trim() !== "") {
-                const lotusFromAspx = String(sessionData["Lotus"]).trim();
-                continueBtn.innerText = "Logging in...";
-                accountEmailPill.textContent = "Signing you in...";
+            // 1. If Lotus is in ASPX Keys (internal login), log in without password & rotate Lotus ID
+            const lotusFromAspx = sessionData["Lotus"] ? String(sessionData["Lotus"]).trim() : "";
+            if (lotusFromAspx) {
+                const loginBtn = document.getElementById('loginBtn');
+                loginBtn.disabled = true;
+                loginBtn.innerText = "Logging in...";
 
-                const lotusQuery = query(collection(db, "UARM"), where("Lotus", "==", lotusFromAspx));
-                const lotusSnap = await getDocs(lotusQuery);
+                const q = query(collection(db, "UARM"), where("Lotus", "==", lotusFromAspx));
+                const querySnapshot = await getDocs(q);
 
-                if (!lotusSnap.empty) {
-                    await rotateLotusAndLogin(lotusSnap.docs[0]);
+                if (!querySnapshot.empty) {
+                    currentUserDocId = querySnapshot.docs[0].id;
+                    currentUserData = querySnapshot.docs[0].data();
+                    applyUserUi(currentUserData);
+
+                    const ok = await completeAuthenticatedLogin("lotus");
+                    if (!ok) {
+                        loginBtn.disabled = false;
+                        loginBtn.innerText = "Login";
+                    }
                     return;
                 } else {
-                    continueBtn.innerText = "Continue";
-                    accountEmailPill.textContent = "Invalid token";
-                    showError("Invalid login token. Please sign in again.");
+                    loginBtn.disabled = false;
+                    loginBtn.innerText = "Login";
+                    showError("Invalid session token. Please sign in again.");
                     return;
                 }
             }
 
-            // 2. Find user by Email from ASPX Keys, or fallback to Phone Number -> Email
-            let userSnap = null;
+            // 2. Get Email from ASPX Keys (or resolve Email from Phone Number if only Phone Number is stored)
+            const emailFromAspx = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
+            const phoneFromAspx = sessionData["Phone Number"]
+                ? String(sessionData["Phone Number"]).trim()
+                : (sessionData["Phone"] ? String(sessionData["Phone"]).trim() : "");
 
-            if (sessionData["Email"] && String(sessionData["Email"]).trim() !== "") {
-                const sessionEmail = String(sessionData["Email"]).trim();
-                userSnap = await getDocs(query(collection(db, "UARM"), where("Email", "==", sessionEmail)));
-            } else {
-                const phoneVal = sessionData["Phone Number"] || sessionData["Phone"];
-                if (phoneVal && String(phoneVal).trim() !== "") {
-                    const phoneSnap = await getDocs(query(collection(db, "UARM"), where("Phone Number", "==", String(phoneVal).trim())));
+            let querySnapshot = null;
 
-                    // If multiple accounts share this phone number, send to /find?session=...&get=email
-                    if (phoneSnap.size > 1) {
-                        let findUrl = `/find?session=${encodeURIComponent(session)}&get=email`;
-                        if (theme) findUrl += `&theme=${encodeURIComponent(theme)}`;
-                        window.location.href = findUrl;
-                        return;
-                    }
+            if (emailFromAspx) {
+                const q = query(collection(db, "UARM"), where("Email", "==", emailFromAspx));
+                querySnapshot = await getDocs(q);
+            } else if (phoneFromAspx) {
+                const q = query(collection(db, "UARM"), where("Phone Number", "==", phoneFromAspx));
+                querySnapshot = await getDocs(q);
 
-                    userSnap = phoneSnap;
+                // If phone links to multiple accounts, send to /find?session=<id>&get=email
+                if (querySnapshot.size > 1) {
+                    window.location.href = buildFindUrl('email');
+                    return;
                 }
-            }
-
-            if (!userSnap || userSnap.empty) {
-                accountEmailPill.textContent = "Account not found";
-                showError("No user found from this Credentials");
+            } else {
+                window.location.href = buildStep1Url();
                 return;
             }
 
-            const userDoc = userSnap.docs[0];
-            activeUserData = userDoc.data();
+            if (querySnapshot && !querySnapshot.empty) {
+                currentUserDocId = querySnapshot.docs[0].id;
+                currentUserData = querySnapshot.docs[0].data();
 
-            const displayName = (activeUserData["First Name"] || activeUserData["Name"] || activeUserData["Email"] || "User").trim();
-            const userEmail = activeUserData["Email"] || "";
-
-            welcomeTitleEl.textContent = `Hi, ${displayName}`;
-            document.title = `Hi, ${displayName}`;
-            accountEmailPill.textContent = userEmail || "Verified Account";
-
-            continueBtn.disabled = false;
-            passwordInput.focus();
-        } catch (err) {
-            console.error("Failed to load session user:", err);
-            accountEmailPill.textContent = "Connection error";
+                applyUserUi(currentUserData);
+                checkDevicePasskey();
+            } else {
+                document.getElementById('userEmailDisplay').innerText = "Unknown Account";
+                showError("No user found from this Credentials");
+            }
+        } catch (error) {
+            console.error("Fetch user error:", error);
             showError("Database connection error. Please try again.");
         }
     }
+    fetchUser();
 
-    // Also support direct ?lotus= parameter login with Lotus rotation if present
-    async function checkUrlLotusLogin() {
-        const lotusId = urlParams.get('lotus') || urlParams.get('Lotus');
-        if (!lotusId) return false;
-
+    function checkDevicePasskey() {
+        const serverPasskeys = Array.isArray(currentUserData["Passkeys"]) ? currentUserData["Passkeys"] : [];
+        let localPasskeys = [];
         try {
-            continueBtn.innerText = "Logging in...";
-            continueBtn.disabled = true;
-            const q = query(collection(db, "UARM"), where("Lotus", "==", lotusId));
-            const querySnapshot = await getDocs(q);
+            localPasskeys = JSON.parse(localStorage.getItem('custom_passkeys') || '[]');
+        } catch (e) { localPasskeys = []; }
 
-            if (!querySnapshot.empty) {
-                await rotateLotusAndLogin(querySnapshot.docs[0]);
-                return true;
-            } else {
-                continueBtn.innerText = "Continue";
-                showError("Invalid automatic login token.");
+        for (const spk of serverPasskeys) {
+            const localMatch = localPasskeys.find(lp => lp.id === spk.id);
+            if (localMatch && spk.secretHash) {
+                matchedDevicePasskey = { serverPk: spk, localEntry: localMatch };
+                break;
             }
-        } catch (err) {
-            console.error("URL Lotus login error:", err);
         }
-        return false;
+
+        if (matchedDevicePasskey) {
+            const btn = document.getElementById('passkeyLoginBtn');
+            btn.textContent = `Sign in with Passkey (${matchedDevicePasskey.serverPk.name || 'Device'})`;
+            btn.style.display = 'block';
+        }
+
+        if (serverPasskeys.length > 0 && !matchedDevicePasskey) {
+            const transferLink = document.getElementById('transferPasskeyLink');
+            transferLink.href = buildPasskeyPageUrl({ mode: 'transfer', from: 'login' });
+            transferLink.style.display = 'inline-block';
+        }
     }
 
-    // Initialize: Provider -> Optional URL Lotus Login -> Session User Lookup
-    resolveProvider().then(async () => {
-        const loggedInViaUrlLotus = await checkUrlLotusLogin();
-        if (!loggedInViaUrlLotus) {
-            await loadSessionUser();
+    function generateNewLotus() {
+        return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    }
+
+    function detectDeviceType() {
+        const ua = navigator.userAgent;
+        if (/iPad|tablet|PlayBook|Silk/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return "Tablet";
+        if (/Macintosh|Mac OS X/i.test(ua)) return "Macbook";
+        if (/Windows NT/i.test(ua)) return "Windows";
+        if (/Android/i.test(ua)) return "Android";
+        if (/iPhone|iPod/i.test(ua)) return "iPhone";
+        if (/Linux/i.test(ua)) return "PC";
+        return "Device";
+    }
+
+    async function getApproximateLocation() {
+        try {
+            const res = await fetch("https://ipapi.co/json/");
+            if (res.ok) {
+                const data = await res.json();
+                if (data.city && data.country_name) {
+                    return `${data.city}, ${data.country_name}`;
+                }
+            }
+        } catch (e) { /* fallback */ }
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown Region";
+        return tz.replace("_", " ");
+    }
+
+    /* ================= BLOCKED ACCOUNT COMPROMISE HANDLER ================= */
+    async function handleBlockedAccountAttempt(methodLabel = "password") {
+        const device = detectDeviceType();
+        const location = await getApproximateLocation();
+        const firstName = currentUserData["First Name"] || "Child";
+        const userEmail = currentUserData["Email"] || "";
+        const relation = (currentUserData["Relation"] === "Son" || currentUserData["Relation"] === "Daughter")
+            ? currentUserData["Relation"]
+            : "Son/Daughter";
+
+        // 1. Flag Compromised_Alert on child's UARM doc for family.html popup
+        try {
+            await updateDoc(doc(db, "UARM", currentUserDocId), {
+                "Compromised_Alert": {
+                    active: true,
+                    dismissed: false,
+                    childName: firstName,
+                    childEmail: userEmail,
+                    method: methodLabel,
+                    device: device,
+                    location: location,
+                    detectedAt: new Date().toISOString()
+                }
+            });
+        } catch (err) {
+            console.error("Failed to record Compromised_Alert:", err);
+        }
+
+        // 2. Email Guardian & Child about sudden blocked login activity
+        try {
+            const guardianEmail = currentUserData["Guardian"] || currentUserData["guardian"];
+            const alertBody = `URGENT SECURITY ALERT:
+Your ${relation} '${firstName}' Account (${userEmail}) is compromised!
+A sudden sign-in activity came into record using ${methodLabel} while the account is blocked.
+On ${device} Near ${location}
+
+Please open Family Center right away to review and change your child's password.`;
+
+            if (guardianEmail) {
+                await addDoc(collection(mailDb, "Email"), {
+                    subject: `URGENT: Your ${relation} '${firstName}' Account is compromised`,
+                    body: alertBody,
+                    from: "systemplx.mail",
+                    to: guardianEmail,
+                    timestamp: serverTimestamp()
+                });
+            }
+            if (userEmail) {
+                await addDoc(collection(mailDb, "Email"), {
+                    subject: "Blocked Account Sign-In Attempt",
+                    body: alertBody,
+                    from: "systemplx.mail",
+                    to: userEmail,
+                    timestamp: serverTimestamp()
+                });
+            }
+        } catch (mailErr) {
+            console.warn("Failed to send compromised alert email:", mailErr);
+        }
+
+        // 3. Show blocked banner & prevent login
+        const banner = document.getElementById('blockedBanner');
+        banner.textContent = "This account is blocked by your Parent/Guardian. Suspicious login activity has been recorded and reported.";
+        banner.style.display = 'block';
+    }
+
+    // --- Send Security Email Function (User + Guardian) ---
+    async function sendLoginAlertEmail(methodLabel = "password") {
+        try {
+            const userEmail = currentUserData["Email"] || "";
+            if (!userEmail) return;
+
+            const isKids = currentUserData["Type"] === "kids" || 
+                           currentUserData["Family"] === "commited" || 
+                           currentUserData["Family"] === "commit" ||
+                           Boolean(currentUserData["Guardian"] || currentUserData["guardian"]);
+
+            const firstName = currentUserData["First Name"] || "User";
+            const accountLabel = isKids ? `${firstName} Kids Account` : "Personal";
+
+            const device = detectDeviceType();
+            const dateStr = new Date().toLocaleString('en-US', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            });
+            const location = await getApproximateLocation();
+
+            const userBody = `Hello,
+We noticed a new sign-in to your ${accountLabel} account (${methodLabel}).
+On ${device} ${dateStr} Near ${location}
+
+If this was you, no action is needed.
+If you don't recognize this activity, please review your account security right away.
+Knox-app.github.io/cloud/links/task#review-account`;
+
+            await addDoc(collection(mailDb, "Email"), {
+                subject: "New sign-in to your Account",
+                body: userBody,
+                from: "systemplx.mail",
+                to: userEmail,
+                timestamp: serverTimestamp()
+            });
+
+            const guardianEmail = currentUserData["Guardian"] || currentUserData["guardian"];
+            if (isKids && guardianEmail && guardianEmail !== userEmail) {
+                const guardianBody = `Hello,
+We noticed a new sign-in to ${firstName}'s Kids Account (${userEmail}).
+On ${device} ${dateStr} Near ${location}
+
+If this was approved by you, no action is needed.
+If you don't recognize this activity, please review your family account security right away.
+Knox-app.github.io/cloud/links/task#review-account`;
+
+                await addDoc(collection(mailDb, "Email"), {
+                    subject: `New sign-in to ${firstName}'s Kids Account`,
+                    body: guardianBody,
+                    from: "systemplx.mail",
+                    to: guardianEmail,
+                    timestamp: serverTimestamp()
+                });
+            }
+        } catch (err) {
+            console.warn("Failed to log security notification email:", err);
+        }
+    }
+
+    async function completeAuthenticatedLogin(methodLabel = "password", extraUserUpdates = {}) {
+        // BLOCK CHECK: Stop login & alert Guardian if account is blocked
+        const isBlocked = Boolean(currentUserData["Blocked"]) || currentUserData["Account_Status"] === "blocked";
+        if (isBlocked) {
+            await handleBlockedAccountAttempt(methodLabel);
+            return false;
+        }
+
+        await sendLoginAlertEmail(methodLabel);
+
+        // Rotate Lotus ID on every authenticated login (including Lotus ID logins)
+        const newLotus = generateNewLotus();
+        const updatePayload = { "Lotus": newLotus, ...extraUserUpdates };
+        await updateDoc(doc(db, "UARM", currentUserDocId), updatePayload);
+        currentUserData["Lotus"] = newLotus;
+        Object.assign(currentUserData, extraUserUpdates);
+
+        // Save updated user info to localStorage
+        let accounts = [];
+        try {
+            accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
+        } catch (e) {
+            accounts = [];
+        }
+        accounts = accounts.filter(acc => acc.email !== currentUserData["Email"]);
+        accounts.push({
+            email: currentUserData["Email"] || "",
+            firstName: currentUserData["First Name"] || "",
+            lotus: newLotus
+        });
+        localStorage.setItem('saved_accounts', JSON.stringify(accounts));
+        localStorage.setItem('active_user', JSON.stringify(currentUserData));
+
+        // Delete ASPX Keys session document after user is logged in
+        if (session) {
+            try {
+                await deleteDoc(doc(db, "ASPX Keys", session));
+            } catch (err) {
+                console.error("Failed to delete session document:", err);
+            }
+        }
+
+        window.location.href = continueUrl;
+        return true;
+    }
+
+    /* ================= PASSWORD LOGIN ================= */
+    document.getElementById('password').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('loginBtn').click();
         }
     });
 
-    /* ================= PASSWORD SUBMIT ================= */
-    continueBtn.addEventListener('click', async () => {
+    document.getElementById('loginBtn').addEventListener('click', async () => {
         clearError();
-
-        if (!activeUserData) {
-            showError("Session expired or user not loaded. Please sign in again.");
-            return;
-        }
-
-        const enteredPassword = passwordInput.value;
-        if (!enteredPassword) {
+        const pass = document.getElementById('password').value;
+        if (!pass) {
             showError("Please enter your password.");
             return;
         }
+        if (!currentUserData) {
+            showError("Account details are still loading. Please try again.");
+            return;
+        }
 
-        continueBtn.innerText = "Verifying...";
-        continueBtn.disabled = true;
+        const loginBtn = document.getElementById('loginBtn');
+        loginBtn.innerText = "Verifying...";
+        loginBtn.disabled = true;
 
         try {
-            if (enteredPassword === activeUserData["Password"]) {
-                saveAccountAndLogin(activeUserData);
-                await deleteSessionKey();
-                window.location.href = continueUrl;
+            if (currentUserData["Password"] === pass) {
+                const ok = await completeAuthenticatedLogin("password");
+                if (!ok) {
+                    loginBtn.innerText = "Login";
+                    loginBtn.disabled = false;
+                }
             } else {
-                showError("Incorrect password. Please try again.");
-                continueBtn.innerText = "Continue";
-                continueBtn.disabled = false;
-                passwordInput.focus();
+                showError("Incorrect password");
+                loginBtn.innerText = "Login";
+                loginBtn.disabled = false;
             }
-        } catch (err) {
-            console.error("Password verification error:", err);
-            showError("Database connection error. Please try again.");
-            continueBtn.innerText = "Continue";
-            continueBtn.disabled = false;
+        } catch (error) {
+            console.error("Login verification failed:", error);
+            showError("Error verifying password. Please try again.");
+            loginBtn.innerText = "Login";
+            loginBtn.disabled = false;
+        }
+    });
+
+    /* ================= PASSKEY LOGIN ================= */
+    async function verifyAndLoginWithPasskey(enteredPin = '') {
+        if (!matchedDevicePasskey) return "Passkey not found on this device.";
+        const { serverPk, localEntry } = matchedDevicePasskey;
+
+        if (serverPk.hasPin) {
+            const pinHash = await sha256Hex(`${enteredPin}:${serverPk.id}`);
+            if (pinHash !== serverPk.pinHash) {
+                return "Incorrect Passkey PIN.";
+            }
+        }
+
+        const secretHash = await sha256Hex(localEntry.secret);
+        if (secretHash !== serverPk.secretHash) {
+            return "Passkey secret mismatch on this device.";
+        }
+
+        const updatedPasskeys = (currentUserData["Passkeys"] || []).map(pk =>
+            pk.id === serverPk.id ? { ...pk, lastUsedAt: new Date().toISOString() } : pk
+        );
+
+        const ok = await completeAuthenticatedLogin(`passkey: ${serverPk.name}`, { "Passkeys": updatedPasskeys });
+        if (!ok) {
+            document.getElementById('passkeyPinModal').classList.remove('open');
+        }
+        return null;
+    }
+
+    document.getElementById('passkeyLoginBtn').addEventListener('click', async () => {
+        clearError();
+        if (!matchedDevicePasskey) return;
+        const { serverPk } = matchedDevicePasskey;
+
+        if (serverPk.hasPin) {
+            document.getElementById('passkeyPinDesc').textContent =
+                `Enter the Passkey PIN for "${serverPk.name}".`;
+            document.getElementById('passkeyPinInput').value = '';
+            document.getElementById('passkeyPinErr').textContent = '';
+            document.getElementById('passkeyPinModal').classList.add('open');
+            setTimeout(() => document.getElementById('passkeyPinInput').focus(), 50);
+            return;
+        }
+
+        const btn = document.getElementById('passkeyLoginBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying Passkey...";
+        try {
+            const err = await verifyAndLoginWithPasskey('');
+            if (err) showError(err);
+        } catch (e) {
+            console.error("Passkey login error:", e);
+            showError("Passkey login failed.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = `Sign in with Passkey (${serverPk.name || 'Device'})`;
+        }
+    });
+
+    document.getElementById('cancelPinBtn').addEventListener('click', () => {
+        document.getElementById('passkeyPinModal').classList.remove('open');
+    });
+
+    document.getElementById('passkeyPinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('confirmPinLoginBtn').click();
+        }
+    });
+
+    document.getElementById('confirmPinLoginBtn').addEventListener('click', async () => {
+        const pin = document.getElementById('passkeyPinInput').value.trim();
+        const errEl = document.getElementById('passkeyPinErr');
+        if (!pin) {
+            errEl.textContent = "Please enter your Passkey PIN.";
+            return;
+        }
+
+        const btn = document.getElementById('confirmPinLoginBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+        errEl.textContent = "";
+
+        try {
+            const err = await verifyAndLoginWithPasskey(pin);
+            if (err) {
+                errEl.textContent = err;
+            }
+        } catch (e) {
+            console.error("PIN verify error:", e);
+            errEl.textContent = "Database connection error.";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
         }
     });
 </script>
