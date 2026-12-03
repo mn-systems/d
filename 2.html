@@ -295,7 +295,7 @@
     <button class="btn btn-secondary" id="passkeyLoginBtn" style="display: none;">Sign in with Passkey</button>
 
     <div class="links">
-        <a id="anotherWaysLink" href="find?session=&get=recover&from=p">Another Ways</a>
+        <a id="anotherWaysLink" href="find?session=&get=recover&from=p">Try Another Way</a>
         <a id="transferPasskeyLink" href="passkey.html" style="display: none;">Transfer Passkey from another device</a>
     </div>
 </div>
@@ -327,34 +327,15 @@
         getDoc,
         deleteDoc
     } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
-    import {
-        sendTemplateEmail,
-        detectDeviceType,
-        getApproximateLocation
-    } from "https://mn-systems.github.io/auth-cleanup/mtp.js";
 
     // Primary DB (UARM & ASPX Keys)
     const firebaseConfig = {
         apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
         authDomain: "question-metabase.firebaseapp.com",
-        databaseURL: "https://question-metabase-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "question-metabase",
-        storageBucket: "question-metabase.firebasestorage.app",
-        messagingSenderId: "770698198753",
-        appId: "1:770698198753:web:59ae49d78b6013bab5c1a0",
-        measurementId: "G-6ZP1FPMKSJ"
+        projectId: "question-metabase"
     };
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-
-    // Cloud Email Template IDs in Firestore "Email" collection
-    const EMAIL_TEMPLATES = {
-        LOGIN: "auth_899822.login",
-        GUARDIAN_LOGIN: "auth_899822.guardian_login",
-        BLOCKED_ALERT: "auth_899822.blocked"
-    };
-
-    const REVIEW_ACCOUNT_LINK = "https://knox-app.github.io/cloud/links/task#review-account";
 
     const urlParams = new URLSearchParams(window.location.search);
     const rawSession = urlParams.get('session');
@@ -681,15 +662,39 @@
         return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
     }
 
+    function detectDeviceType() {
+        const ua = navigator.userAgent;
+        if (/iPad|tablet|PlayBook|Silk/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return "Tablet";
+        if (/Macintosh|Mac OS X/i.test(ua)) return "Macbook";
+        if (/Windows NT/i.test(ua)) return "Windows";
+        if (/Android/i.test(ua)) return "Android";
+        if (/iPhone|iPod/i.test(ua)) return "iPhone";
+        if (/Linux/i.test(ua)) return "PC";
+        return "Device";
+    }
+
+    async function getApproximateLocation() {
+        try {
+            const res = await fetch("https://ipapi.co/json/");
+            if (res.ok) {
+                const data = await res.json();
+                if (data.city && data.country_name) {
+                    return `${data.city}, ${data.country_name}`;
+                }
+            }
+        } catch (e) { /* fallback */ }
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown Region";
+        return tz.replace("_", " ");
+    }
+
     /* ================= BLOCKED ACCOUNT COMPROMISE HANDLER ================= */
     async function handleBlockedAccountAttempt(methodLabel = "password") {
         const device = detectDeviceType();
         const location = await getApproximateLocation();
         const firstName = currentUserData["First Name"] || "Child";
         const userEmail = currentUserData["Email"] || "";
-        const guardianEmail = currentUserData["Guardian"] || currentUserData["guardian"] || "";
 
-        // 1. Flag Compromised_Alert on child's UARM doc for family.html popup
+        // Flag Compromised_Alert on child's UARM doc for family.html popup
         try {
             await updateDoc(doc(db, "UARM", currentUserDocId), {
                 "Compromised_Alert": {
@@ -707,81 +712,10 @@
             console.error("Failed to record Compromised_Alert:", err);
         }
 
-        // 2. Send cloud template alert via mtp.js to Guardian & Child
-        try {
-            const emailJobs = [];
-            const commonOpts = {
-                templateId: EMAIL_TEMPLATES.BLOCKED_ALERT,
-                userData: currentUserData,
-                link: REVIEW_ACCOUNT_LINK,
-                deviceType: device,
-                location,
-                extraDotFields: { "Method": methodLabel }
-            };
-
-            if (guardianEmail) {
-                emailJobs.push(sendTemplateEmail({ ...commonOpts, to: guardianEmail }));
-            }
-            if (userEmail && userEmail !== guardianEmail) {
-                emailJobs.push(sendTemplateEmail({ ...commonOpts, to: userEmail }));
-            }
-
-            if (emailJobs.length > 0) {
-                await Promise.allSettled(emailJobs);
-            }
-        } catch (mailErr) {
-            console.warn("Failed to send compromised alert email via mtp.js:", mailErr);
-        }
-
-        // 3. Show blocked banner & prevent login
+        // Show blocked banner & prevent login
         const banner = document.getElementById('blockedBanner');
         banner.textContent = "This account is blocked by your Parent/Guardian. Suspicious login activity has been recorded and reported.";
         banner.style.display = 'block';
-    }
-
-    // --- Send Cloud Template Login Alert Email via mtp.js (User + Guardian) ---
-    async function sendLoginAlertEmail(methodLabel = "password") {
-        try {
-            const userEmail = (currentUserData["Email"] || "").trim();
-            if (!userEmail) return;
-
-            const isKids = currentUserData["Type"] === "kids" || 
-                           currentUserData["Family"] === "commited" || 
-                           currentUserData["Family"] === "commit" ||
-                           Boolean(currentUserData["Guardian"] || currentUserData["guardian"]);
-
-            await sendTemplateEmail({
-                templateId: EMAIL_TEMPLATES.LOGIN,
-                to: userEmail,
-                userData: currentUserData,
-                link: REVIEW_ACCOUNT_LINK,
-                extraDotFields: { "Method": methodLabel }
-            });
-
-            const guardianEmail = (currentUserData["Guardian"] || currentUserData["guardian"] || "").trim();
-            if (isKids && guardianEmail && guardianEmail !== userEmail) {
-                try {
-                    await sendTemplateEmail({
-                        templateId: EMAIL_TEMPLATES.GUARDIAN_LOGIN,
-                        to: guardianEmail,
-                        userData: currentUserData,
-                        link: REVIEW_ACCOUNT_LINK,
-                        extraDotFields: { "Method": methodLabel }
-                    });
-                } catch (guardianTemplateErr) {
-                    // Fallback to standard login template if dedicated guardian template does not exist
-                    await sendTemplateEmail({
-                        templateId: EMAIL_TEMPLATES.LOGIN,
-                        to: guardianEmail,
-                        userData: currentUserData,
-                        link: REVIEW_ACCOUNT_LINK,
-                        extraDotFields: { "Method": methodLabel }
-                    });
-                }
-            }
-        } catch (err) {
-            console.warn("Failed to send login alert email via mtp.js:", err);
-        }
     }
 
     async function completeAuthenticatedLogin(methodLabel = "password", extraUserUpdates = {}) {
@@ -791,8 +725,6 @@
             await handleBlockedAccountAttempt(methodLabel);
             return false;
         }
-
-        await sendLoginAlertEmail(methodLabel);
 
         // Rotate Lotus ID on every authenticated login (including Lotus ID logins)
         const newLotus = generateNewLotus();
