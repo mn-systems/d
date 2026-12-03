@@ -25,9 +25,7 @@
             --modal-bg: #ffffff;
             --overlay-bg: rgba(0, 0, 0, 0.5);
             --error-color: #d93025;
-            --error-bg: #fdecea;
-            --error-border: #f5c2c0;
-            --error-text: #b42318;
+            --error-text: #d93025;
             --warn-bg: #fce8e6;
             --warn-text: #c5221f;
         }
@@ -50,8 +48,6 @@
             --modal-bg: #212121;
             --overlay-bg: rgba(0, 0, 0, 0.72);
             --error-color: #f28b82;
-            --error-bg: #2c1215;
-            --error-border: #5c2226;
             --error-text: #ff8a80;
             --warn-bg: #401715;
             --warn-text: #f28b82;
@@ -108,14 +104,10 @@
 
         .error-banner {
             display: none;
-            background-color: var(--error-bg);
-            border: 1px solid var(--error-border);
             color: var(--error-text);
             font-size: 13.5px;
             line-height: 1.4;
-            padding: 10px 14px;
-            border-radius: 10px;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
             text-align: left;
         }
 
@@ -195,12 +187,12 @@
         }
 
         .links {
-            margin-top: 18px;
+            margin-top: 20px;
             font-size: 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
         }
 
         .links a {
@@ -295,16 +287,15 @@
     </div>
 
     <div class="forgot-row">
-        <a id="forgotPasswordLink" href="/find?session=&get=password">Forgot Password</a>
+        <a id="forgotPasswordLink" href="find?session=&get=password">Forgot Password</a>
     </div>
 
     <button class="btn" id="loginBtn">Login</button>
 
     <button class="btn btn-secondary" id="passkeyLoginBtn" style="display: none;">Sign in with Passkey</button>
 
-    <button type="button" class="btn btn-secondary" id="anotherWaysBtn">Another Ways</button>
-
     <div class="links">
+        <a id="anotherWaysLink" href="find?session=&get=recover&from=p">Another Ways</a>
         <a id="transferPasskeyLink" href="passkey.html" style="display: none;">Transfer Passkey from another device</a>
     </div>
 </div>
@@ -334,32 +325,36 @@
         updateDoc, 
         doc, 
         getDoc,
-        deleteDoc,
-        addDoc, 
-        serverTimestamp 
+        deleteDoc
     } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+    import {
+        sendTemplateEmail,
+        detectDeviceType,
+        getApproximateLocation
+    } from "https://mn-systems.github.io/auth-cleanup/mtp.js";
 
-    // 1. Primary DB (UARM & ASPX Keys)
+    // Primary DB (UARM & ASPX Keys)
     const firebaseConfig = {
         apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
         authDomain: "question-metabase.firebaseapp.com",
-        projectId: "question-metabase"
+        databaseURL: "https://question-metabase-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "question-metabase",
+        storageBucket: "question-metabase.firebasestorage.app",
+        messagingSenderId: "770698198753",
+        appId: "1:770698198753:web:59ae49d78b6013bab5c1a0",
+        measurementId: "G-6ZP1FPMKSJ"
     };
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // 2. Secondary DB (cloud-computer-4891a for Email collection)
-    const mailFirebaseConfig = {
-        apiKey: "AIzaSyAo8Uzs4XZHDHTSTfgx59w5h5NlYuGC8s0",
-        authDomain: "cloud-computer-4891a.firebaseapp.com",
-        projectId: "cloud-computer-4891a",
-        storageBucket: "cloud-computer-4891a.firebasestorage.app",
-        messagingSenderId: "744203234287",
-        appId: "1:744203234287:web:81d943ae9b75fd77dce41a",
-        measurementId: "G-QE17C33TMN"
+    // Cloud Email Template IDs in Firestore "Email" collection
+    const EMAIL_TEMPLATES = {
+        LOGIN: "auth_899822.login",
+        GUARDIAN_LOGIN: "auth_899822.guardian_login",
+        BLOCKED_ALERT: "auth_899822.blocked"
     };
-    const mailApp = initializeApp(mailFirebaseConfig, "mailApp");
-    const mailDb = getFirestore(mailApp);
+
+    const REVIEW_ACCOUNT_LINK = "https://knox-app.github.io/cloud/links/task#review-account";
 
     const urlParams = new URLSearchParams(window.location.search);
     const rawSession = urlParams.get('session');
@@ -449,7 +444,7 @@
             }
         });
         if (theme) p.set('theme', theme);
-        return `/find?${p.toString()}`;
+        return `find?${p.toString()}`;
     }
 
     const forgotPasswordLink = document.getElementById('forgotPasswordLink');
@@ -459,7 +454,10 @@
         window.location.href = buildFindUrl('password');
     });
 
-    document.getElementById('anotherWaysBtn').addEventListener('click', () => {
+    const anotherWaysLink = document.getElementById('anotherWaysLink');
+    anotherWaysLink.href = buildFindUrl('recover', { from: 'p' });
+    anotherWaysLink.addEventListener('click', (e) => {
+        e.preventDefault();
         window.location.href = buildFindUrl('recover', { from: 'p' });
     });
 
@@ -624,7 +622,7 @@
                 const q = query(collection(db, "UARM"), where("Phone Number", "==", phoneFromAspx));
                 querySnapshot = await getDocs(q);
 
-                // If phone links to multiple accounts, send to /find?session=<id>&get=email
+                // If phone links to multiple accounts, send to find?session=<id>&get=email
                 if (querySnapshot.size > 1) {
                     window.location.href = buildFindUrl('email');
                     return;
@@ -683,40 +681,13 @@
         return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
     }
 
-    function detectDeviceType() {
-        const ua = navigator.userAgent;
-        if (/iPad|tablet|PlayBook|Silk/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return "Tablet";
-        if (/Macintosh|Mac OS X/i.test(ua)) return "Macbook";
-        if (/Windows NT/i.test(ua)) return "Windows";
-        if (/Android/i.test(ua)) return "Android";
-        if (/iPhone|iPod/i.test(ua)) return "iPhone";
-        if (/Linux/i.test(ua)) return "PC";
-        return "Device";
-    }
-
-    async function getApproximateLocation() {
-        try {
-            const res = await fetch("https://ipapi.co/json/");
-            if (res.ok) {
-                const data = await res.json();
-                if (data.city && data.country_name) {
-                    return `${data.city}, ${data.country_name}`;
-                }
-            }
-        } catch (e) { /* fallback */ }
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown Region";
-        return tz.replace("_", " ");
-    }
-
     /* ================= BLOCKED ACCOUNT COMPROMISE HANDLER ================= */
     async function handleBlockedAccountAttempt(methodLabel = "password") {
         const device = detectDeviceType();
         const location = await getApproximateLocation();
         const firstName = currentUserData["First Name"] || "Child";
         const userEmail = currentUserData["Email"] || "";
-        const relation = (currentUserData["Relation"] === "Son" || currentUserData["Relation"] === "Daughter")
-            ? currentUserData["Relation"]
-            : "Son/Daughter";
+        const guardianEmail = currentUserData["Guardian"] || currentUserData["guardian"] || "";
 
         // 1. Flag Compromised_Alert on child's UARM doc for family.html popup
         try {
@@ -736,36 +707,30 @@
             console.error("Failed to record Compromised_Alert:", err);
         }
 
-        // 2. Email Guardian & Child about sudden blocked login activity
+        // 2. Send cloud template alert via mtp.js to Guardian & Child
         try {
-            const guardianEmail = currentUserData["Guardian"] || currentUserData["guardian"];
-            const alertBody = `URGENT SECURITY ALERT:
-Your ${relation} '${firstName}' Account (${userEmail}) is compromised!
-A sudden sign-in activity came into record using ${methodLabel} while the account is blocked.
-On ${device} Near ${location}
-
-Please open Family Center right away to review and change your child's password.`;
+            const emailJobs = [];
+            const commonOpts = {
+                templateId: EMAIL_TEMPLATES.BLOCKED_ALERT,
+                userData: currentUserData,
+                link: REVIEW_ACCOUNT_LINK,
+                deviceType: device,
+                location,
+                extraDotFields: { "Method": methodLabel }
+            };
 
             if (guardianEmail) {
-                await addDoc(collection(mailDb, "Email"), {
-                    subject: `URGENT: Your ${relation} '${firstName}' Account is compromised`,
-                    body: alertBody,
-                    from: "systemplx.mail",
-                    to: guardianEmail,
-                    timestamp: serverTimestamp()
-                });
+                emailJobs.push(sendTemplateEmail({ ...commonOpts, to: guardianEmail }));
             }
-            if (userEmail) {
-                await addDoc(collection(mailDb, "Email"), {
-                    subject: "Blocked Account Sign-In Attempt",
-                    body: alertBody,
-                    from: "systemplx.mail",
-                    to: userEmail,
-                    timestamp: serverTimestamp()
-                });
+            if (userEmail && userEmail !== guardianEmail) {
+                emailJobs.push(sendTemplateEmail({ ...commonOpts, to: userEmail }));
+            }
+
+            if (emailJobs.length > 0) {
+                await Promise.allSettled(emailJobs);
             }
         } catch (mailErr) {
-            console.warn("Failed to send compromised alert email:", mailErr);
+            console.warn("Failed to send compromised alert email via mtp.js:", mailErr);
         }
 
         // 3. Show blocked banner & prevent login
@@ -774,10 +739,10 @@ Please open Family Center right away to review and change your child's password.
         banner.style.display = 'block';
     }
 
-    // --- Send Security Email Function (User + Guardian) ---
+    // --- Send Cloud Template Login Alert Email via mtp.js (User + Guardian) ---
     async function sendLoginAlertEmail(methodLabel = "password") {
         try {
-            const userEmail = currentUserData["Email"] || "";
+            const userEmail = (currentUserData["Email"] || "").trim();
             if (!userEmail) return;
 
             const isKids = currentUserData["Type"] === "kids" || 
@@ -785,56 +750,37 @@ Please open Family Center right away to review and change your child's password.
                            currentUserData["Family"] === "commit" ||
                            Boolean(currentUserData["Guardian"] || currentUserData["guardian"]);
 
-            const firstName = currentUserData["First Name"] || "User";
-            const accountLabel = isKids ? `${firstName} Kids Account` : "Personal";
-
-            const device = detectDeviceType();
-            const dateStr = new Date().toLocaleString('en-US', {
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: true
-            });
-            const location = await getApproximateLocation();
-
-            const userBody = `Hello,
-We noticed a new sign-in to your ${accountLabel} account (${methodLabel}).
-On ${device} ${dateStr} Near ${location}
-
-If this was you, no action is needed.
-If you don't recognize this activity, please review your account security right away.
-Knox-app.github.io/cloud/links/task#review-account`;
-
-            await addDoc(collection(mailDb, "Email"), {
-                subject: "New sign-in to your Account",
-                body: userBody,
-                from: "systemplx.mail",
+            await sendTemplateEmail({
+                templateId: EMAIL_TEMPLATES.LOGIN,
                 to: userEmail,
-                timestamp: serverTimestamp()
+                userData: currentUserData,
+                link: REVIEW_ACCOUNT_LINK,
+                extraDotFields: { "Method": methodLabel }
             });
 
-            const guardianEmail = currentUserData["Guardian"] || currentUserData["guardian"];
+            const guardianEmail = (currentUserData["Guardian"] || currentUserData["guardian"] || "").trim();
             if (isKids && guardianEmail && guardianEmail !== userEmail) {
-                const guardianBody = `Hello,
-We noticed a new sign-in to ${firstName}'s Kids Account (${userEmail}).
-On ${device} ${dateStr} Near ${location}
-
-If this was approved by you, no action is needed.
-If you don't recognize this activity, please review your family account security right away.
-Knox-app.github.io/cloud/links/task#review-account`;
-
-                await addDoc(collection(mailDb, "Email"), {
-                    subject: `New sign-in to ${firstName}'s Kids Account`,
-                    body: guardianBody,
-                    from: "systemplx.mail",
-                    to: guardianEmail,
-                    timestamp: serverTimestamp()
-                });
+                try {
+                    await sendTemplateEmail({
+                        templateId: EMAIL_TEMPLATES.GUARDIAN_LOGIN,
+                        to: guardianEmail,
+                        userData: currentUserData,
+                        link: REVIEW_ACCOUNT_LINK,
+                        extraDotFields: { "Method": methodLabel }
+                    });
+                } catch (guardianTemplateErr) {
+                    // Fallback to standard login template if dedicated guardian template does not exist
+                    await sendTemplateEmail({
+                        templateId: EMAIL_TEMPLATES.LOGIN,
+                        to: guardianEmail,
+                        userData: currentUserData,
+                        link: REVIEW_ACCOUNT_LINK,
+                        extraDotFields: { "Method": methodLabel }
+                    });
+                }
             }
         } catch (err) {
-            console.warn("Failed to log security notification email:", err);
+            console.warn("Failed to send login alert email via mtp.js:", err);
         }
     }
 
