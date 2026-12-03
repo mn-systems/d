@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Sign-In</title>
+    <link id="favicon" rel="icon" type="image/png" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-primary: #000000;
+            --text-secondary: #555555;
+            --input-border: #dddddd;
+            --btn-bg: #111111;
+            --btn-text: #ffffff;
+            --btn-hover: #333333;
+            --btn-sec-bg: #f3f3f3;
+            --btn-sec-text: #111111;
+            --badge-bg: #f0f0f0;
+            --badge-text: #333333;
+            --card-bg: #fafafa;
+            --link-color: #0066cc;
+            --error-text: #d93025;
+            --success-text: #188038;
+        }
+
+        body.dark {
+            --bg-color: #000000;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --input-border: #3a3a3a;
+            --btn-bg: #ffffff;
+            --btn-text: #000000;
+            --btn-hover: #e0e0e0;
+            --btn-sec-bg: #1c1c1c;
+            --btn-sec-text: #ffffff;
+            --badge-bg: #222222;
+            --badge-text: #dddddd;
+            --card-bg: #111111;
+            --link-color: #4da3ff;
+            --error-text: #ff8a80;
+            --success-text: #81c995;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
+        h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; }
+
+        .user-badge {
+            display: inline-block;
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 15px;
+            line-height: 1.5;
+            margin: 0 0 22px;
+        }
+
+        .error-text {
+            color: var(--error-text);
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .success-text {
+            color: var(--success-text);
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .number-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .num-btn {
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            padding: 20px 10px;
+            font-size: 26px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.1s, background-color 0.2s;
+        }
+
+        .num-btn:hover:not(:disabled) {
+            border-color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .num-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 16px;
+            width: 100%;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .btn:hover:not(:disabled) { background: var(--btn-hover); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: var(--btn-sec-bg);
+            color: var(--btn-sec-text);
+            border: 1px solid var(--input-border);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--badge-bg);
+        }
+
+        .links {
+            margin-top: 18px;
+            font-size: 14px;
+        }
+
+        .links a {
+            color: var(--link-color);
+            text-decoration: none;
+        }
+        .links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 id="heading">Verify Sign-In</h1>
+    <div class="user-badge" id="emailBadge" style="display: none;"></div>
+
+    <div id="loadingView">
+        <p class="subtitle">Checking your account and verification request...</p>
+    </div>
+
+    <div id="errorView" style="display: none;">
+        <p class="error-text" id="errorMessage"></p>
+        <div class="links" id="signInPromptLink" style="display: none;">
+            <a href="1.html">Sign in to your account first</a>
+        </div>
+    </div>
+
+    <div id="numberStepView" style="display: none;">
+        <p class="subtitle">Tap the 2-digit number currently shown on your other sign-in screen:</p>
+        <div class="number-options" id="numberOptions"></div>
+    </div>
+
+    <div id="confirmStepView" style="display: none;">
+        <p class="subtitle">Number matched. Is this you trying to sign in?</p>
+        <button type="button" class="btn" id="yesItsMeBtn">Yes, it's me</button>
+        <button type="button" class="btn btn-secondary" id="notMeBtn">No, it's not me</button>
+    </div>
+
+    <div id="doneView" style="display: none;">
+        <p id="doneMessage"></p>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import {
+        getFirestore,
+        collection,
+        getDocs,
+        query,
+        where,
+        doc,
+        getDoc,
+        updateDoc
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
+        authDomain: "question-metabase.firebaseapp.com",
+        projectId: "question-metabase"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const session = (urlParams.get('session') || '').trim();
+    const task = (urlParams.get('task') || '').trim().toLowerCase();
+    const theme = urlParams.get('theme') ? urlParams.get('theme').toLowerCase() : null;
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme() {
+        if (theme === "dark" || theme === "d") {
+            document.body.classList.add("dark");
+        } else if (theme === "light" || theme === "l") {
+            document.body.classList.remove("dark");
+        } else if (mediaQuery.matches) {
+            document.body.classList.add("dark");
+        } else {
+            document.body.classList.remove("dark");
+        }
+    }
+    applyTheme();
+    mediaQuery.addEventListener("change", () => { if (!theme) applyTheme(); });
+
+    function showOnly(viewId) {
+        ['loadingView', 'errorView', 'numberStepView', 'confirmStepView', 'doneView'].forEach(id => {
+            document.getElementById(id).style.display = id === viewId ? 'block' : 'none';
+        });
+    }
+
+    function showBlockedError(msg, showSignInLink = false) {
+        document.getElementById('errorMessage').textContent = msg;
+        document.getElementById('signInPromptLink').style.display = showSignInLink ? 'block' : 'none';
+        showOnly('errorView');
+    }
+
+    function getLoggedInDeviceToken(targetEmail) {
+        const target = String(targetEmail || "").trim().toLowerCase();
+        if (!target) return null;
+
+        try {
+            const activeRaw = localStorage.getItem('active_user');
+            if (activeRaw) {
+                const active = JSON.parse(activeRaw);
+                if (String(active["Email"] || "").trim().toLowerCase() === target && active["Lotus"]) {
+                    return String(active["Lotus"]).trim();
+                }
+            }
+        } catch (e) {}
+
+        try {
+            const savedRaw = localStorage.getItem('saved_accounts');
+            if (savedRaw) {
+                const saved = JSON.parse(savedRaw);
+                if (Array.isArray(saved)) {
+                    const match = saved.find(acc => String(acc.email || "").trim().toLowerCase() === target && acc.lotus);
+                    if (match) return String(match.lotus).trim();
+                }
+            }
+        } catch (e) {}
+
+        return null;
+    }
+
+    function generateThreeOptions(correctCode) {
+        const options = new Set([correctCode]);
+        while (options.size < 3) {
+            options.add(String(Math.floor(10 + Math.random() * 90)));
+        }
+        const arr = Array.from(options);
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    let targetEmail = "";
+    let expectedCode = "";
+
+    async function initVerify() {
+        if (!session || task !== "verify-2sv") {
+            showBlockedError("Invalid or incomplete verification link.");
+            return;
+        }
+
+        try {
+            const sessionRef = doc(db, "ASPX Keys", session);
+            const sessionSnap = await getDoc(sessionRef);
+
+            if (!sessionSnap.exists()) {
+                showBlockedError("This sign-in session has expired or does not exist.");
+                return;
+            }
+
+            const sessionData = sessionSnap.data();
+            targetEmail = String(sessionData["Email"] || "").trim();
+            expectedCode = String(sessionData["2SV_Code"] || "").trim();
+            const finalStatus = String(sessionData["Final"] || "").trim().toLowerCase();
+
+            if (!targetEmail || !expectedCode) {
+                showBlockedError("No active 2-Step Verification challenge found for this session.");
+                return;
+            }
+
+            const badge = document.getElementById('emailBadge');
+            badge.textContent = targetEmail;
+            badge.style.display = 'inline-block';
+
+            if (finalStatus === "true") {
+                document.getElementById('doneMessage').className = 'success-text';
+                document.getElementById('doneMessage').textContent = "This sign-in request has already been approved.";
+                showOnly('doneView');
+                return;
+            }
+
+            if (finalStatus === "false") {
+                document.getElementById('doneMessage').className = 'error-text';
+                document.getElementById('doneMessage').textContent = "This sign-in request has already been denied.";
+                showOnly('doneView');
+                return;
+            }
+
+            // SECURITY CHECK: Verify this device is genuinely signed in as targetEmail
+            const localLotus = getLoggedInDeviceToken(targetEmail);
+            if (!localLotus) {
+                showBlockedError(
+                    `You are not signed in to ${targetEmail} on this device. Only an active signed-in device can approve this request.`,
+                    true
+                );
+                return;
+            }
+
+            const userQuery = query(collection(db, "UARM"), where("Email", "==", targetEmail));
+            const userSnap = await getDocs(userQuery);
+
+            if (userSnap.empty) {
+                showBlockedError("Account could not be found.");
+                return;
+            }
+
+            const serverUser = userSnap.docs[0].data();
+            const isBlocked = Boolean(serverUser["Blocked"]) || serverUser["Account_Status"] === "blocked";
+            if (isBlocked) {
+                showBlockedError("This account is blocked and cannot approve sign-in requests.");
+                return;
+            }
+
+            if (String(serverUser["Lotus"] || "").trim() !== localLotus) {
+                showBlockedError(
+                    `Your session for ${targetEmail} on this device is inactive or outdated. Please sign in again before approving.`,
+                    true
+                );
+                return;
+            }
+
+            // Authenticated on second device -> Render 3 number options
+            const optionsContainer = document.getElementById('numberOptions');
+            optionsContainer.innerHTML = '';
+            const choices = generateThreeOptions(expectedCode);
+
+            choices.forEach(numStr => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'num-btn';
+                btn.textContent = numStr;
+                btn.addEventListener('click', () => handleNumberPick(numStr));
+                optionsContainer.appendChild(btn);
+            });
+
+            showOnly('numberStepView');
+        } catch (err) {
+            console.error("Verify init error:", err);
+            showBlockedError("Database connection error. Please try again.");
+        }
+    }
+
+    async function handleNumberPick(picked) {
+        const buttons = document.querySelectorAll('.num-btn');
+        buttons.forEach(b => b.disabled = true);
+
+        if (picked !== expectedCode) {
+            try {
+                await updateDoc(doc(db, "ASPX Keys", session), {
+                    "Final": "False",
+                    "User_Active": "True"
+                });
+            } catch (e) {
+                console.error("Failed to update rejection:", e);
+            }
+            document.getElementById('doneMessage').className = 'error-text';
+            document.getElementById('doneMessage').textContent =
+                "Incorrect number selected. For your security, the sign-in request has been denied.";
+            showOnly('doneView');
+            return;
+        }
+
+        showOnly('confirmStepView');
+    }
+
+    document.getElementById('yesItsMeBtn').addEventListener('click', async () => {
+        const yesBtn = document.getElementById('yesItsMeBtn');
+        const noBtn = document.getElementById('notMeBtn');
+        yesBtn.disabled = true;
+        noBtn.disabled = true;
+        yesBtn.textContent = "Approving...";
+
+        try {
+            await updateDoc(doc(db, "ASPX Keys", session), {
+                "2SV_Code": expectedCode,
+                "Email": targetEmail,
+                "Final": "True",
+                "User_Active": "True"
+            });
+
+            document.getElementById('doneMessage').className = 'success-text';
+            document.getElementById('doneMessage').textContent =
+                "Sign-in approved! You can now continue on your other device.";
+            showOnly('doneView');
+        } catch (err) {
+            console.error("Approval update error:", err);
+            showBlockedError("Could not approve sign-in. Please try again.");
+        }
+    });
+
+    document.getElementById('notMeBtn').addEventListener('click', async () => {
+        const yesBtn = document.getElementById('yesItsMeBtn');
+        const noBtn = document.getElementById('notMeBtn');
+        yesBtn.disabled = true;
+        noBtn.disabled = true;
+        noBtn.textContent = "Blocking...";
+
+        try {
+            await updateDoc(doc(db, "ASPX Keys", session), {
+                "Final": "False",
+                "User_Active": "True"
+            });
+
+            document.getElementById('doneMessage').className = 'error-text';
+            document.getElementById('doneMessage').textContent =
+                "Sign-in blocked. Your account remains secure.";
+            showOnly('doneView');
+        } catch (err) {
+            console.error("Denial update error:", err);
+            showBlockedError("Could not update verification status.");
+        }
+    });
+
+    initVerify();
+</script>
+</body>
+</html>
