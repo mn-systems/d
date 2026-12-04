@@ -28,7 +28,6 @@
             --error-text: #d93025;
             --warn-bg: #fce8e6;
             --warn-text: #c5221f;
-            --card-bg: #fafafa;
         }
 
         body.dark {
@@ -52,7 +51,6 @@
             --error-text: #ff8a80;
             --warn-bg: #401715;
             --warn-text: #f28b82;
-            --card-bg: #111111;
         }
 
         body {
@@ -129,9 +127,7 @@
             transition: background-color 0.3s ease, color 0.3s ease;
         }
 
-        input[type="password"],
-        input[type="tel"],
-        input[type="text"] {
+        input[type="password"] {
             width: 100%;
             padding: 16px;
             font-size: 16px;
@@ -144,10 +140,8 @@
             transition: border-color 0.2s, background-color 0.3s, color 0.3s;
         }
 
-        input[type="password"]:focus,
-        input[type="tel"]:focus,
-        input[type="text"]:focus { border-color: var(--input-focus); }
-        input.input-error { border-color: var(--error-text) !important; }
+        input[type="password"]:focus { border-color: var(--input-focus); }
+        input[type="password"].input-error { border-color: var(--error-text); }
 
         .forgot-row {
             text-align: left;
@@ -210,103 +204,6 @@
         }
 
         .links a:hover { text-decoration: underline; }
-
-        /* 2-Step Verification Section */
-        .twostep-section {
-            display: none;
-            text-align: center;
-        }
-
-        .twostep-section.visible {
-            display: block;
-        }
-
-        .twostep-desc {
-            color: var(--text-secondary);
-            font-size: 14.5px;
-            line-height: 1.5;
-            margin: 0 0 20px;
-        }
-
-        .btn-row {
-            display: flex;
-            gap: 10px;
-            margin-top: 8px;
-        }
-
-        .btn-row .btn {
-            margin-top: 0;
-        }
-
-        .code-display {
-            font-size: 52px;
-            font-weight: 700;
-            letter-spacing: 4px;
-            padding: 20px;
-            border-radius: 16px;
-            background: var(--card-bg);
-            border: 1px solid var(--input-border);
-            margin: 14px 0;
-            color: var(--text-primary);
-        }
-
-        .waiting-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            color: var(--text-secondary);
-            margin: 8px 0 18px;
-        }
-
-        .pulse-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--link-color);
-            animation: pulse 1.4s infinite ease-in-out;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 0.3; transform: scale(0.9); }
-            50% { opacity: 1; transform: scale(1.2); }
-        }
-
-        .way-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-top: 8px;
-            text-align: left;
-        }
-
-        .way-card {
-            background: var(--card-bg);
-            border: 1px solid var(--input-border);
-            border-radius: 14px;
-            padding: 14px 16px;
-            cursor: pointer;
-            text-align: left;
-            color: var(--text-primary);
-            transition: border-color 0.2s, background-color 0.2s;
-        }
-
-        .way-card:hover {
-            border-color: var(--input-focus);
-        }
-
-        .way-card-title {
-            font-size: 15px;
-            font-weight: 600;
-            margin-bottom: 4px;
-        }
-
-        .way-card-sub {
-            font-size: 13px;
-            color: var(--text-secondary);
-            line-height: 1.4;
-        }
 
         /* Passkey PIN Modal */
         .modal-overlay {
@@ -374,7 +271,7 @@
 <body>
 
 <div class="container">
-    <h1 id="pageHeading">Welcome</h1>
+    <h1>Welcome</h1>
     
     <div class="user-badge">
         <img id="userAvatar" alt="Profile Picture" />
@@ -384,87 +281,22 @@
     <div class="blocked-banner" id="blockedBanner"></div>
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
-    <!-- PRIMARY PASSWORD / PASSKEY VIEW -->
-    <div id="primaryAuthSection">
-        <div class="input-group">
-            <label for="password">Password</label>
-            <input type="password" id="password" placeholder="">
-        </div>
-
-        <div class="forgot-row">
-            <a id="forgotPasswordLink" href="find?session=&get=password">Forgot Password</a>
-        </div>
-
-        <button class="btn" id="loginBtn">Login</button>
-
-        <button class="btn btn-secondary" id="passkeyLoginBtn" style="display: none;">Sign in with Passkey</button>
-
-        <div class="links">
-            <a id="anotherWaysLink" href="find?session=&get=recover&from=p">Try Another Way</a>
-            <a id="transferPasskeyLink" href="passkey.html" style="display: none;">Transfer Passkey from another device</a>
-        </div>
+    <div class="input-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="">
     </div>
 
-    <!-- 2-STEP VERIFICATION VIEW -->
-    <div id="twoStepSection" class="twostep-section">
-        <!-- Step 1: Active Device Prompt Question -->
-        <div id="twoStepAskDevice">
-            <p class="twostep-desc">Are you signed in on another active device?</p>
-            <div class="btn-row">
-                <button type="button" class="btn" id="activeDeviceYesBtn">Yes</button>
-                <button type="button" class="btn btn-secondary" id="activeDeviceNoBtn">No</button>
-            </div>
-        </div>
+    <div class="forgot-row">
+        <a id="forgotPasswordLink" href="find?session=&get=password">Forgot Password</a>
+    </div>
 
-        <!-- Step 2A: Waiting for Approval on Active Device -->
-        <div id="twoStepWaiting" style="display: none;">
-            <p class="twostep-desc">
-                Open <strong>Accounts</strong> on your other active device, select this matching number, and confirm that it's you.
-            </p>
-            <div class="code-display" id="twoStepCodeBox">--</div>
-            <div class="waiting-status">
-                <span class="pulse-dot"></span>
-                <span>Waiting for approval...</span>
-            </div>
-            <div class="links">
-                <a id="switchToWaysLink">Choose another verification way</a>
-            </div>
-        </div>
+    <button class="btn" id="loginBtn">Login</button>
 
-        <!-- Step 2B: 3 Alternative Verification Ways -->
-        <div id="twoStepWays" style="display: none;">
-            <p class="twostep-desc">Choose one of the following ways to verify your identity:</p>
-            <div class="way-list">
-                <button type="button" class="way-card" id="wayRecoveryMobileBtn">
-                    <div class="way-card-title">1. Recovery Mobile Number</div>
-                    <div class="way-card-sub">Enter the recovery mobile number linked to your account.</div>
-                </button>
-                <button type="button" class="way-card" id="wayPhoneNumberBtn">
-                    <div class="way-card-title">2. Phone Number</div>
-                    <div class="way-card-sub" id="wayPhoneHint">Confirm the phone number saved on your account.</div>
-                </button>
-                <button type="button" class="way-card" id="wayNumberRecoveryBtn">
-                    <div class="way-card-title">3. Number Recovery</div>
-                    <div class="way-card-sub">Recover access if you cannot reach your phone or device.</div>
-                </button>
-            </div>
-            <div class="links">
-                <a id="backToDevicePromptLink">Verify using another active device</a>
-            </div>
-        </div>
+    <button class="btn btn-secondary" id="passkeyLoginBtn" style="display: none;">Sign in with Passkey</button>
 
-        <!-- Step 2C: Enter Phone / Recovery Mobile Input -->
-        <div id="twoStepPhoneInputView" style="display: none;">
-            <p class="twostep-desc" id="twoStepPhoneDesc">Enter your phone number to verify it's you.</p>
-            <div class="input-group">
-                <label for="twoStepPhoneInput" id="twoStepPhoneLabel">Phone Number</label>
-                <input type="tel" id="twoStepPhoneInput" placeholder="" autocomplete="off">
-            </div>
-            <button type="button" class="btn" id="verifyPhone2svBtn">Verify &amp; Sign In</button>
-            <div class="links">
-                <a id="backToWaysLink">Choose another verification way</a>
-            </div>
-        </div>
+    <div class="links">
+        <a id="anotherWaysLink" href="find?session=&get=recover&from=p">Try Another Way</a>
+        <a id="transferPasskeyLink" href="passkey.html" style="display: none;">Transfer Passkey from another device</a>
     </div>
 </div>
 
@@ -494,8 +326,7 @@
         doc, 
         getDoc,
         setDoc,
-        deleteDoc,
-        onSnapshot
+        deleteDoc
     } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
     // Primary DB (UARM & ASPX Keys)
@@ -518,26 +349,18 @@
     let currentUserDocId = null;
     let currentUserData = null;
     let matchedDevicePasskey = null;
-    let pendingAuthUpdates = {};
-    let pendingMethodLabel = "password";
-    let phoneVerifyMode = "phone"; // "phone" | "recovery"
-    let unsubscribe2SV = null;
 
     /* ================= INLINE ERROR HELPERS ================= */
     const errorEl = document.getElementById('errorMessage');
     const passwordInput = document.getElementById('password');
-    const twoStepPhoneInput = document.getElementById('twoStepPhoneInput');
 
     function showError(message) {
         if (errorEl) {
             errorEl.textContent = message;
             errorEl.classList.add('visible');
         }
-        if (passwordInput && document.getElementById('primaryAuthSection').style.display !== 'none') {
+        if (passwordInput) {
             passwordInput.classList.add('input-error');
-        }
-        if (twoStepPhoneInput && document.getElementById('twoStepPhoneInputView').style.display !== 'none') {
-            twoStepPhoneInput.classList.add('input-error');
         }
     }
 
@@ -546,21 +369,13 @@
             errorEl.textContent = '';
             errorEl.classList.remove('visible');
         }
-        if (passwordInput) passwordInput.classList.remove('input-error');
-        if (twoStepPhoneInput) twoStepPhoneInput.classList.remove('input-error');
+        if (passwordInput) {
+            passwordInput.classList.remove('input-error');
+        }
     }
 
     if (passwordInput) {
         passwordInput.addEventListener('input', clearError);
-    }
-    if (twoStepPhoneInput) {
-        twoStepPhoneInput.addEventListener('input', clearError);
-        twoStepPhoneInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                document.getElementById('verifyPhone2svBtn').click();
-            }
-        });
     }
 
     /* ================= LIVE THEME ================= */
@@ -599,6 +414,15 @@
         if (theme) p.set('theme', theme);
         const qs = p.toString();
         return qs ? `1.html?${qs}` : '1.html';
+    }
+
+    function buildVerifyUrl() {
+        const p = new URLSearchParams();
+        if (session) p.set('session', session);
+        if (continueUrl) p.set('continue', continueUrl);
+        if (provider) p.set('provider', provider);
+        if (theme) p.set('theme', theme);
+        return `verify.html?${p.toString()}`;
     }
 
     function buildFindUrl(getMode, extraParams = {}) {
@@ -760,15 +584,11 @@
                     currentUserData = querySnapshot.docs[0].data();
                     applyUserUi(currentUserData);
 
-                    const isBlocked = Boolean(currentUserData["Blocked"]) || currentUserData["Account_Status"] === "blocked";
-                    if (isBlocked) {
-                        await handleBlockedAccountAttempt("lotus");
+                    const ok = await completeAuthenticatedLogin("lotus");
+                    if (!ok) {
                         loginBtn.disabled = false;
                         loginBtn.innerText = "Login";
-                        return;
                     }
-
-                    await finalizeDeviceLogin();
                     return;
                 } else {
                     loginBtn.disabled = false;
@@ -884,6 +704,7 @@
         const firstName = currentUserData["First Name"] || "Child";
         const userEmail = currentUserData["Email"] || "";
 
+        // Flag Compromised_Alert on child's UARM doc for family.html popup
         try {
             await updateDoc(doc(db, "UARM", currentUserDocId), {
                 "Compromised_Alert": {
@@ -901,24 +722,43 @@
             console.error("Failed to record Compromised_Alert:", err);
         }
 
+        // Show blocked banner & prevent login
         const banner = document.getElementById('blockedBanner');
         banner.textContent = "This account is blocked by your Parent/Guardian. Suspicious login activity has been recorded and reported.";
         banner.style.display = 'block';
     }
 
-    /* ================= FINALIZE LOGIN (ONLY AFTER 2SV CLEARS OR 2SV=FALSE) ================= */
-    async function finalizeDeviceLogin() {
-        if (unsubscribe2SV) {
-            unsubscribe2SV();
-            unsubscribe2SV = null;
+    function is2SVEnabled(userData) {
+        const raw = userData["2SV"];
+        return raw === true || String(raw).trim().toLowerCase() === "true";
+    }
+
+    async function completeAuthenticatedLogin(methodLabel = "password", extraUserUpdates = {}) {
+        // BLOCK CHECK: Stop login & alert Guardian if account is blocked
+        const isBlocked = Boolean(currentUserData["Blocked"]) || currentUserData["Account_Status"] === "blocked";
+        if (isBlocked) {
+            await handleBlockedAccountAttempt(methodLabel);
+            return false;
         }
 
-        // Rotate Lotus ID on every authenticated login
+        // 2SV CHECK: For password sign-ins, if 2SV is True, redirect to verify.html before logging into the device
+        if (methodLabel === "password" && is2SVEnabled(currentUserData)) {
+            if (session) {
+                await setDoc(doc(db, "ASPX Keys", session), {
+                    Email: currentUserData["Email"] || "",
+                    Continue: continueUrl
+                }, { merge: true });
+            }
+            window.location.href = buildVerifyUrl();
+            return true;
+        }
+
+        // Rotate Lotus ID on every authenticated login (including Lotus ID logins)
         const newLotus = generateNewLotus();
-        const updatePayload = { "Lotus": newLotus, ...pendingAuthUpdates };
+        const updatePayload = { "Lotus": newLotus, ...extraUserUpdates };
         await updateDoc(doc(db, "UARM", currentUserDocId), updatePayload);
         currentUserData["Lotus"] = newLotus;
-        Object.assign(currentUserData, pendingAuthUpdates);
+        Object.assign(currentUserData, extraUserUpdates);
 
         // Save updated user info to localStorage
         let accounts = [];
@@ -946,212 +786,6 @@
         }
 
         window.location.href = continueUrl;
-    }
-
-    /* ================= 2-STEP VERIFICATION (2SV) FLOW ================= */
-    function is2SVEnabled(userData) {
-        const val = userData["2SV"];
-        return val === true || String(val || "").trim().toLowerCase() === "true";
-    }
-
-    function maskPhoneNumber(phone) {
-        const cleaned = String(phone || "").trim();
-        if (cleaned.length <= 4) return cleaned;
-        return "•".repeat(Math.max(4, cleaned.length - 4)) + cleaned.slice(-4);
-    }
-
-    function normalizePhone(phone) {
-        return String(phone || "").replace(/[\s\-()]/g, "").replace(/^\+/, "");
-    }
-
-    function show2SVSubView(viewId) {
-        clearError();
-        document.getElementById('twoStepAskDevice').style.display = 'none';
-        document.getElementById('twoStepWaiting').style.display = 'none';
-        document.getElementById('twoStepWays').style.display = 'none';
-        document.getElementById('twoStepPhoneInputView').style.display = 'none';
-        document.getElementById(viewId).style.display = 'block';
-    }
-
-    function enter2SVFlow() {
-        document.getElementById('pageHeading').innerText = "2-Step Verification";
-        document.getElementById('primaryAuthSection').style.display = 'none';
-        document.getElementById('twoStepSection').classList.add('visible');
-        show2SVSubView('twoStepAskDevice');
-
-        const accountPhone = currentUserData["Phone Number"] || "";
-        if (accountPhone) {
-            document.getElementById('wayPhoneHint').textContent =
-                `Confirm the phone number ending in ${accountPhone.slice(-4)}.`;
-        }
-    }
-
-    function stopListening2SV() {
-        if (unsubscribe2SV) {
-            unsubscribe2SV();
-            unsubscribe2SV = null;
-        }
-    }
-
-    // User clicks "Yes" (Signed in on another active device)
-    document.getElementById('activeDeviceYesBtn').addEventListener('click', async () => {
-        clearError();
-        const code2Digit = String(Math.floor(10 + Math.random() * 90)); // 10 - 99
-        document.getElementById('twoStepCodeBox').textContent = code2Digit;
-        show2SVSubView('twoStepWaiting');
-
-        try {
-            const sessionRef = doc(db, "ASPX Keys", session);
-            await setDoc(sessionRef, {
-                "2SV_Code": code2Digit,
-                "Email": currentUserData["Email"] || "",
-                "Continue": continueUrl,
-                "User_Active": "True",
-                "Final": "Pending"
-            }, { merge: true });
-
-            stopListening2SV();
-            unsubscribe2SV = onSnapshot(sessionRef, async (snap) => {
-                if (!snap.exists()) return;
-                const data = snap.data();
-                const finalState = String(data["Final"] || "").trim().toLowerCase();
-
-                if (finalState === "true") {
-                    stopListening2SV();
-                    await finalizeDeviceLogin();
-                } else if (finalState === "false") {
-                    stopListening2SV();
-                    show2SVSubView('twoStepAskDevice');
-                    showError("Sign-in request was denied on your other device.");
-                }
-            });
-        } catch (err) {
-            console.error("Failed to initiate 2SV device prompt:", err);
-            show2SVSubView('twoStepAskDevice');
-            showError("Could not start device verification. Please try another way.");
-        }
-    });
-
-    // User clicks "No" -> Show the 3 Ways
-    document.getElementById('activeDeviceNoBtn').addEventListener('click', () => {
-        stopListening2SV();
-        show2SVSubView('twoStepWays');
-    });
-
-    document.getElementById('switchToWaysLink').addEventListener('click', () => {
-        stopListening2SV();
-        show2SVSubView('twoStepWays');
-    });
-
-    document.getElementById('backToDevicePromptLink').addEventListener('click', () => {
-        stopListening2SV();
-        show2SVSubView('twoStepAskDevice');
-    });
-
-    document.getElementById('backToWaysLink').addEventListener('click', () => {
-        show2SVSubView('twoStepWays');
-    });
-
-    // Way 1: Recovery Mobile Number
-    document.getElementById('wayRecoveryMobileBtn').addEventListener('click', () => {
-        phoneVerifyMode = "recovery";
-        const recoveryPhone = currentUserData["Recovery_Phone"]
-            || currentUserData["Recovery Phone"]
-            || currentUserData["Recovery_Mobile"]
-            || currentUserData["Recovery Mobile"]
-            || currentUserData["Recovery Number"]
-            || currentUserData["Phone Number"]
-            || "";
-
-        document.getElementById('twoStepPhoneLabel').textContent = "Recovery Mobile Number";
-        document.getElementById('twoStepPhoneDesc').textContent = recoveryPhone
-            ? `Enter your recovery mobile number (${maskPhoneNumber(recoveryPhone)}).`
-            : "Enter the recovery mobile number linked to your account.";
-        document.getElementById('twoStepPhoneInput').value = "";
-        show2SVSubView('twoStepPhoneInputView');
-        setTimeout(() => document.getElementById('twoStepPhoneInput').focus(), 50);
-    });
-
-    // Way 2: Phone Number
-    document.getElementById('wayPhoneNumberBtn').addEventListener('click', () => {
-        phoneVerifyMode = "phone";
-        const accountPhone = currentUserData["Phone Number"] || "";
-        document.getElementById('twoStepPhoneLabel').textContent = "Phone Number";
-        document.getElementById('twoStepPhoneDesc').textContent = accountPhone
-            ? `Enter your phone number (${maskPhoneNumber(accountPhone)}).`
-            : "Enter the phone number linked to your account.";
-        document.getElementById('twoStepPhoneInput').value = "";
-        show2SVSubView('twoStepPhoneInputView');
-        setTimeout(() => document.getElementById('twoStepPhoneInput').focus(), 50);
-    });
-
-    // Way 3: Number Recovery
-    document.getElementById('wayNumberRecoveryBtn').addEventListener('click', () => {
-        window.location.href = buildFindUrl('recover', { from: '2sv' });
-    });
-
-    // Verify entered Recovery Mobile / Phone Number
-    document.getElementById('verifyPhone2svBtn').addEventListener('click', async () => {
-        clearError();
-        const entered = document.getElementById('twoStepPhoneInput').value.trim();
-        if (!entered) {
-            showError("Please enter your mobile number.");
-            return;
-        }
-
-        const expected = phoneVerifyMode === "recovery"
-            ? (currentUserData["Recovery_Phone"]
-                || currentUserData["Recovery Phone"]
-                || currentUserData["Recovery_Mobile"]
-                || currentUserData["Recovery Mobile"]
-                || currentUserData["Recovery Number"]
-                || currentUserData["Phone Number"]
-                || "")
-            : (currentUserData["Phone Number"] || "");
-
-        if (!expected) {
-            showError("No mobile number is linked to this account. Please try Number Recovery.");
-            return;
-        }
-
-        if (normalizePhone(entered) !== normalizePhone(expected)) {
-            showError("The mobile number you entered does not match our records.");
-            return;
-        }
-
-        const btn = document.getElementById('verifyPhone2svBtn');
-        btn.disabled = true;
-        btn.innerText = "Verifying...";
-
-        try {
-            await finalizeDeviceLogin();
-        } catch (err) {
-            console.error("2SV phone verify error:", err);
-            showError("Verification failed. Please try again.");
-            btn.disabled = false;
-            btn.innerText = "Verify & Sign In";
-        }
-    });
-
-    async function completeAuthenticatedLogin(methodLabel = "password", extraUserUpdates = {}) {
-        // 1. BLOCK CHECK: Stop login & alert Guardian if account is blocked
-        const isBlocked = Boolean(currentUserData["Blocked"]) || currentUserData["Account_Status"] === "blocked";
-        if (isBlocked) {
-            await handleBlockedAccountAttempt(methodLabel);
-            return false;
-        }
-
-        pendingMethodLabel = methodLabel;
-        pendingAuthUpdates = extraUserUpdates;
-
-        // 2. 2SV CHECK: Do NOT log into device until 2SV clears
-        if (is2SVEnabled(currentUserData)) {
-            enter2SVFlow();
-            return true;
-        }
-
-        // 3. Normal login if 2SV is False
-        await finalizeDeviceLogin();
         return true;
     }
 
@@ -1187,7 +821,7 @@
                     loginBtn.disabled = false;
                 }
             } else {
-                showError("Incorrect password.");
+                showError("Incorrect password");
                 loginBtn.innerText = "Login";
                 loginBtn.disabled = false;
             }
@@ -1221,9 +855,8 @@
         );
 
         const ok = await completeAuthenticatedLogin(`passkey: ${serverPk.name}`, { "Passkeys": updatedPasskeys });
-        document.getElementById('passkeyPinModal').classList.remove('open');
         if (!ok) {
-            return null;
+            document.getElementById('passkeyPinModal').classList.remove('open');
         }
         return null;
     }
