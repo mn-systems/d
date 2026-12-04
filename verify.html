@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Sign-In</title>
+    <title>2-Step Verification</title>
     <link id="favicon" rel="icon" type="image/png" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
     <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
     <style>
@@ -12,6 +12,8 @@
             --text-primary: #000000;
             --text-secondary: #555555;
             --input-border: #dddddd;
+            --input-focus: #000000;
+            --input-bg: #ffffff;
             --btn-bg: #111111;
             --btn-text: #ffffff;
             --btn-hover: #333333;
@@ -19,10 +21,11 @@
             --btn-sec-text: #111111;
             --badge-bg: #f0f0f0;
             --badge-text: #333333;
-            --card-bg: #fafafa;
             --link-color: #0066cc;
             --error-text: #d93025;
-            --success-text: #188038;
+            --modal-bg: #ffffff;
+            --overlay-bg: rgba(0, 0, 0, 0.5);
+            --card-bg: #fafafa;
         }
 
         body.dark {
@@ -30,6 +33,8 @@
             --text-primary: #ffffff;
             --text-secondary: #aaaaaa;
             --input-border: #3a3a3a;
+            --input-focus: #ffffff;
+            --input-bg: #000000;
             --btn-bg: #ffffff;
             --btn-text: #000000;
             --btn-hover: #e0e0e0;
@@ -37,10 +42,11 @@
             --btn-sec-text: #ffffff;
             --badge-bg: #222222;
             --badge-text: #dddddd;
-            --card-bg: #111111;
             --link-color: #4da3ff;
             --error-text: #ff8a80;
-            --success-text: #81c995;
+            --modal-bg: #212121;
+            --overlay-bg: rgba(0, 0, 0, 0.72);
+            --card-bg: #111111;
         }
 
         body {
@@ -56,75 +62,60 @@
         }
 
         .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
-        h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; }
+        h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); }
+        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 22px; line-height: 1.5; }
 
         .user-badge {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
             background: var(--badge-bg);
-            color: var(--badge-text);
-            padding: 6px 14px;
+            padding: 4px 14px 4px 6px;
             border-radius: 20px;
             font-size: 14px;
-            font-weight: 500;
+            color: var(--badge-text);
             margin-bottom: 20px;
-        }
-
-        .subtitle {
-            color: var(--text-secondary);
-            font-size: 15px;
-            line-height: 1.5;
-            margin: 0 0 22px;
-        }
-
-        .error-text {
-            color: var(--error-text);
-            font-size: 14px;
-            line-height: 1.5;
-            margin-bottom: 16px;
-        }
-
-        .success-text {
-            color: var(--success-text);
-            font-size: 15px;
             font-weight: 500;
-            line-height: 1.5;
+        }
+
+        .user-badge img {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .error-banner {
+            display: none;
+            color: var(--error-text);
+            font-size: 13.5px;
+            line-height: 1.4;
             margin-bottom: 16px;
+            text-align: left;
         }
 
-        .number-options {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
+        .error-banner.visible { display: block; }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        .btn-row {
+            display: flex;
             gap: 12px;
-            margin-bottom: 18px;
+            margin-top: 10px;
         }
-
-        .num-btn {
-            background: var(--card-bg);
-            color: var(--text-primary);
-            border: 1px solid var(--input-border);
-            border-radius: 16px;
-            padding: 20px 10px;
-            font-size: 26px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: border-color 0.2s, transform 0.1s, background-color 0.2s;
-        }
-
-        .num-btn:hover:not(:disabled) {
-            border-color: var(--text-primary);
-            transform: translateY(-1px);
-        }
-
-        .num-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
         .btn {
             background: var(--btn-bg);
             color: var(--btn-text);
             border: none;
-            padding: 16px;
+            padding: 15px;
             width: 100%;
             border-radius: 30px;
-            font-size: 16px;
+            font-size: 15.5px;
+            font-weight: 500;
             cursor: pointer;
             margin-top: 10px;
             transition: background 0.2s, color 0.2s;
@@ -139,66 +130,319 @@
             border: 1px solid var(--input-border);
         }
 
-        .btn-secondary:hover:not(:disabled) {
+        .btn-secondary:hover:not(:disabled) { background: var(--badge-bg); }
+
+        .method-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .method-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 15px 16px;
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--input-border);
+            border-radius: 14px;
+            font-size: 14.5px;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            box-sizing: border-box;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .method-btn:hover {
+            border-color: var(--input-focus);
+        }
+
+        .method-btn span.hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .input-group { position: relative; margin-bottom: 12px; text-align: left; }
+        .input-group label {
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background: var(--bg-color);
+            padding: 0 5px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        input[type="text"], input[type="tel"], input[type="password"] {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            box-sizing: border-box;
+            outline: none;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            transition: border-color 0.2s;
+        }
+
+        input:focus { border-color: var(--input-focus); }
+        input.input-error { border-color: var(--error-text); }
+
+        /* Lock Animation SVG */
+        .lock-stage {
+            padding: 20px 10px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .lock-ring {
+            position: relative;
+            width: 92px;
+            height: 92px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lock-ring::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 2px solid var(--input-border);
+            animation: pulseRing 2s ease-out infinite;
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            70% { transform: scale(1.18); opacity: 0; }
+            100% { transform: scale(1.18); opacity: 0; }
+        }
+
+        .lock-svg {
+            width: 56px;
+            height: 56px;
+            color: var(--text-primary);
+            animation: lockFloat 2.4s ease-in-out infinite;
+        }
+
+        .lock-shackle {
+            transform-origin: 18px 18px;
+            animation: shackleSnap 2.4s ease-in-out infinite;
+        }
+
+        @keyframes lockFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        @keyframes shackleSnap {
+            0%, 100% { transform: translateY(0); }
+            45% { transform: translateY(-3px); }
+            65% { transform: translateY(0); }
+        }
+
+        .waiting-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .number-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 68px;
+            height: 68px;
+            padding: 0 18px;
+            border-radius: 18px;
             background: var(--badge-bg);
+            border: 1px solid var(--input-border);
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 2px;
         }
 
         .links {
-            margin-top: 18px;
+            margin-top: 20px;
             font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
         }
 
         .links a {
+            display: inline-block;
+            width: fit-content;
             color: var(--link-color);
             text-decoration: none;
+            cursor: pointer;
         }
+
         .links a:hover { text-decoration: underline; }
+
+        /* Passkey PIN Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--overlay-bg);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--modal-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 22px;
+            width: 100%;
+            max-width: 380px;
+            padding: 24px;
+            text-align: left;
+            box-sizing: border-box;
+        }
+        .modal h3 { margin: 0 0 8px; font-size: 19px; }
+        .modal p { margin: 0 0 16px; font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+        .modal input { margin-bottom: 8px; }
+        .modal-err { font-size: 13px; color: var(--error-text); min-height: 18px; margin-bottom: 10px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+        .modal-btn {
+            border: none; border-radius: 24px; padding: 10px 18px;
+            font-size: 14px; font-weight: 500; cursor: pointer;
+        }
+        .modal-btn.cancel { background: var(--btn-sec-bg); color: var(--btn-sec-text); }
+        .modal-btn.confirm { background: var(--btn-bg); color: var(--btn-text); }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1 id="heading">Verify Sign-In</h1>
-    <div class="user-badge" id="emailBadge" style="display: none;"></div>
+    <h1>2-Step Verification</h1>
 
-    <div id="loadingView">
-        <p class="subtitle">Checking your account and verification request...</p>
+    <div class="user-badge">
+        <img id="userAvatar" alt="Profile Picture" />
+        <span id="userEmailDisplay">Loading...</span>
     </div>
 
-    <div id="errorView" style="display: none;">
-        <p class="error-text" id="errorMessage"></p>
-        <div class="links" id="signInPromptLink" style="display: none;">
-            <a href="1.html">Sign in to your account first</a>
+    <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
+
+    <!-- VIEW 1: Active Device Prompt -->
+    <div id="viewAskActive" class="view active">
+        <p class="subtitle">Are you Login into Any other Active Device?</p>
+        <div class="btn-row">
+            <button type="button" class="btn" id="activeYesBtn">Yes</button>
+            <button type="button" class="btn btn-secondary" id="activeNoBtn">No</button>
         </div>
     </div>
 
-    <div id="numberStepView" style="display: none;">
-        <p class="subtitle">Tap the 2-digit number currently shown on your other sign-in screen:</p>
-        <div class="number-options" id="numberOptions"></div>
+    <!-- VIEW 2: Protected Waiting Screen (Lock Animation SVG + Waiting For Response) -->
+    <div id="viewWaiting" class="view">
+        <div class="lock-stage">
+            <div class="lock-ring">
+                <svg class="lock-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path class="lock-shackle" d="M16 21V15C16 10.5817 19.5817 7 24 7C28.4183 7 32 10.5817 32 15V21" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+                    <rect x="10" y="21" width="28" height="20" rx="5" stroke="currentColor" stroke-width="3.2"/>
+                    <circle cx="24" cy="30" r="2.5" fill="currentColor"/>
+                    <path d="M24 32.5V35.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <p class="waiting-title">Waiting For Response</p>
+            <p class="subtitle" style="margin-bottom: 8px;">Open <strong>Trusted Device</strong> and choose this number:</p>
+            <div class="number-pill" id="twoDigitDisplay">--</div>
+        </div>
+        <div class="links">
+            <a id="cancelWaitingLink">Try another verification method</a>
+        </div>
     </div>
 
-    <div id="confirmStepView" style="display: none;">
-        <p class="subtitle">Number matched. Is this you trying to sign in?</p>
-        <button type="button" class="btn" id="yesItsMeBtn">Yes, it's me</button>
-        <button type="button" class="btn btn-secondary" id="notMeBtn">No, it's not me</button>
+    <!-- VIEW 3: 6-Digit Code Verification (After Trusted Device confirms Final=True) -->
+    <div id="viewSixDigitCode" class="view">
+        <p class="subtitle">Enter the 6-digit verification code shown on your Trusted Device.</p>
+        <div class="input-group">
+            <label for="sixDigitInput">6-Digit Code</label>
+            <input type="text" id="sixDigitInput" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="verifySixDigitBtn">Verify &amp; Login</button>
+        <div class="links">
+            <a id="backToMethodsFromCode">Try another way</a>
+        </div>
     </div>
 
-    <div id="doneView" style="display: none;">
-        <p id="doneMessage"></p>
+    <!-- VIEW 4: 3 Verification Ways -->
+    <div id="viewMethods" class="view">
+        <p class="subtitle">Choose how you want to verify it's you:</p>
+        <div class="method-list">
+            <button type="button" class="method-btn" id="choosePhoneMethodBtn">
+                <span>Type Recovery Mobile / Phone Number</span>
+                <span class="hint" id="phoneHintLabel">Verify</span>
+            </button>
+            <button type="button" class="method-btn" id="chooseNumberRecoveryBtn">
+                <span>Number Recovery</span>
+                <span class="hint">Recover</span>
+            </button>
+            <button type="button" class="method-btn" id="choosePasskeyMethodBtn" style="display: none;">
+                <span id="passkeyMethodTitle">Verify with Passkey</span>
+                <span class="hint">Device</span>
+            </button>
+        </div>
+        <div class="links">
+            <a id="backToActivePromptLink">Use an Active Trusted Device instead</a>
+        </div>
+    </div>
+
+    <!-- VIEW 5: Phone / Recovery Mobile Input -->
+    <div id="viewPhoneVerify" class="view">
+        <p class="subtitle" id="phoneVerifyDesc">Enter the Recovery Mobile or Phone Number linked to your account.</p>
+        <div class="input-group">
+            <label for="phoneInput">Phone / Recovery Mobile Number</label>
+            <input type="tel" id="phoneInput" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="verifyPhoneBtn">Verify &amp; Login</button>
+        <div class="links">
+            <a id="backToMethodsFromPhone">Back to options</a>
+        </div>
+    </div>
+</div>
+
+<!-- PASSKEY PIN MODAL -->
+<div class="modal-overlay" id="passkeyPinModal">
+    <div class="modal">
+        <h3>Enter Passkey PIN</h3>
+        <p id="passkeyPinDesc">Verify your Passkey PIN to sign in.</p>
+        <input type="password" id="passkeyPinInput" maxlength="6" placeholder="Passkey PIN" autocomplete="off">
+        <div class="modal-err" id="passkeyPinErr"></div>
+        <div class="modal-actions">
+            <button type="button" class="modal-btn cancel" id="cancelPinBtn">Cancel</button>
+            <button type="button" class="modal-btn confirm" id="confirmPinLoginBtn">Verify &amp; Login</button>
+        </div>
     </div>
 </div>
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-    import {
-        getFirestore,
-        collection,
-        getDocs,
-        query,
-        where,
-        doc,
-        getDoc,
-        updateDoc
+    import { 
+        getFirestore, 
+        collection, 
+        getDocs, 
+        query, 
+        where, 
+        updateDoc, 
+        doc, 
+        getDoc, 
+        setDoc, 
+        deleteDoc,
+        onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -211,245 +455,464 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const session = (urlParams.get('session') || '').trim();
-    const task = (urlParams.get('task') || '').trim().toLowerCase();
-    const theme = urlParams.get('theme') ? urlParams.get('theme').toLowerCase() : null;
+    const hasContinueParam = urlParams.has('continue') && urlParams.get('continue').trim() !== '';
+    let continueUrl = hasContinueParam ? urlParams.get('continue') : '4.html';
+    const provider = urlParams.get('provider') || '';
+    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
 
+    let currentUserDocId = null;
+    let currentUserData = null;
+    let matchedDevicePasskey = null;
+    let unsubscribeSession = null;
+    let currentSixDigitCode = '';
+
+    /* ================= LIVE THEME ================= */
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     function applyTheme() {
-        if (theme === "dark" || theme === "d") {
-            document.body.classList.add("dark");
-        } else if (theme === "light" || theme === "l") {
-            document.body.classList.remove("dark");
-        } else if (mediaQuery.matches) {
-            document.body.classList.add("dark");
-        } else {
-            document.body.classList.remove("dark");
-        }
+        if (theme === "dark" || theme === "d") { document.body.classList.add("dark"); return; }
+        if (theme === "light" || theme === "l") { document.body.classList.remove("dark"); return; }
+        document.body.classList.toggle("dark", mediaQuery.matches);
     }
     applyTheme();
     mediaQuery.addEventListener("change", () => { if (!theme) applyTheme(); });
 
-    function showOnly(viewId) {
-        ['loadingView', 'errorView', 'numberStepView', 'confirmStepView', 'doneView'].forEach(id => {
-            document.getElementById(id).style.display = id === viewId ? 'block' : 'none';
+    /* ================= INLINE ERROR HELPERS ================= */
+    const errorEl = document.getElementById('errorMessage');
+    function showError(msg) {
+        errorEl.textContent = msg;
+        errorEl.classList.add('visible');
+    }
+    function clearError() {
+        errorEl.textContent = '';
+        errorEl.classList.remove('visible');
+    }
+
+    function showView(viewId) {
+        clearError();
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+    }
+
+    function buildStep1Url() {
+        const p = new URLSearchParams();
+        if (session) p.set('session', session);
+        if (hasContinueParam) p.set('continue', continueUrl);
+        if (provider) p.set('provider', provider);
+        if (theme) p.set('theme', theme);
+        const qs = p.toString();
+        return qs ? `1.html?${qs}` : '1.html';
+    }
+
+    function buildFindUrl(getMode, extra = {}) {
+        const p = new URLSearchParams();
+        p.set('session', session);
+        p.set('get', getMode);
+        Object.entries(extra).forEach(([k, v]) => { if (v) p.set(k, v); });
+        if (theme) p.set('theme', theme);
+        return `find?${p.toString()}`;
+    }
+
+    function generateNewLotus() {
+        return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    }
+
+    async function sha256Hex(message) {
+        const msgUint8 = new TextEncoder().encode(message);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function stopListening() {
+        if (unsubscribeSession) {
+            unsubscribeSession();
+            unsubscribeSession = null;
+        }
+    }
+
+    async function finalizeLogin(extraUserUpdates = {}) {
+        stopListening();
+        const newLotus = generateNewLotus();
+        const updatePayload = { "Lotus": newLotus, ...extraUserUpdates };
+        await updateDoc(doc(db, "UARM", currentUserDocId), updatePayload);
+        currentUserData["Lotus"] = newLotus;
+        Object.assign(currentUserData, extraUserUpdates);
+
+        let accounts = [];
+        try { accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]'); } catch { accounts = []; }
+        accounts = accounts.filter(acc => acc.email !== currentUserData["Email"]);
+        accounts.push({
+            email: currentUserData["Email"] || "",
+            firstName: currentUserData["First Name"] || "",
+            lotus: newLotus
         });
-    }
+        localStorage.setItem('saved_accounts', JSON.stringify(accounts));
+        localStorage.setItem('active_user', JSON.stringify(currentUserData));
 
-    function showBlockedError(msg, showSignInLink = false) {
-        document.getElementById('errorMessage').textContent = msg;
-        document.getElementById('signInPromptLink').style.display = showSignInLink ? 'block' : 'none';
-        showOnly('errorView');
-    }
-
-    function getLoggedInDeviceToken(targetEmail) {
-        const target = String(targetEmail || "").trim().toLowerCase();
-        if (!target) return null;
-
-        try {
-            const activeRaw = localStorage.getItem('active_user');
-            if (activeRaw) {
-                const active = JSON.parse(activeRaw);
-                if (String(active["Email"] || "").trim().toLowerCase() === target && active["Lotus"]) {
-                    return String(active["Lotus"]).trim();
-                }
+        if (session) {
+            try {
+                await deleteDoc(doc(db, "ASPX Keys", session));
+            } catch (err) {
+                console.error("Failed to delete session:", err);
             }
-        } catch (e) {}
+        }
 
-        try {
-            const savedRaw = localStorage.getItem('saved_accounts');
-            if (savedRaw) {
-                const saved = JSON.parse(savedRaw);
-                if (Array.isArray(saved)) {
-                    const match = saved.find(acc => String(acc.email || "").trim().toLowerCase() === target && acc.lotus);
-                    if (match) return String(match.lotus).trim();
-                }
+        window.location.href = continueUrl;
+    }
+
+    function maskPhone(phone) {
+        const str = String(phone || '').trim();
+        if (str.length <= 4) return str;
+        return '•'.repeat(str.length - 4) + str.slice(-4);
+    }
+
+    function setupPasskeyAvailability() {
+        const serverPasskeys = Array.isArray(currentUserData["Passkeys"]) ? currentUserData["Passkeys"] : [];
+        let localPasskeys = [];
+        try { localPasskeys = JSON.parse(localStorage.getItem('custom_passkeys') || '[]'); } catch { localPasskeys = []; }
+
+        for (const spk of serverPasskeys) {
+            const localMatch = localPasskeys.find(lp => lp.id === spk.id);
+            if (localMatch && spk.secretHash) {
+                matchedDevicePasskey = { serverPk: spk, localEntry: localMatch };
+                break;
             }
-        } catch (e) {}
-
-        return null;
-    }
-
-    function generateThreeOptions(correctCode) {
-        const options = new Set([correctCode]);
-        while (options.size < 3) {
-            options.add(String(Math.floor(10 + Math.random() * 90)));
         }
-        const arr = Array.from(options);
-        for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr;
-    }
 
-    let targetEmail = "";
-    let expectedCode = "";
+        if (matchedDevicePasskey) {
+            const btn = document.getElementById('choosePasskeyMethodBtn');
+            document.getElementById('passkeyMethodTitle').textContent = `Passkey (${matchedDevicePasskey.serverPk.name || 'This Device'})`;
+            btn.style.display = 'flex';
+        }
+    }
 
     async function initVerify() {
-        if (!session || task !== "verify-2sv") {
-            showBlockedError("Invalid or incomplete verification link.");
+        if (!session) {
+            window.location.href = buildStep1Url();
             return;
         }
 
         try {
-            const sessionRef = doc(db, "ASPX Keys", session);
-            const sessionSnap = await getDoc(sessionRef);
-
+            const sessionSnap = await getDoc(doc(db, "ASPX Keys", session));
             if (!sessionSnap.exists()) {
-                showBlockedError("This sign-in session has expired or does not exist.");
+                window.location.href = buildStep1Url();
                 return;
             }
 
             const sessionData = sessionSnap.data();
-            targetEmail = String(sessionData["Email"] || "").trim();
-            expectedCode = String(sessionData["2SV_Code"] || "").trim();
-            const finalStatus = String(sessionData["Final"] || "").trim().toLowerCase();
+            if (!hasContinueParam && sessionData["Continue"]) {
+                continueUrl = sessionData["Continue"];
+            }
 
-            if (!targetEmail || !expectedCode) {
-                showBlockedError("No active 2-Step Verification challenge found for this session.");
+            const email = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
+            if (!email) {
+                window.location.href = buildStep1Url();
                 return;
             }
 
-            const badge = document.getElementById('emailBadge');
-            badge.textContent = targetEmail;
-            badge.style.display = 'inline-block';
-
-            if (finalStatus === "true") {
-                document.getElementById('doneMessage').className = 'success-text';
-                document.getElementById('doneMessage').textContent = "This sign-in request has already been approved.";
-                showOnly('doneView');
+            const q = query(collection(db, "UARM"), where("Email", "==", email));
+            const snap = await getDocs(q);
+            if (snap.empty) {
+                showError("No user found from this Credentials");
                 return;
             }
 
-            if (finalStatus === "false") {
-                document.getElementById('doneMessage').className = 'error-text';
-                document.getElementById('doneMessage').textContent = "This sign-in request has already been denied.";
-                showOnly('doneView');
-                return;
+            currentUserDocId = snap.docs[0].id;
+            currentUserData = snap.docs[0].data();
+
+            const firstName = (currentUserData["First Name"] || currentUserData["Name"] || "").trim();
+            document.title = firstName ? `Hi, ${firstName}` : "2-Step Verification";
+            document.getElementById('userEmailDisplay').textContent = currentUserData["Email"] || email;
+
+            const profilePicUrl = currentUserData["Profile_Picture"] || currentUserData["Profile Picture"];
+            if (profilePicUrl) {
+                const avatar = document.getElementById('userAvatar');
+                avatar.src = profilePicUrl;
+                avatar.style.display = "inline-block";
             }
 
-            // SECURITY CHECK: Verify this device is genuinely signed in as targetEmail
-            const localLotus = getLoggedInDeviceToken(targetEmail);
-            if (!localLotus) {
-                showBlockedError(
-                    `You are not signed in to ${targetEmail} on this device. Only an active signed-in device can approve this request.`,
-                    true
-                );
-                return;
+            const primaryPhone = currentUserData["Phone Number"] || currentUserData["Recovery_Phone"] || currentUserData["Recovery Phone"] || "";
+            if (primaryPhone) {
+                document.getElementById('phoneHintLabel').textContent = maskPhone(primaryPhone);
+                document.getElementById('phoneVerifyDesc').textContent = `Enter the full phone number ending in ${String(primaryPhone).slice(-4)}.`;
             }
 
-            const userQuery = query(collection(db, "UARM"), where("Email", "==", targetEmail));
-            const userSnap = await getDocs(userQuery);
+            setupPasskeyAvailability();
 
-            if (userSnap.empty) {
-                showBlockedError("Account could not be found.");
-                return;
+            // Resume active prompt state if already started
+            if (String(sessionData["User_Active"]).toLowerCase() === "true") {
+                if (String(sessionData["Final"]).toLowerCase() === "true" && sessionData["2SV_Code"]) {
+                    currentSixDigitCode = String(sessionData["2SV_Code"]);
+                    showView('viewSixDigitCode');
+                } else if (sessionData["2SV_Number"]) {
+                    document.getElementById('twoDigitDisplay').textContent = sessionData["2SV_Number"];
+                    showView('viewWaiting');
+                    listenToTrustedResponse();
+                }
             }
-
-            const serverUser = userSnap.docs[0].data();
-            const isBlocked = Boolean(serverUser["Blocked"]) || serverUser["Account_Status"] === "blocked";
-            if (isBlocked) {
-                showBlockedError("This account is blocked and cannot approve sign-in requests.");
-                return;
-            }
-
-            if (String(serverUser["Lotus"] || "").trim() !== localLotus) {
-                showBlockedError(
-                    `Your session for ${targetEmail} on this device is inactive or outdated. Please sign in again before approving.`,
-                    true
-                );
-                return;
-            }
-
-            // Authenticated on second device -> Render 3 number options
-            const optionsContainer = document.getElementById('numberOptions');
-            optionsContainer.innerHTML = '';
-            const choices = generateThreeOptions(expectedCode);
-
-            choices.forEach(numStr => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'num-btn';
-                btn.textContent = numStr;
-                btn.addEventListener('click', () => handleNumberPick(numStr));
-                optionsContainer.appendChild(btn);
-            });
-
-            showOnly('numberStepView');
         } catch (err) {
             console.error("Verify init error:", err);
-            showBlockedError("Database connection error. Please try again.");
+            showError("Database connection error. Please try again.");
         }
     }
 
-    async function handleNumberPick(picked) {
-        const buttons = document.querySelectorAll('.num-btn');
-        buttons.forEach(b => b.disabled = true);
+    function listenToTrustedResponse() {
+        stopListening();
+        unsubscribeSession = onSnapshot(doc(db, "ASPX Keys", session), (docSnap) => {
+            if (!docSnap.exists()) return;
+            const data = docSnap.data();
 
-        if (picked !== expectedCode) {
-            try {
-                await updateDoc(doc(db, "ASPX Keys", session), {
-                    "Final": "False",
-                    "User_Active": "True"
-                });
-            } catch (e) {
-                console.error("Failed to update rejection:", e);
+            if (data["2SV_Code"]) {
+                currentSixDigitCode = String(data["2SV_Code"]);
             }
-            document.getElementById('doneMessage').className = 'error-text';
-            document.getElementById('doneMessage').textContent =
-                "Incorrect number selected. For your security, the sign-in request has been denied.";
-            showOnly('doneView');
-            return;
-        }
 
-        showOnly('confirmStepView');
+            const finalState = String(data["Final"] || "");
+            if (finalState.toLowerCase() === "true") {
+                stopListening();
+                showView('viewSixDigitCode');
+                setTimeout(() => document.getElementById('sixDigitInput').focus(), 50);
+            } else if (finalState === "Wrong") {
+                stopListening();
+                showView('viewMethods');
+                showError("Wrong number selected on trusted device. Please choose another verification method.");
+            } else if (finalState === "Denied") {
+                stopListening();
+                showView('viewMethods');
+                showError("Sign-in request was declined on the trusted device.");
+            }
+        });
     }
 
-    document.getElementById('yesItsMeBtn').addEventListener('click', async () => {
-        const yesBtn = document.getElementById('yesItsMeBtn');
-        const noBtn = document.getElementById('notMeBtn');
-        yesBtn.disabled = true;
-        noBtn.disabled = true;
-        yesBtn.textContent = "Approving...";
+    /* ================= ACTIVE DEVICE YES / NO ================= */
+    document.getElementById('activeYesBtn').addEventListener('click', async () => {
+        clearError();
+        if (!currentUserData) return;
+
+        const btn = document.getElementById('activeYesBtn');
+        btn.disabled = true;
+        btn.textContent = "Starting...";
 
         try {
-            await updateDoc(doc(db, "ASPX Keys", session), {
-                "2SV_Code": expectedCode,
-                "Email": targetEmail,
-                "Final": "True",
-                "User_Active": "True"
-            });
+            const twoDigit = String(Math.floor(10 + Math.random() * 90));
+            const sixDigit = String(Math.floor(100000 + Math.random() * 900000));
+            currentSixDigitCode = sixDigit;
 
-            document.getElementById('doneMessage').className = 'success-text';
-            document.getElementById('doneMessage').textContent =
-                "Sign-in approved! You can now continue on your other device.";
-            showOnly('doneView');
+            await setDoc(doc(db, "ASPX Keys", session), {
+                "User_Active": "True",
+                "2SV_Number": twoDigit,
+                "2SV_Code": sixDigit,
+                "Final": "False"
+            }, { merge: true });
+
+            document.getElementById('twoDigitDisplay').textContent = twoDigit;
+            showView('viewWaiting');
+            listenToTrustedResponse();
         } catch (err) {
-            console.error("Approval update error:", err);
-            showBlockedError("Could not approve sign-in. Please try again.");
+            console.error("Failed to initiate active device 2SV:", err);
+            showError("Unable to start Trusted Device verification.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Yes";
         }
     });
 
-    document.getElementById('notMeBtn').addEventListener('click', async () => {
-        const yesBtn = document.getElementById('yesItsMeBtn');
-        const noBtn = document.getElementById('notMeBtn');
-        yesBtn.disabled = true;
-        noBtn.disabled = true;
-        noBtn.textContent = "Blocking...";
+    document.getElementById('activeNoBtn').addEventListener('click', () => {
+        showView('viewMethods');
+    });
+
+    document.getElementById('cancelWaitingLink').addEventListener('click', async () => {
+        stopListening();
+        try {
+            await setDoc(doc(db, "ASPX Keys", session), { "User_Active": "False" }, { merge: true });
+        } catch (e) {}
+        showView('viewMethods');
+    });
+
+    document.getElementById('backToMethodsFromCode').addEventListener('click', async () => {
+        stopListening();
+        try {
+            await setDoc(doc(db, "ASPX Keys", session), { "User_Active": "False", "Final": "False" }, { merge: true });
+        } catch (e) {}
+        showView('viewMethods');
+    });
+
+    document.getElementById('backToActivePromptLink').addEventListener('click', () => {
+        showView('viewAskActive');
+    });
+
+    /* ================= 6-DIGIT CODE VERIFY ================= */
+    document.getElementById('sixDigitInput').addEventListener('input', clearError);
+    document.getElementById('sixDigitInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('verifySixDigitBtn').click();
+        }
+    });
+
+    document.getElementById('verifySixDigitBtn').addEventListener('click', async () => {
+        clearError();
+        const entered = document.getElementById('sixDigitInput').value.trim();
+        if (!entered) {
+            showError("Please enter the 6-digit verification code.");
+            return;
+        }
+
+        const btn = document.getElementById('verifySixDigitBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
 
         try {
-            await updateDoc(doc(db, "ASPX Keys", session), {
-                "Final": "False",
-                "User_Active": "True"
-            });
+            const snap = await getDoc(doc(db, "ASPX Keys", session));
+            const latestData = snap.exists() ? snap.data() : {};
+            const expectedCode = String(latestData["2SV_Code"] || currentSixDigitCode || "");
 
-            document.getElementById('doneMessage').className = 'error-text';
-            document.getElementById('doneMessage').textContent =
-                "Sign-in blocked. Your account remains secure.";
-            showOnly('doneView');
+            if (entered === expectedCode && expectedCode !== "") {
+                await finalizeLogin();
+            } else {
+                showError("Incorrect 6-digit code. Please check your trusted device.");
+                btn.disabled = false;
+                btn.textContent = "Verify & Login";
+            }
         } catch (err) {
-            console.error("Denial update error:", err);
-            showBlockedError("Could not update verification status.");
+            console.error("6-digit verification error:", err);
+            showError("Verification failed. Please try again.");
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
+        }
+    });
+
+    /* ================= 3 WAYS HANDLERS ================= */
+    document.getElementById('choosePhoneMethodBtn').addEventListener('click', () => {
+        document.getElementById('phoneInput').value = '';
+        showView('viewPhoneVerify');
+        setTimeout(() => document.getElementById('phoneInput').focus(), 50);
+    });
+
+    document.getElementById('backToMethodsFromPhone').addEventListener('click', () => {
+        showView('viewMethods');
+    });
+
+    document.getElementById('phoneInput').addEventListener('input', clearError);
+    document.getElementById('phoneInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('verifyPhoneBtn').click();
+        }
+    });
+
+    document.getElementById('verifyPhoneBtn').addEventListener('click', async () => {
+        clearError();
+        const enteredRaw = document.getElementById('phoneInput').value.trim();
+        if (!enteredRaw) {
+            showError("Please enter your Recovery Mobile or Phone Number.");
+            return;
+        }
+
+        const normalize = (val) => String(val || '').replace(/[\s\-()]/g, '');
+        const entered = normalize(enteredRaw);
+        const candidates = [
+            currentUserData["Phone Number"],
+            currentUserData["Recovery_Phone"],
+            currentUserData["Recovery Phone"],
+            currentUserData["Recovery Mobile"],
+            currentUserData["Recovery_Mobile"]
+        ].filter(Boolean).map(normalize);
+
+        const isMatch = candidates.some(c => c === entered || (entered.length >= 10 && c.endsWith(entered.slice(-10))));
+        if (!isMatch) {
+            showError("Phone number does not match this account.");
+            return;
+        }
+
+        const btn = document.getElementById('verifyPhoneBtn');
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+        try {
+            await finalizeLogin();
+        } catch (err) {
+            console.error("Phone 2SV login failed:", err);
+            showError("Failed to complete login. Please try again.");
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
+        }
+    });
+
+    document.getElementById('chooseNumberRecoveryBtn').addEventListener('click', () => {
+        window.location.href = buildFindUrl('recover', { from: 'v' });
+    });
+
+    /* ================= PASSKEY 2SV ================= */
+    async function verifyPasskey2SV(enteredPin = '') {
+        if (!matchedDevicePasskey) return "Passkey not found on this device.";
+        const { serverPk, localEntry } = matchedDevicePasskey;
+
+        if (serverPk.hasPin) {
+            const pinHash = await sha256Hex(`${enteredPin}:${serverPk.id}`);
+            if (pinHash !== serverPk.pinHash) return "Incorrect Passkey PIN.";
+        }
+
+        const secretHash = await sha256Hex(localEntry.secret);
+        if (secretHash !== serverPk.secretHash) return "Passkey secret mismatch on this device.";
+
+        const updatedPasskeys = (currentUserData["Passkeys"] || []).map(pk =>
+            pk.id === serverPk.id ? { ...pk, lastUsedAt: new Date().toISOString() } : pk
+        );
+
+        await finalizeLogin({ "Passkeys": updatedPasskeys });
+        return null;
+    }
+
+    document.getElementById('choosePasskeyMethodBtn').addEventListener('click', async () => {
+        clearError();
+        if (!matchedDevicePasskey) return;
+        const { serverPk } = matchedDevicePasskey;
+
+        if (serverPk.hasPin) {
+            document.getElementById('passkeyPinDesc').textContent = `Enter the Passkey PIN for "${serverPk.name}".`;
+            document.getElementById('passkeyPinInput').value = '';
+            document.getElementById('passkeyPinErr').textContent = '';
+            document.getElementById('passkeyPinModal').classList.add('open');
+            setTimeout(() => document.getElementById('passkeyPinInput').focus(), 50);
+            return;
+        }
+
+        try {
+            const err = await verifyPasskey2SV('');
+            if (err) showError(err);
+        } catch (e) {
+            console.error("Passkey 2SV error:", e);
+            showError("Passkey verification failed.");
+        }
+    });
+
+    document.getElementById('cancelPinBtn').addEventListener('click', () => {
+        document.getElementById('passkeyPinModal').classList.remove('open');
+    });
+
+    document.getElementById('passkeyPinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('confirmPinLoginBtn').click();
+        }
+    });
+
+    document.getElementById('confirmPinLoginBtn').addEventListener('click', async () => {
+        const pin = document.getElementById('passkeyPinInput').value.trim();
+        const errEl = document.getElementById('passkeyPinErr');
+        if (!pin) { errEl.textContent = "Please enter your Passkey PIN."; return; }
+
+        const btn = document.getElementById('confirmPinLoginBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+        errEl.textContent = "";
+
+        try {
+            const err = await verifyPasskey2SV(pin);
+            if (err) errEl.textContent = err;
+        } catch (e) {
+            errEl.textContent = "Database connection error.";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
         }
     });
 
