@@ -907,4 +907,151 @@
         }
     });
 
-    /* ================= 3. PASSKEY (IF AVAILABLE FOR ACCOUNT
+    /* ================= 3. PASSKEY (IF AVAILABLE FOR ACCOUNT) ================= */
+    async function verifyPasskey2SV(enteredPin = '') {
+        if (!matchedDevicePasskey) return "Passkey is not stored on this device. Open Trusted Device to sign in with Passkey QR.";
+        const { serverPk, localEntry } = matchedDevicePasskey;
+
+        if (serverPk.hasPin) {
+            const pinHash = await sha256Hex(`${enteredPin}:${serverPk.id}`);
+            if (pinHash !== serverPk.pinHash) return "Incorrect Passkey PIN.";
+        }
+
+        const secretHash = await sha256Hex(localEntry.secret);
+        if (secretHash !== serverPk.secretHash) return "Passkey secret mismatch on this device.";
+
+        const updatedPasskeys = (currentUserData["Passkeys"] || []).map(pk =>
+            pk.id === serverPk.id ? { ...pk, lastUsedAt: new Date().toISOString() } : pk
+        );
+
+        await finalizeLogin({ "Passkeys": updatedPasskeys });
+        return null;
+    }
+
+    document.getElementById('choosePasskeyMethodBtn').addEventListener('click', async () => {
+        clearError();
+        if (!hasAccountPasskeys) return;
+
+        if (!matchedDevicePasskey) {
+            showError("This Passkey is on another device. Open Trusted Device and choose the Passkey QR option to sign in.");
+            return;
+        }
+
+        const { serverPk } = matchedDevicePasskey;
+        if (serverPk.hasPin) {
+            document.getElementById('passkeyPinDesc').textContent = `Enter the Passkey PIN for "${serverPk.name}".`;
+            document.getElementById('passkeyPinInput').value = '';
+            document.getElementById('passkeyPinErr').textContent = '';
+            document.getElementById('passkeyPinModal').classList.add('open');
+            setTimeout(() => document.getElementById('passkeyPinInput').focus(), 50);
+            return;
+        }
+
+        try {
+            const err = await verifyPasskey2SV('');
+            if (err) showError(err);
+        } catch (e) {
+            console.error("Passkey 2SV error:", e);
+            showError("Passkey verification failed.");
+        }
+    });
+
+    document.getElementById('cancelPinBtn').addEventListener('click', () => {
+        document.getElementById('passkeyPinModal').classList.remove('open');
+    });
+
+    document.getElementById('passkeyPinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('confirmPinLoginBtn').click();
+        }
+    });
+
+    document.getElementById('confirmPinLoginBtn').addEventListener('click', async () => {
+        const pin = document.getElementById('passkeyPinInput').value.trim();
+        const errEl = document.getElementById('passkeyPinErr');
+        if (!pin) { errEl.textContent = "Please enter your Passkey PIN."; return; }
+
+        const btn = document.getElementById('confirmPinLoginBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+        errEl.textContent = "";
+
+        try {
+            const err = await verifyPasskey2SV(pin);
+            if (err) errEl.textContent = err;
+        } catch (e) {
+            errEl.textContent = "Database connection error.";
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
+        }
+    });
+
+    /* ================= 4. PARENT ACCOUNT PASSWORD (KIDS ACCOUNT ONLY) ================= */
+    document.getElementById('chooseParentPassBtn').addEventListener('click', () => {
+        document.getElementById('parentPasswordInput').value = '';
+        showView('viewParentPassword');
+        setTimeout(() => document.getElementById('parentPasswordInput').focus(), 50);
+    });
+
+    document.getElementById('backToMethodsFromParent').addEventListener('click', () => {
+        showView('viewMethods');
+    });
+
+    document.getElementById('parentPasswordInput').addEventListener('input', clearError);
+    document.getElementById('parentPasswordInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('verifyParentPassBtn').click();
+        }
+    });
+
+    document.getElementById('verifyParentPassBtn').addEventListener('click', async () => {
+        clearError();
+        const enteredPass = document.getElementById('parentPasswordInput').value;
+        if (!enteredPass) {
+            showError("Please enter your Parent Account password.");
+            return;
+        }
+        if (!guardianEmail) {
+            showError("No Parent/Guardian account linked.");
+            return;
+        }
+
+        const btn = document.getElementById('verifyParentPassBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+
+        try {
+            const q = query(collection(db, "UARM"), where("Email", "==", guardianEmail));
+            const guardianSnap = await getDocs(q);
+
+            if (guardianSnap.empty) {
+                showError("Parent Account not found.");
+                btn.disabled = false;
+                btn.textContent = "Verify & Login";
+                return;
+            }
+
+            const guardianData = guardianSnap.docs[0].data();
+            if (guardianData["Password"] === enteredPass) {
+                await finalizeLogin();
+            } else {
+                document.getElementById('parentPasswordInput').classList.add('input-error');
+                showError("Incorrect Parent Account password.");
+                btn.disabled = false;
+                btn.textContent = "Verify & Login";
+            }
+        } catch (err) {
+            console.error("Parent password check error:", err);
+            showError("Database connection error. Please try again.");
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
+        }
+    });
+
+    initVerify();
+</script>
+</body>
+</html>
