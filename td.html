@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trusted Device</title>
+    <link id="favicon" rel="icon" type="image/png" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-primary: #000000;
+            --text-secondary: #555555;
+            --input-border: #dddddd;
+            --btn-bg: #111111;
+            --btn-text: #ffffff;
+            --btn-hover: #333333;
+            --btn-sec-bg: #f3f3f3;
+            --btn-sec-text: #111111;
+            --badge-bg: #f0f0f0;
+            --badge-text: #333333;
+            --link-color: #0066cc;
+            --error-text: #d93025;
+            --card-bg: #fafafa;
+            --success-text: #137333;
+        }
+
+        body.dark {
+            --bg-color: #000000;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --input-border: #3a3a3a;
+            --btn-bg: #ffffff;
+            --btn-text: #000000;
+            --btn-hover: #e0e0e0;
+            --btn-sec-bg: #1c1c1c;
+            --btn-sec-text: #ffffff;
+            --badge-bg: #222222;
+            --badge-text: #dddddd;
+            --link-color: #4da3ff;
+            --error-text: #ff8a80;
+            --card-bg: #111111;
+            --success-text: #81c995;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container { text-align: center; max-width: 420px; width: 90%; padding: 20px; }
+        h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; }
+        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 22px; line-height: 1.5; }
+
+        .user-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--badge-bg);
+            padding: 4px 14px 4px 6px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: var(--badge-text);
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+
+        .user-badge img {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .status-text {
+            display: none;
+            font-size: 13.5px;
+            margin-bottom: 16px;
+            text-align: left;
+            line-height: 1.4;
+        }
+        .status-text.error { display: block; color: var(--error-text); }
+        .status-text.success { display: block; color: var(--success-text); }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        .option-card {
+            background: var(--card-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            padding: 18px;
+            text-align: left;
+            margin-bottom: 16px;
+        }
+
+        .option-card h2 {
+            font-size: 16px;
+            margin: 0 0 6px;
+        }
+
+        .option-card p {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.45;
+        }
+
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .num-btn {
+            background: var(--card-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            padding: 20px 10px;
+            font-size: 24px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.15s, background-color 0.2s;
+        }
+
+        .num-btn:hover:not(:disabled) {
+            border-color: var(--text-primary);
+            transform: translateY(-2px);
+        }
+
+        .num-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .code-box {
+            background: var(--badge-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            padding: 22px 16px;
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: 6px;
+            font-variant-numeric: tabular-nums;
+            margin: 18px 0;
+        }
+
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 15px;
+            width: 100%;
+            border-radius: 30px;
+            font-size: 15.5px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .btn:hover:not(:disabled) { background: var(--btn-hover); }
+
+        .btn-secondary {
+            background: var(--btn-sec-bg);
+            color: var(--btn-sec-text);
+            border: 1px solid var(--input-border);
+        }
+
+        .links {
+            margin-top: 18px;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .links a {
+            display: inline-block;
+            width: fit-content;
+            color: var(--link-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Trusted Device</h1>
+
+    <div class="user-badge">
+        <img id="userAvatar" alt="Profile Picture" />
+        <span id="userEmailDisplay">Checking active account...</span>
+    </div>
+
+    <div id="statusMsg" class="status-text" role="alert"></div>
+
+    <!-- VIEW 1: No Active Account -->
+    <div id="viewSignedOut" class="view">
+        <p class="subtitle">Sign in on this device first to use it as a Trusted Device for 2-Step Verification.</p>
+        <button type="button" class="btn" id="goSignInBtn">Sign In</button>
+    </div>
+
+    <!-- VIEW 2: Idle / 2SV Options Ready -->
+    <div id="viewIdle" class="view">
+        <div class="option-card">
+            <h2>Trusted Devices (Active)</h2>
+            <p>Waiting for incoming 2-Step Verification sign-in requests on this account. Keep this page open while signing in on another device.</p>
+        </div>
+        <p class="subtitle" style="margin-bottom: 0;">Listening for requests in real time...</p>
+    </div>
+
+    <!-- VIEW 3: Choose Correct 2-Digit Number from 3 Options -->
+    <div id="viewPickNumber" class="view">
+        <p class="subtitle">Someone is trying to sign in. Choose the matching 2-digit number shown on <strong>verify.html</strong>:</p>
+        <div class="number-grid" id="numberGrid"></div>
+        <button type="button" class="btn btn-secondary" id="denyAttemptBtn">No, it's not me</button>
+    </div>
+
+    <!-- VIEW 4: Show 6-Digit Code After Correct Number -->
+    <div id="viewShowCode" class="view">
+        <p class="subtitle">Number verified! Type this 6-digit code on <strong>verify.html</strong> to finish logging into the device:</p>
+        <div class="code-box" id="sixDigitCodeDisplay">------</div>
+        <button type="button" class="btn btn-secondary" id="copyCodeBtn">Copy Code</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { 
+        getFirestore, 
+        collection, 
+        query, 
+        where, 
+        updateDoc, 
+        doc, 
+        onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
+        authDomain: "question-metabase.firebaseapp.com",
+        projectId: "question-metabase"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme() {
+        if (theme === "dark" || theme === "d") { document.body.classList.add("dark"); return; }
+        if (theme === "light" || theme === "l") { document.body.classList.remove("dark"); return; }
+        document.body.classList.toggle("dark", mediaQuery.matches);
+    }
+    applyTheme();
+    mediaQuery.addEventListener("change", () => { if (!theme) applyTheme(); });
+
+    const statusEl = document.getElementById('statusMsg');
+    function showStatus(msg, type = 'error') {
+        statusEl.textContent = msg;
+        statusEl.className = `status-text ${type}`;
+    }
+    function clearStatus() {
+        statusEl.textContent = '';
+        statusEl.className = 'status-text';
+    }
+
+    function showView(viewId) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+    }
+
+    let activeUser = null;
+    try {
+        activeUser = JSON.parse(localStorage.getItem('active_user') || 'null');
+    } catch { activeUser = null; }
+
+    let currentSessionId = null;
+    let currentCorrectNumber = '';
+    let currentSixDigitCode = '';
+
+    document.getElementById('goSignInBtn').addEventListener('click', () => {
+        window.location.href = theme ? `1.html?theme=${encodeURIComponent(theme)}` : '1.html';
+    });
+
+    function buildThreeNumberOptions(correctNum) {
+        const set = new Set([String(correctNum)]);
+        while (set.size < 3) {
+            const decoy = String(Math.floor(10 + Math.random() * 90));
+            set.add(decoy);
+        }
+        const arr = Array.from(set);
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function renderNumberChoices(correctNum) {
+        const grid = document.getElementById('numberGrid');
+        grid.innerHTML = '';
+        const options = buildThreeNumberOptions(correctNum);
+
+        options.forEach(num => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'num-btn';
+            btn.textContent = num;
+            btn.addEventListener('click', () => handleNumberPick(num));
+            grid.appendChild(btn);
+        });
+    }
+
+    async function handleNumberPick(pickedNum) {
+        clearStatus();
+        if (!currentSessionId) return;
+
+        document.querySelectorAll('.num-btn').forEach(b => { b.disabled = true; });
+
+        try {
+            if (String(pickedNum) === String(currentCorrectNumber)) {
+                await updateDoc(doc(db, "ASPX Keys", currentSessionId), {
+                    "Final": "True"
+                });
+                document.getElementById('sixDigitCodeDisplay').textContent = currentSixDigitCode || '------';
+                showView('viewShowCode');
+            } else {
+                await updateDoc(doc(db, "ASPX Keys", currentSessionId), {
+                    "Final": "Wrong",
+                    "User_Active": "False"
+                });
+                currentSessionId = null;
+                showView('viewIdle');
+                showStatus("Incorrect number selected. The sign-in attempt has been blocked.", "error");
+            }
+        } catch (err) {
+            console.error("Error updating ASPX Keys:", err);
+            showStatus("Database error. Please try again.", "error");
+            document.querySelectorAll('.num-btn').forEach(b => { b.disabled = false; });
+        }
+    }
+
+    document.getElementById('denyAttemptBtn').addEventListener('click', async () => {
+        if (!currentSessionId) return;
+        try {
+            await updateDoc(doc(db, "ASPX Keys", currentSessionId), {
+                "Final": "Denied",
+                "User_Active": "False"
+            });
+            currentSessionId = null;
+            showView('viewIdle');
+            showStatus("Sign-in request denied.", "error");
+        } catch (err) {
+            console.error("Failed to deny attempt:", err);
+            showStatus("Database error. Please try again.", "error");
+        }
+    });
+
+    document.getElementById('copyCodeBtn').addEventListener('click', async () => {
+        const code = document.getElementById('sixDigitCodeDisplay').textContent.trim();
+        if (!code || code === '------') return;
+        try {
+            await navigator.clipboard.writeText(code);
+            document.getElementById('copyCodeBtn').textContent = "Copied!";
+            setTimeout(() => {
+                document.getElementById('copyCodeBtn').textContent = "Copy Code";
+            }, 1800);
+        } catch {
+            showStatus("Copy failed. Please type the code manually.", "error");
+        }
+    });
+
+    function startTrustedListener() {
+        if (!activeUser || !activeUser["Email"]) {
+            document.getElementById('userEmailDisplay').textContent = "Not signed in";
+            showView('viewSignedOut');
+            return;
+        }
+
+        const activeEmail = String(activeUser["Email"]).trim();
+        const firstName = (activeUser["First Name"] || activeUser["Name"] || "").trim();
+        document.title = firstName ? `Trusted Device - ${firstName}` : "Trusted Device";
+        document.getElementById('userEmailDisplay').textContent = activeEmail;
+
+        const profilePicUrl = activeUser["Profile_Picture"] || activeUser["Profile Picture"];
+        if (profilePicUrl) {
+            const avatar = document.getElementById('userAvatar');
+            avatar.src = profilePicUrl;
+            avatar.style.display = "inline-block";
+        }
+
+        showView('viewIdle');
+
+        const q = query(
+            collection(db, "ASPX Keys"),
+            where("Email", "==", activeEmail),
+            where("User_Active", "==", "True")
+        );
+
+        onSnapshot(q, (snapshot) => {
+            if (snapshot.empty) {
+                if (currentSessionId && document.getElementById('viewShowCode').classList.contains('active')) {
+                    currentSessionId = null;
+                    showView('viewIdle');
+                    showStatus("Sign-in verified and completed!", "success");
+                } else if (currentSessionId) {
+                    currentSessionId = null;
+                    showView('viewIdle');
+                }
+                return;
+            }
+
+            const docSnap = snapshot.docs[0];
+            const data = docSnap.data();
+            const isNewSession = currentSessionId !== docSnap.id;
+
+            currentSessionId = docSnap.id;
+            currentCorrectNumber = data["2SV_Number"] ? String(data["2SV_Number"]).trim() : "";
+            currentSixDigitCode = data["2SV_Code"] ? String(data["2SV_Code"]).trim() : "";
+
+            const finalState = String(data["Final"] || "");
+
+            if (finalState.toLowerCase() === "true" && currentSixDigitCode) {
+                clearStatus();
+                document.getElementById('sixDigitCodeDisplay').textContent = currentSixDigitCode;
+                showView('viewShowCode');
+            } else if (currentCorrectNumber && finalState !== "Wrong" && finalState !== "Denied") {
+                if (isNewSession || !document.getElementById('viewPickNumber').classList.contains('active')) {
+                    clearStatus();
+                    renderNumberChoices(currentCorrectNumber);
+                    showView('viewPickNumber');
+                }
+            }
+        }, (err) => {
+            console.error("Trusted listener error:", err);
+            showStatus("Unable to listen for verification requests.", "error");
+        });
+    }
+
+    startTrustedListener();
+</script>
+</body>
+</html>
