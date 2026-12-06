@@ -102,6 +102,20 @@
         .view { display: none; }
         .view.active { display: block; }
 
+        .spinner {
+            width: 34px;
+            height: 34px;
+            border: 3px solid var(--input-border);
+            border-top-color: var(--text-primary);
+            border-radius: 50%;
+            margin: 14px auto;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
         .method-list {
             display: flex;
             flex-direction: column;
@@ -202,12 +216,6 @@
 
         .btn:hover:not(:disabled) { background: var(--btn-hover); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-        .btn-secondary {
-            background: var(--btn-sec-bg);
-            color: var(--btn-sec-text);
-            border: 1px solid var(--input-border);
-        }
 
         /* Lock Animation SVG */
         .lock-stage {
@@ -342,7 +350,7 @@
 <body>
 
 <div class="container">
-    <h1>2-Step Verification</h1>
+    <h1 id="pageHeading">Security Verification</h1>
 
     <div class="user-badge">
         <img id="userAvatar" alt="Profile Picture" />
@@ -351,8 +359,14 @@
 
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
-    <!-- VIEW 1: Choose Verification Method -->
-    <div id="viewMethods" class="view active">
+    <!-- VIEW 0: Initial Loading / 2SV=False Auto-Finalize -->
+    <div id="viewLoading" class="view active">
+        <div class="spinner"></div>
+        <p class="subtitle" id="loadingSubtitle">Verifying your device...</p>
+    </div>
+
+    <!-- VIEW 1: Choose Verification Method (2SV=True) -->
+    <div id="viewMethods" class="view">
         <p class="subtitle">Choose how you want to verify your sign-in:</p>
         <div class="method-list">
             <!-- 1. Trusted Device -->
@@ -580,18 +594,68 @@
         link.addEventListener('click', () => showView('viewMethods'));
     });
 
-    function buildStep1Url() {
+    function buildStepUrl(page) {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
         if (hasContinueParam) p.set('continue', continueUrl);
         if (provider) p.set('provider', provider);
         if (theme) p.set('theme', theme);
         const qs = p.toString();
-        return qs ? `1.html?${qs}` : '1.html';
+        return qs ? `${page}?${qs}` : page;
     }
 
     function generateNewLotus() {
         return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    }
+
+    /* ================= DMID (50-DIGIT ALPHANUMERIC) & DEVICE INFO ================= */
+    function generateDMID(length = 50) {
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        let out = "";
+        if (window.crypto && window.crypto.getRandomValues) {
+            const arr = new Uint32Array(length);
+            window.crypto.getRandomValues(arr);
+            for (let i = 0; i < length; i++) {
+                out += chars[arr[i] % chars.length];
+            }
+        } else {
+            for (let i = 0; i < length; i++) {
+                out += chars[Math.floor(Math.random() * chars.length)];
+            }
+        }
+        return out;
+    }
+
+    function detectOS() {
+        const ua = navigator.userAgent || "";
+        const isIPadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
+        if (isIPadOS) return "iPadOS";
+        if (/iPhone|iPod/i.test(ua)) return "iOS";
+        if (/iPad/i.test(ua)) return "iPadOS";
+        if (/Android/i.test(ua)) return "Android";
+        if (/Windows NT/i.test(ua)) return "Windows";
+        if (/Macintosh|Mac OS X/i.test(ua)) return "macOS";
+        if (/CrOS/i.test(ua)) return "ChromeOS";
+        if (/Linux/i.test(ua)) return "Linux";
+        return "Unknown OS";
+    }
+
+    function detectBrowser() {
+        const ua = navigator.userAgent || "";
+        if (/Edg\//i.test(ua)) return "Edge";
+        if (/OPR\/|Opera/i.test(ua)) return "Opera";
+        if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
+        if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) return "Chrome";
+        if (/CriOS/i.test(ua)) return "Chrome";
+        if (/FxiOS|Firefox\//i.test(ua)) return "Firefox";
+        if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) return "Safari";
+        return "Browser";
+    }
+
+    function detectDeviceName() {
+        const os = detectOS();
+        const browser = detectBrowser();
+        return `${browser} on ${os}`;
     }
 
     async function sha256Hex(message) {
@@ -626,19 +690,61 @@
 
     async function finalizeLogin(extraUserUpdates = {}) {
         stopListening();
+
+        const email = String(currentUserData["Email"] || "").trim();
+        const emailKey = email.toLowerCase();
         const newLotus = generateNewLotus();
-        const updatePayload = { "Lotus": newLotus, ...extraUserUpdates };
+
+        // Read existing local DMID map so this device replaces only its own previous DMID entry if present
+        let dmidMap = {};
+        try {
+            dmidMap = JSON.parse(localStorage.getItem('dmid_tokens') || '{}');
+            if (!dmidMap || typeof dmidMap !== 'object') dmidMap = {};
+        } catch {
+            dmidMap = {};
+        }
+
+        const previousDeviceDmid = emailKey ? dmidMap[emailKey] : null;
+        const newDmidId = generateDMID(50);
+        const newDmidEntry = {
+            "ID": newDmidId,
+            "LoggedinSince": new Date().toISOString(),
+            "Name": detectDeviceName(),
+            "OS": detectOS()
+        };
+
+        const existingDmidArray = Array.isArray(currentUserData["DMID"]) ? currentUserData["DMID"] : [];
+        const updatedDmidArray = existingDmidArray.filter(
+            item => item && item["ID"] && item["ID"] !== previousDeviceDmid && item["ID"] !== newDmidId
+        );
+        updatedDmidArray.push(newDmidEntry);
+
+        const updatePayload = {
+            "Lotus": newLotus,
+            "DMID": updatedDmidArray,
+            ...extraUserUpdates
+        };
+
         await updateDoc(doc(db, "UARM", currentUserDocId), updatePayload);
         currentUserData["Lotus"] = newLotus;
+        currentUserData["DMID"] = updatedDmidArray;
         Object.assign(currentUserData, extraUserUpdates);
+
+        // Store 50-digit DMID locally
+        if (emailKey) {
+            dmidMap[emailKey] = newDmidId;
+            localStorage.setItem('dmid_tokens', JSON.stringify(dmidMap));
+        }
+        localStorage.setItem('device_dmid', newDmidId);
 
         let accounts = [];
         try { accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]'); } catch { accounts = []; }
-        accounts = accounts.filter(acc => acc.email !== currentUserData["Email"]);
+        accounts = accounts.filter(acc => acc && String(acc.email || '').toLowerCase() !== emailKey);
         accounts.push({
-            email: currentUserData["Email"] || "",
+            email: email,
             firstName: currentUserData["First Name"] || "",
-            lotus: newLotus
+            lotus: newLotus,
+            dmid: newDmidId
         });
         localStorage.setItem('saved_accounts', JSON.stringify(accounts));
         localStorage.setItem('active_user', JSON.stringify(currentUserData));
@@ -743,14 +849,14 @@
 
     async function initVerify() {
         if (!session) {
-            window.location.href = buildStep1Url();
+            window.location.href = buildStepUrl('1.html');
             return;
         }
 
         try {
             const sessionSnap = await getDoc(doc(db, "ASPX Keys", session));
             if (!sessionSnap.exists()) {
-                window.location.href = buildStep1Url();
+                window.location.href = buildStepUrl('1.html');
                 return;
             }
 
@@ -761,13 +867,20 @@
 
             const email = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
             if (!email) {
-                window.location.href = buildStep1Url();
+                window.location.href = buildStepUrl('1.html');
+                return;
+            }
+
+            // Ensure password / primary step in 2.html was completed
+            if (String(sessionData["Password_Verified"] || "").toLowerCase() !== "true") {
+                window.location.href = buildStepUrl('2.html');
                 return;
             }
 
             const q = query(collection(db, "UARM"), where("Email", "==", email));
             const snap = await getDocs(q);
             if (snap.empty) {
+                showView('viewMethods');
                 showError("No user found from this Credentials");
                 return;
             }
@@ -786,6 +899,21 @@
                 avatar.style.display = "inline-block";
             }
 
+            // Check 2SV flag in UARM
+            const is2SVEnabled =
+                currentUserData["2SV"] === true ||
+                String(currentUserData["2SV"] || "").trim().toLowerCase() === "true";
+
+            if (!is2SVEnabled) {
+                // 2SV is OFF -> store DMID key & complete login immediately
+                document.getElementById('pageHeading').textContent = "Signing you in";
+                document.getElementById('loadingSubtitle').textContent = "Securing your device...";
+                await finalizeLogin();
+                return;
+            }
+
+            // 2SV is ON -> show 2-Step Verification methods
+            document.getElementById('pageHeading').textContent = "2-Step Verification";
             setupAvailableMethods();
 
             // Resume active Trusted Device flow if already started
@@ -797,10 +925,15 @@
                     document.getElementById('twoDigitDisplay').textContent = sessionData["2SV_Number"];
                     showView('viewWaiting');
                     listenToTrustedResponse();
+                } else {
+                    showView('viewMethods');
                 }
+            } else {
+                showView('viewMethods');
             }
         } catch (err) {
             console.error("Verify init error:", err);
+            showView('viewMethods');
             showError("Database connection error. Please try again.");
         }
     }
@@ -1007,7 +1140,6 @@
         btn.textContent = "Verifying...";
 
         try {
-            // Consume used temporary security code from TSC array
             const remainingTsc = tscArray.filter((_, idx) => idx !== matchedIndex);
             await finalizeLogin({ "TSC": remainingTsc });
         } catch (err) {

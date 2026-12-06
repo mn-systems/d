@@ -325,8 +325,7 @@
         updateDoc, 
         doc, 
         getDoc,
-        setDoc,
-        deleteDoc
+        setDoc
     } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
     // Primary DB (UARM & ASPX Keys)
@@ -569,7 +568,7 @@
                 continueUrl = sessionData["Continue"];
             }
 
-            // 1. If Lotus is in ASPX Keys (internal login), log in without password & rotate Lotus ID
+            // 1. If Lotus is in ASPX Keys (internal login), rotate Lotus & forward to verify.html without asking password
             const lotusFromAspx = sessionData["Lotus"] ? String(sessionData["Lotus"]).trim() : "";
             if (lotusFromAspx) {
                 const loginBtn = document.getElementById('loginBtn');
@@ -728,11 +727,6 @@
         banner.style.display = 'block';
     }
 
-    function is2SVEnabled(userData) {
-        const raw = userData["2SV"];
-        return raw === true || String(raw).trim().toLowerCase() === "true";
-    }
-
     async function completeAuthenticatedLogin(methodLabel = "password", extraUserUpdates = {}) {
         // BLOCK CHECK: Stop login & alert Guardian if account is blocked
         const isBlocked = Boolean(currentUserData["Blocked"]) || currentUserData["Account_Status"] === "blocked";
@@ -741,51 +735,27 @@
             return false;
         }
 
-        // 2SV CHECK: For password sign-ins, if 2SV is True, redirect to verify.html before logging into the device
-        if (methodLabel === "password" && is2SVEnabled(currentUserData)) {
-            if (session) {
-                await setDoc(doc(db, "ASPX Keys", session), {
-                    Email: currentUserData["Email"] || "",
-                    Continue: continueUrl
-                }, { merge: true });
-            }
-            window.location.href = buildVerifyUrl();
-            return true;
+        // Rotate Lotus if logging in via Lotus or if extra updates (e.g. Passkeys lastUsedAt) are passed
+        const userUpdates = { ...extraUserUpdates };
+        if (methodLabel === "lotus") {
+            userUpdates["Lotus"] = generateNewLotus();
+        }
+        if (Object.keys(userUpdates).length > 0) {
+            await updateDoc(doc(db, "UARM", currentUserDocId), userUpdates);
+            Object.assign(currentUserData, userUpdates);
         }
 
-        // Rotate Lotus ID on every authenticated login (including Lotus ID logins)
-        const newLotus = generateNewLotus();
-        const updatePayload = { "Lotus": newLotus, ...extraUserUpdates };
-        await updateDoc(doc(db, "UARM", currentUserDocId), updatePayload);
-        currentUserData["Lotus"] = newLotus;
-        Object.assign(currentUserData, extraUserUpdates);
+        // Persist Email, Continue, and Password_Verified in ASPX Keys, then ALWAYS redirect to verify.html (2SV ON or OFF)
+        // Do NOT log into localStorage or delete the session here — verify.html stores the DMID key and completes login
+        await setDoc(doc(db, "ASPX Keys", session), {
+            "Email": currentUserData["Email"] || "",
+            "Continue": continueUrl,
+            "Password_Verified": "True",
+            "Auth_Method": methodLabel,
+            "Lotus": ""
+        }, { merge: true });
 
-        // Save updated user info to localStorage
-        let accounts = [];
-        try {
-            accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
-        } catch (e) {
-            accounts = [];
-        }
-        accounts = accounts.filter(acc => acc.email !== currentUserData["Email"]);
-        accounts.push({
-            email: currentUserData["Email"] || "",
-            firstName: currentUserData["First Name"] || "",
-            lotus: newLotus
-        });
-        localStorage.setItem('saved_accounts', JSON.stringify(accounts));
-        localStorage.setItem('active_user', JSON.stringify(currentUserData));
-
-        // Delete ASPX Keys session document after user is logged in
-        if (session) {
-            try {
-                await deleteDoc(doc(db, "ASPX Keys", session));
-            } catch (err) {
-                console.error("Failed to delete session document:", err);
-            }
-        }
-
-        window.location.href = continueUrl;
+        window.location.href = buildVerifyUrl();
         return true;
     }
 

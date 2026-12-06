@@ -251,6 +251,47 @@
         console.error("Local storage read error:", e);
     }
 
+    /* ================= CHECK IF ALREADY LOGGED IN ON THIS DEVICE ================= */
+    function findLoggedInAccountOnDevice(email, phone) {
+        const targetEmail = String(email || '').trim().toLowerCase();
+        const targetPhone = String(phone || '').replace(/[\s\-()]/g, '');
+
+        try {
+            const accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
+            if (Array.isArray(accounts)) {
+                for (const acc of accounts) {
+                    if (!acc) continue;
+                    const accEmail = String(acc.email || acc["Email"] || '').trim().toLowerCase();
+                    if (targetEmail && accEmail && accEmail === targetEmail) {
+                        return {
+                            email: acc.email || acc["Email"] || "",
+                            firstName: acc.firstName || acc["First Name"] || ""
+                        };
+                    }
+                }
+            }
+
+            const active = JSON.parse(localStorage.getItem('active_user') || 'null');
+            if (active && typeof active === 'object') {
+                const activeEmail = String(active["Email"] || active.email || '').trim().toLowerCase();
+                const activePhone = String(active["Phone Number"] || active.phone || '').replace(/[\s\-()]/g, '');
+
+                if (
+                    (targetEmail && activeEmail && activeEmail === targetEmail) ||
+                    (targetPhone && activePhone && activePhone === targetPhone)
+                ) {
+                    return {
+                        email: active["Email"] || active.email || "",
+                        firstName: active["First Name"] || active.firstName || ""
+                    };
+                }
+            }
+        } catch (e) {
+            console.error("Device account check error:", e);
+        }
+        return null;
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
     const rawSession = urlParams.get('session');
     let session = rawSession ? rawSession.trim() : "";
@@ -416,18 +457,8 @@
                         await setDoc(sessionRef, { Continue: continueUrl }, { merge: true });
                     }
 
-                    // If Lotus is present in ASPX Keys (set internally), log in user without password and redirect to 2.html
+                    // If Lotus is present in ASPX Keys (set internally), forward to 2.html without Lotus in URL
                     if (sessionData["Lotus"] && String(sessionData["Lotus"]).trim() !== "") {
-                        const lotusFromAspx = String(sessionData["Lotus"]).trim();
-                        document.getElementById('continueBtn').innerText = "Logging in...";
-                        const q = query(collection(db, "UARM"), where("Lotus", "==", lotusFromAspx));
-                        const querySnapshot = await getDocs(q);
-
-                        if (!querySnapshot.empty) {
-                            const userData = querySnapshot.docs[0].data();
-                            saveAccountAndLogin(userData);
-                        }
-
                         await cleanupPromise;
                         window.location.href = buildStep2Url();
                         return true;
@@ -560,8 +591,19 @@
                 return;
             }
 
-            // If Phone Number is linked with multiple accounts, redirect to find?session=<id>&get=email
+            // If Phone Number is linked with multiple accounts
             if (isMobile && querySnapshot.size > 1) {
+                const matchedDocs = querySnapshot.docs.map(d => d.data());
+                const allAlreadyLoggedIn = matchedDocs.every(u => Boolean(findLoggedInAccountOnDevice(u["Email"], u["Phone Number"])));
+
+                if (allAlreadyLoggedIn) {
+                    const firstName = (matchedDocs[0]["First Name"] || matchedDocs[0]["Email"] || "Account").trim();
+                    showError(`${firstName} already exists in your device`);
+                    continueBtn.innerText = "Continue";
+                    continueBtn.disabled = false;
+                    return;
+                }
+
                 await setDoc(doc(db, "ASPX Keys", session), {
                     "Phone Number": identifier,
                     Continue: continueUrl,
@@ -572,10 +614,20 @@
                 return;
             }
 
-            // Single account matched: Store Email and Continue in ASPX Keys, then redirect to 2.html without Lotus
+            // Single account matched: Check if already logged in on this device
             const userData = querySnapshot.docs[0].data();
             const foundEmail = userData["Email"] || (!isMobile ? identifier : "");
+            const existingLocal = findLoggedInAccountOnDevice(foundEmail, userData["Phone Number"] || (isMobile ? identifier : ""));
 
+            if (existingLocal) {
+                const firstName = (userData["First Name"] || existingLocal.firstName || foundEmail || "Account").trim();
+                showError(`${firstName} already exists in your device`);
+                continueBtn.innerText = "Continue";
+                continueBtn.disabled = false;
+                return;
+            }
+
+            // Store Email and Continue in ASPX Keys, then redirect to 2.html without Lotus
             await setDoc(doc(db, "ASPX Keys", session), {
                 Email: foundEmail,
                 Continue: continueUrl,

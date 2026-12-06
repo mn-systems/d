@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Manager</title>
+    <link id="favicon" rel="icon" type="image/png" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-primary: #000000;
+            --text-secondary: #555555;
+            --input-border: #dddddd;
+            --btn-bg: #111111;
+            --btn-text: #ffffff;
+            --btn-hover: #333333;
+            --btn-sec-bg: #f3f3f3;
+            --btn-sec-text: #111111;
+            --badge-bg: #f0f0f0;
+            --badge-text: #333333;
+            --card-bg: #fafafa;
+            --link-color: #0066cc;
+            --danger-text: #d93025;
+            --danger-border: #f3c6c3;
+            --danger-bg: #fff5f5;
+            --success-bg: #e6f4ea;
+            --success-text: #137333;
+            --modal-bg: #ffffff;
+            --overlay-bg: rgba(0, 0, 0, 0.5);
+        }
+
+        body.dark {
+            --bg-color: #000000;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --input-border: #3a3a3a;
+            --btn-bg: #ffffff;
+            --btn-text: #000000;
+            --btn-hover: #e0e0e0;
+            --btn-sec-bg: #1c1c1c;
+            --btn-sec-text: #ffffff;
+            --badge-bg: #222222;
+            --badge-text: #dddddd;
+            --card-bg: #111111;
+            --link-color: #4da3ff;
+            --danger-text: #ff8a80;
+            --danger-border: #5c2226;
+            --danger-bg: #241012;
+            --success-bg: #112a18;
+            --success-text: #81c995;
+            --modal-bg: #1c1c1c;
+            --overlay-bg: rgba(0, 0, 0, 0.72);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 560px;
+            width: 92%;
+            padding: 36px 12px 48px;
+            box-sizing: border-box;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin: 0 0 12px;
+        }
+
+        .user-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--badge-bg);
+            padding: 5px 14px 5px 6px;
+            border-radius: 24px;
+            font-size: 14px;
+            color: var(--badge-text);
+            font-weight: 500;
+        }
+
+        .user-badge img {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: none;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+            margin: 12px 0 0;
+        }
+
+        .status-text {
+            display: none;
+            font-size: 13.5px;
+            margin-bottom: 16px;
+            text-align: center;
+            line-height: 1.4;
+        }
+        .status-text.error { display: block; color: var(--danger-text); }
+        .status-text.success { display: block; color: var(--success-text); }
+
+        .section-title {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-secondary);
+            margin: 24px 0 10px;
+        }
+
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .device-card {
+            background: var(--card-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .device-card.current {
+            border-color: var(--text-primary);
+        }
+
+        .device-main {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            text-align: left;
+        }
+
+        .device-title-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .device-name {
+            font-size: 15.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .current-pill {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: var(--success-bg);
+            color: var(--success-text);
+        }
+
+        .device-meta {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .device-id-tag {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11.5px;
+            color: var(--text-secondary);
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        .logout-btn {
+            flex-shrink: 0;
+            background: var(--danger-bg);
+            color: var(--danger-text);
+            border: 1px solid var(--danger-border);
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .logout-btn:hover:not(:disabled) { opacity: 0.85; }
+        .logout-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .empty-card {
+            background: var(--card-bg);
+            border: 1px dashed var(--input-border);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .actions-footer {
+            margin-top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 14px 20px;
+            width: 100%;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:hover:not(:disabled) { background: var(--btn-hover); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-danger-outline {
+            background: transparent;
+            color: var(--danger-text);
+            border: 1px solid var(--danger-border);
+        }
+
+        .btn-danger-outline:hover:not(:disabled) {
+            background: var(--danger-bg);
+        }
+
+        .link-btn {
+            display: inline-block;
+            width: fit-content;
+            margin-top: 6px;
+            color: var(--link-color);
+            font-size: 14px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .link-btn:hover { text-decoration: underline; }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* Confirm Logout Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--overlay-bg);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 100;
+        }
+        .modal-overlay.open { display: flex; }
+
+        .modal {
+            background: var(--modal-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 22px;
+            width: 100%;
+            max-width: 390px;
+            padding: 24px;
+            text-align: left;
+            box-sizing: border-box;
+        }
+
+        .modal h3 { margin: 0 0 8px; font-size: 18px; }
+        .modal p { margin: 0 0 18px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+        .modal-btn {
+            border: none;
+            border-radius: 24px;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .modal-btn.cancel { background: var(--btn-sec-bg); color: var(--btn-sec-text); }
+        .modal-btn.confirm { background: var(--danger-text); color: #ffffff; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Device Manager</h1>
+        <div class="user-badge">
+            <img id="userAvatar" alt="Profile Picture" />
+            <span id="userEmailDisplay">Loading...</span>
+        </div>
+        <p class="subtitle">Review all devices signed in to your account and log out any unauthorized activity.</p>
+    </div>
+
+    <div id="statusMsg" class="status-text" role="alert"></div>
+
+    <!-- VIEW 1: Not Signed In -->
+    <div id="viewSignedOut" class="view">
+        <div class="empty-card">
+            <p style="margin: 0 0 14px;">Sign in to view and manage your active devices.</p>
+            <button type="button" class="btn" id="goSignInBtn">Sign In</button>
+        </div>
+    </div>
+
+    <!-- VIEW 2: Active Device Manager -->
+    <div id="viewDevices" class="view">
+        <div class="section-title">This Device</div>
+        <div id="thisDeviceContainer" class="device-list"></div>
+
+        <div class="section-title">Other Signed-In Devices</div>
+        <div id="otherDevicesContainer" class="device-list"></div>
+
+        <div class="actions-footer">
+            <button type="button" class="btn btn-danger-outline" id="logoutAllOthersBtn" style="display: none;">
+                Log out of all other devices
+            </button>
+            <a class="link-btn" id="backHomeLink" href="4.html">Back to Account</a>
+        </div>
+    </div>
+</div>
+
+<!-- CONFIRMATION MODAL -->
+<div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+        <h3 id="confirmTitle">Log out device?</h3>
+        <p id="confirmDesc">This will remove this device's access immediately.</p>
+        <div class="modal-actions">
+            <button type="button" class="modal-btn cancel" id="confirmCancelBtn">Cancel</button>
+            <button type="button" class="modal-btn confirm" id="confirmProceedBtn">Log out</button>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { 
+        getFirestore, 
+        collection, 
+        query, 
+        where, 
+        doc, 
+        updateDoc,
+        onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
+        authDomain: "question-metabase.firebaseapp.com",
+        projectId: "question-metabase"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
+    const backUrl = urlParams.get("continue") || "4.html";
+    document.getElementById('backHomeLink').href = backUrl;
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme() {
+        if (theme === "dark" || theme === "d") { document.body.classList.add("dark"); return; }
+        if (theme === "light" || theme === "l") { document.body.classList.remove("dark"); return; }
+        document.body.classList.toggle("dark", mediaQuery.matches);
+    }
+    applyTheme();
+    mediaQuery.addEventListener("change", () => { if (!theme) applyTheme(); });
+
+    const statusEl = document.getElementById('statusMsg');
+    function showStatus(msg, type = 'success') {
+        statusEl.textContent = msg;
+        statusEl.className = `status-text ${type}`;
+    }
+    function clearStatus() {
+        statusEl.textContent = '';
+        statusEl.className = 'status-text';
+    }
+
+    function showView(viewId) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+    }
+
+    let activeUser = null;
+    try { activeUser = JSON.parse(localStorage.getItem('active_user') || 'null'); } catch { activeUser = null; }
+
+    let currentUserDocId = null;
+    let currentUserData = null;
+    let currentDmidList = [];
+    let localDmid = null;
+    let pendingConfirmAction = null;
+
+    document.getElementById('goSignInBtn').addEventListener('click', () => {
+        window.location.href = theme ? `1.html?theme=${encodeURIComponent(theme)}` : '1.html';
+    });
+
+    function getLocalDmidForEmail(email) {
+        const key = String(email || '').trim().toLowerCase();
+        try {
+            const map = JSON.parse(localStorage.getItem('dmid_tokens') || '{}');
+            if (map && key && map[key]) return String(map[key]);
+        } catch {}
+        return localStorage.getItem('device_dmid') || null;
+    }
+
+    function clearLocalSessionForEmail(email) {
+        const key = String(email || '').trim().toLowerCase();
+        try {
+            const map = JSON.parse(localStorage.getItem('dmid_tokens') || '{}');
+            if (map && key && map[key]) {
+                delete map[key];
+                localStorage.setItem('dmid_tokens', JSON.stringify(map));
+            }
+        } catch {}
+
+        try {
+            const accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
+            const remaining = Array.isArray(accounts)
+                ? accounts.filter(acc => acc && String(acc.email || '').toLowerCase() !== key)
+                : [];
+            localStorage.setItem('saved_accounts', JSON.stringify(remaining));
+        } catch {}
+
+        localStorage.removeItem('device_dmid');
+        localStorage.removeItem('active_user');
+    }
+
+    function generateNewLotus() {
+        return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    }
+
+    function formatSince(val) {
+        if (!val) return "Unknown time";
+        const d = new Date(val);
+        if (Number.isNaN(d.getTime())) return String(val);
+        return d.toLocaleString(undefined, {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    function maskDmid(id) {
+        const s = String(id || '');
+        if (s.length <= 12) return s;
+        return `${s.slice(0, 6)}••••••${s.slice(-6)}`;
+    }
+
+    function openConfirmModal(title, desc, btnLabel, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmDesc').textContent = desc;
+        document.getElementById('confirmProceedBtn').textContent = btnLabel;
+        pendingConfirmAction = onConfirm;
+        document.getElementById('confirmModal').classList.add('open');
+    }
+
+    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+        pendingConfirmAction = null;
+        document.getElementById('confirmModal').classList.remove('open');
+    });
+
+    document.getElementById('confirmProceedBtn').addEventListener('click', async () => {
+        if (!pendingConfirmAction) return;
+        const btn = document.getElementById('confirmProceedBtn');
+        btn.disabled = true;
+        btn.textContent = "Logging out...";
+        try {
+            await pendingConfirmAction();
+        } finally {
+            btn.disabled = false;
+            pendingConfirmAction = null;
+            document.getElementById('confirmModal').classList.remove('open');
+        }
+    });
+
+    async function revokeDeviceById(targetId, isSelf) {
+        if (!currentUserDocId) return;
+        clearStatus();
+
+        const updatedList = currentDmidList.filter(item => item && item["ID"] !== targetId);
+        const newLotus = generateNewLotus();
+
+        await updateDoc(doc(db, "UARM", currentUserDocId), {
+            "DMID": updatedList,
+            "Lotus": newLotus
+        });
+
+        if (isSelf) {
+            clearLocalSessionForEmail(activeUser["Email"]);
+            window.location.href = theme ? `1.html?theme=${encodeURIComponent(theme)}` : '1.html';
+        } else {
+            showStatus("Device has been logged out.", "success");
+        }
+    }
+
+    async function revokeAllOtherDevices() {
+        if (!currentUserDocId) return;
+        clearStatus();
+
+        const updatedList = localDmid
+            ? currentDmidList.filter(item => item && item["ID"] === localDmid)
+            : [];
+        const newLotus = generateNewLotus();
+
+        await updateDoc(doc(db, "UARM", currentUserDocId), {
+            "DMID": updatedList,
+            "Lotus": newLotus
+        });
+
+        showStatus("All other devices have been logged out.", "success");
+    }
+
+    function createDeviceCard(item, isCurrent) {
+        const card = document.createElement('div');
+        card.className = `device-card${isCurrent ? ' current' : ''}`;
+
+        const main = document.createElement('div');
+        main.className = 'device-main';
+
+        const titleRow = document.createElement('div');
+        titleRow.className = 'device-title-row';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'device-name';
+        nameEl.textContent = item["Name"] || "Unknown Device";
+        titleRow.appendChild(nameEl);
+
+        if (isCurrent) {
+            const pill = document.createElement('span');
+            pill.className = 'current-pill';
+            pill.textContent = "Current Device";
+            titleRow.appendChild(pill);
+        }
+
+        const metaEl = document.createElement('div');
+        metaEl.className = 'device-meta';
+        metaEl.textContent = `${item["OS"] || "Unknown OS"} • Logged in since ${formatSince(item["LoggedinSince"])}`;
+
+        const idEl = document.createElement('div');
+        idEl.className = 'device-id-tag';
+        idEl.textContent = `DMID: ${maskDmid(item["ID"])}`;
+
+        main.appendChild(titleRow);
+        main.appendChild(metaEl);
+        main.appendChild(idEl);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'logout-btn';
+        btn.textContent = isCurrent ? "Sign out" : "Log out";
+        btn.addEventListener('click', () => {
+            const deviceLabel = item["Name"] || "this device";
+            openConfirmModal(
+                isCurrent ? "Sign out of this device?" : `Log out ${deviceLabel}?`,
+                isCurrent
+                    ? "You will be signed out on this browser and will need to sign in again."
+                    : `If you don't recognize ${deviceLabel}, logging it out will revoke its access immediately.`,
+                isCurrent ? "Sign out" : "Log out",
+                () => revokeDeviceById(item["ID"], isCurrent)
+            );
+        });
+
+        card.appendChild(main);
+        card.appendChild(btn);
+        return card;
+    }
+
+    function renderDevices() {
+        const thisContainer = document.getElementById('thisDeviceContainer');
+        const otherContainer = document.getElementById('otherDevicesContainer');
+        const logoutAllBtn = document.getElementById('logoutAllOthersBtn');
+
+        thisContainer.innerHTML = '';
+        otherContainer.innerHTML = '';
+
+        // Sort newest first
+        const sorted = [...currentDmidList].sort((a, b) => {
+            const ta = Date.parse(a["LoggedinSince"] || 0) || 0;
+            const tb = Date.parse(b["LoggedinSince"] || 0) || 0;
+            return tb - ta;
+        });
+
+        const currentEntry = localDmid ? sorted.find(d => d && d["ID"] === localDmid) : null;
+        const others = sorted.filter(d => d && d["ID"] !== localDmid);
+
+        if (currentEntry) {
+            thisContainer.appendChild(createDeviceCard(currentEntry, true));
+        } else {
+            const emptyThis = document.createElement('div');
+            emptyThis.className = 'empty-card';
+            emptyThis.textContent = "This browser session does not have a registered DMID yet.";
+            thisContainer.appendChild(emptyThis);
+        }
+
+        if (others.length > 0) {
+            others.forEach(item => {
+                otherContainer.appendChild(createDeviceCard(item, false));
+            });
+            logoutAllBtn.style.display = 'block';
+        } else {
+            const emptyOthers = document.createElement('div');
+            emptyOthers.className = 'empty-card';
+            emptyOthers.textContent = "No other devices are currently signed in to your account.";
+            otherContainer.appendChild(emptyOthers);
+            logoutAllBtn.style.display = 'none';
+        }
+    }
+
+    document.getElementById('logoutAllOthersBtn').addEventListener('click', () => {
+        openConfirmModal(
+            "Log out of all other devices?",
+            "Every other browser and device using this account will be signed out immediately.",
+            "Log out all",
+            revokeAllOtherDevices
+        );
+    });
+
+    function initDeviceManager() {
+        if (!activeUser || !activeUser["Email"]) {
+            document.getElementById('userEmailDisplay').textContent = "Not signed in";
+            showView('viewSignedOut');
+            return;
+        }
+
+        const email = String(activeUser["Email"]).trim();
+        localDmid = getLocalDmidForEmail(email);
+
+        document.getElementById('userEmailDisplay').textContent = email;
+        const localPic = activeUser["Profile_Picture"] || activeUser["Profile Picture"];
+        if (localPic) {
+            const avatar = document.getElementById('userAvatar');
+            avatar.src = localPic;
+            avatar.style.display = "inline-block";
+        }
+
+        const q = query(collection(db, "UARM"), where("Email", "==", email));
+        onSnapshot(q, (snapshot) => {
+            if (snapshot.empty) {
+                showStatus("Account not found.", "error");
+                return;
+            }
+
+            const docSnap = snapshot.docs[0];
+            currentUserDocId = docSnap.id;
+            currentUserData = docSnap.data();
+
+            const pic = currentUserData["Profile_Picture"] || currentUserData["Profile Picture"];
+            if (pic) {
+                const avatar = document.getElementById('userAvatar');
+                avatar.src = pic;
+                avatar.style.display = "inline-block";
+            }
+
+            currentDmidList = Array.isArray(currentUserData["DMID"]) ? currentUserData["DMID"] : [];
+
+            // Remote logout check: if this device had a local DMID that is no longer in UARM["DMID"], sign this device out
+            if (localDmid && !currentDmidList.some(d => d && d["ID"] === localDmid)) {
+                clearLocalSessionForEmail(email);
+                document.getElementById('userEmailDisplay').textContent = "Signed out";
+                showView('viewSignedOut');
+                showStatus("This device was signed out from Device Manager.", "error");
+                return;
+            }
+
+            showView('viewDevices');
+            renderDevices();
+        }, (err) => {
+            console.error("Device manager listener error:", err);
+            showStatus("Unable to load active devices.", "error");
+        });
+    }
+
+    initDeviceManager();
+</script>
+</body>
+</html>
