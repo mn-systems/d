@@ -26,6 +26,7 @@
             --modal-bg: #ffffff;
             --overlay-bg: rgba(0, 0, 0, 0.5);
             --card-bg: #fafafa;
+            --card-hover: #f3f4f6;
         }
 
         body.dark {
@@ -47,6 +48,7 @@
             --modal-bg: #212121;
             --overlay-bg: rgba(0, 0, 0, 0.72);
             --card-bg: #111111;
+            --card-hover: #191919;
         }
 
         body {
@@ -61,9 +63,9 @@
             transition: background-color 0.3s ease, color 0.3s ease;
         }
 
-        .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
+        .container { text-align: center; max-width: 420px; width: 90%; padding: 22px 16px; }
         h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); }
-        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 22px; line-height: 1.5; }
+        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 20px; line-height: 1.5; }
 
         .user-badge {
             display: inline-flex;
@@ -95,42 +97,16 @@
             margin-bottom: 16px;
             text-align: left;
         }
-
         .error-banner.visible { display: block; }
 
         .view { display: none; }
         .view.active { display: block; }
 
-        .btn {
-            background: var(--btn-bg);
-            color: var(--btn-text);
-            border: none;
-            padding: 15px;
-            width: 100%;
-            border-radius: 30px;
-            font-size: 15.5px;
-            font-weight: 500;
-            cursor: pointer;
-            margin-top: 10px;
-            transition: background 0.2s, color 0.2s;
-        }
-
-        .btn:hover:not(:disabled) { background: var(--btn-hover); }
-        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-        .btn-secondary {
-            background: var(--btn-sec-bg);
-            color: var(--btn-sec-text);
-            border: 1px solid var(--input-border);
-        }
-
-        .btn-secondary:hover:not(:disabled) { background: var(--badge-bg); }
-
         .method-list {
             display: flex;
             flex-direction: column;
             gap: 10px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
         }
 
         .method-btn {
@@ -139,21 +115,20 @@
             justify-content: space-between;
             gap: 12px;
             width: 100%;
-            padding: 15px 16px;
+            padding: 14px 16px;
             background: var(--card-bg);
             color: var(--text-primary);
             border: 1px solid var(--input-border);
             border-radius: 14px;
-            font-size: 14.5px;
-            font-weight: 500;
             cursor: pointer;
             text-align: left;
             box-sizing: border-box;
-            transition: border-color 0.2s, background-color 0.2s;
+            transition: border-color 0.2s, background-color 0.2s, transform 0.12s;
         }
 
         .method-btn:hover:not(:disabled) {
             border-color: var(--input-focus);
+            background: var(--card-hover);
         }
 
         .method-btn:disabled {
@@ -161,21 +136,25 @@
             cursor: not-allowed;
         }
 
+        .method-text {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
         .method-title {
-            display: block;
+            font-size: 14.5px;
             font-weight: 600;
-            margin-bottom: 2px;
+            color: var(--text-primary);
         }
 
-        .method-sub {
-            display: block;
-            font-size: 12px;
+        .method-desc {
+            font-size: 12.5px;
             color: var(--text-secondary);
-            font-weight: 400;
         }
 
-        .method-arrow {
-            font-size: 13px;
+        .method-chevron {
+            font-size: 18px;
             color: var(--text-secondary);
             flex-shrink: 0;
         }
@@ -207,9 +186,32 @@
         input:focus { border-color: var(--input-focus); }
         input.input-error { border-color: var(--error-text); }
 
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 15px;
+            width: 100%;
+            border-radius: 30px;
+            font-size: 15.5px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .btn:hover:not(:disabled) { background: var(--btn-hover); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: var(--btn-sec-bg);
+            color: var(--btn-sec-text);
+            border: 1px solid var(--input-border);
+        }
+
         /* Lock Animation SVG */
         .lock-stage {
-            padding: 16px 10px 10px;
+            padding: 18px 10px 8px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -273,13 +275,13 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 68px;
-            height: 68px;
-            padding: 0 18px;
+            min-width: 72px;
+            height: 72px;
+            padding: 0 20px;
             border-radius: 18px;
             background: var(--badge-bg);
             border: 1px solid var(--input-border);
-            font-size: 30px;
+            font-size: 32px;
             font-weight: 700;
             letter-spacing: 2px;
         }
@@ -300,7 +302,6 @@
             text-decoration: none;
             cursor: pointer;
         }
-
         .links a:hover { text-decoration: underline; }
 
         /* Passkey PIN Modal */
@@ -352,42 +353,60 @@
 
     <!-- VIEW 1: Choose Verification Method -->
     <div id="viewMethods" class="view active">
-        <p class="subtitle">Choose how you want to verify it's you:</p>
+        <p class="subtitle">Choose how you want to verify your sign-in:</p>
         <div class="method-list">
             <!-- 1. Trusted Device -->
-            <button type="button" class="method-btn" id="chooseTrustedBtn">
-                <div>
+            <button type="button" class="method-btn" id="methodTrustedBtn">
+                <div class="method-text">
                     <span class="method-title">Trusted Device</span>
-                    <span class="method-sub">Approve on another active logged-in device</span>
+                    <span class="method-desc">Approve on an active signed-in device</span>
                 </div>
-                <span class="method-arrow">&rsaquo;</span>
+                <span class="method-chevron">›</span>
             </button>
 
             <!-- 2. Recovery Email / Phone Number -->
-            <button type="button" class="method-btn" id="chooseRecoveryContactBtn">
-                <div>
+            <button type="button" class="method-btn" id="methodRecoveryContactBtn" style="display: none;">
+                <div class="method-text">
                     <span class="method-title">Recovery Email / Phone Number</span>
-                    <span class="method-sub" id="recoveryContactHint">Verify your recovery email or phone number</span>
+                    <span class="method-desc" id="recoveryContactHint">Verify your recovery email or phone</span>
                 </div>
-                <span class="method-arrow">&rsaquo;</span>
+                <span class="method-chevron">›</span>
             </button>
 
-            <!-- 3. Passkey (Shown if available for account) -->
-            <button type="button" class="method-btn" id="choosePasskeyMethodBtn" style="display: none;">
-                <div>
-                    <span class="method-title" id="passkeyMethodTitle">Use Passkey</span>
-                    <span class="method-sub" id="passkeyMethodSub">Verify using your registered Passkey</span>
+            <!-- 3. Security Codes (TSC) -->
+            <button type="button" class="method-btn" id="methodTscBtn" style="display: none;">
+                <div class="method-text">
+                    <span class="method-title">Security Codes</span>
+                    <span class="method-desc">Enter a Temporary Security Code (TSC)</span>
                 </div>
-                <span class="method-arrow">&rsaquo;</span>
+                <span class="method-chevron">›</span>
             </button>
 
             <!-- 4. Parent Account Password (Only for Kids Account) -->
-            <button type="button" class="method-btn" id="chooseParentPassBtn" style="display: none;">
-                <div>
+            <button type="button" class="method-btn" id="methodParentPasswordBtn" style="display: none;">
+                <div class="method-text">
                     <span class="method-title">Parent Account Password</span>
-                    <span class="method-sub" id="parentHintSub">Verify using your Parent/Guardian password</span>
+                    <span class="method-desc" id="parentAccountHint">Verify with Guardian account password</span>
                 </div>
-                <span class="method-arrow">&rsaquo;</span>
+                <span class="method-chevron">›</span>
+            </button>
+
+            <!-- 5. Two Step Verification Email or Phone (2SV_Email / 2SV_Phone) -->
+            <button type="button" class="method-btn" id="method2SVContactBtn" style="display: none;">
+                <div class="method-text">
+                    <span class="method-title">2-Step Verification Email or Phone</span>
+                    <span class="method-desc" id="twoSvContactHint">Verify your 2SV email or phone number</span>
+                </div>
+                <span class="method-chevron">›</span>
+            </button>
+
+            <!-- Optional Passkey if available on this device -->
+            <button type="button" class="method-btn" id="methodPasskeyBtn" style="display: none;">
+                <div class="method-text">
+                    <span class="method-title" id="passkeyMethodTitle">Device Passkey</span>
+                    <span class="method-desc">Verify with this device's passkey</span>
+                </div>
+                <span class="method-chevron">›</span>
             </button>
         </div>
     </div>
@@ -404,7 +423,7 @@
                 </svg>
             </div>
             <p class="waiting-title">Waiting For Response</p>
-            <p class="subtitle" style="margin-bottom: 8px;">Open <strong>Trusted Device</strong> and choose this number:</p>
+            <p class="subtitle" style="margin-bottom: 6px;">Open <strong>Trusted Device</strong> and choose this number:</p>
             <div class="number-pill" id="twoDigitDisplay">--</div>
         </div>
         <div class="links">
@@ -412,7 +431,7 @@
         </div>
     </div>
 
-    <!-- VIEW 3: 6-Digit Code Verification (After Trusted Device confirms Final=True) -->
+    <!-- VIEW 3: 6-Digit Code Verification (After Trusted Device sets Final=True) -->
     <div id="viewSixDigitCode" class="view">
         <p class="subtitle">Enter the 6-digit verification code shown on your Trusted Device.</p>
         <div class="input-group">
@@ -421,33 +440,59 @@
         </div>
         <button type="button" class="btn" id="verifySixDigitBtn">Verify &amp; Login</button>
         <div class="links">
-            <a id="backToMethodsFromCode">Try another way</a>
+            <a id="backFromCodeLink">Try another way</a>
         </div>
     </div>
 
-    <!-- VIEW 4: Recovery Email / Phone Number Verification -->
+    <!-- VIEW 4: Recovery Email / Phone Number -->
     <div id="viewRecoveryContact" class="view">
-        <p class="subtitle" id="recoveryVerifyDesc">Enter the Recovery Email or Phone Number linked to your account.</p>
+        <p class="subtitle" id="recoveryContactPrompt">Enter the Recovery Email or Phone Number linked to your account.</p>
         <div class="input-group">
             <label for="recoveryContactInput">Recovery Email or Phone Number</label>
             <input type="text" id="recoveryContactInput" placeholder="" autocomplete="off">
         </div>
         <button type="button" class="btn" id="verifyRecoveryContactBtn">Verify &amp; Login</button>
         <div class="links">
-            <a id="backToMethodsFromRecovery">Back to options</a>
+            <a class="back-to-methods">Back to verification methods</a>
         </div>
     </div>
 
-    <!-- VIEW 5: Parent Account Password (Kids Account Only) -->
+    <!-- VIEW 5: Security Codes (TSC) -->
+    <div id="viewTsc" class="view">
+        <p class="subtitle">Enter one of your Temporary Security Codes (TSC) to continue.</p>
+        <div class="input-group">
+            <label for="tscInput">Security Code</label>
+            <input type="text" id="tscInput" placeholder="e.g. 2289-4458-77..." autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="verifyTscBtn">Verify &amp; Login</button>
+        <div class="links">
+            <a class="back-to-methods">Back to verification methods</a>
+        </div>
+    </div>
+
+    <!-- VIEW 6: Parent Account Password (Kids Only) -->
     <div id="viewParentPassword" class="view">
-        <p class="subtitle" id="parentPasswordDesc">Enter your Parent/Guardian Account password to approve this sign-in.</p>
+        <p class="subtitle" id="parentPromptDesc">Enter your Parent/Guardian account password to approve this sign-in.</p>
         <div class="input-group">
             <label for="parentPasswordInput">Parent Account Password</label>
             <input type="password" id="parentPasswordInput" placeholder="" autocomplete="off">
         </div>
-        <button type="button" class="btn" id="verifyParentPassBtn">Verify &amp; Login</button>
+        <button type="button" class="btn" id="verifyParentPasswordBtn">Verify &amp; Login</button>
         <div class="links">
-            <a id="backToMethodsFromParent">Back to options</a>
+            <a class="back-to-methods">Back to verification methods</a>
+        </div>
+    </div>
+
+    <!-- VIEW 7: 2-Step Verification Email / Phone (2SV_Email / 2SV_Phone) -->
+    <div id="view2SVContact" class="view">
+        <p class="subtitle" id="twoSvPromptDesc">Enter your 2-Step Verification Email or Phone Number.</p>
+        <div class="input-group">
+            <label for="twoSvContactInput">2SV Email or Phone Number</label>
+            <input type="text" id="twoSvContactInput" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="verify2SVContactBtn">Verify &amp; Login</button>
+        <div class="links">
+            <a class="back-to-methods">Back to verification methods</a>
         </div>
     </div>
 </div>
@@ -500,8 +545,6 @@
     let currentUserDocId = null;
     let currentUserData = null;
     let matchedDevicePasskey = null;
-    let hasAccountPasskeys = false;
-    let guardianEmail = '';
     let unsubscribeSession = null;
     let currentSixDigitCode = '';
 
@@ -524,7 +567,7 @@
     function clearError() {
         errorEl.textContent = '';
         errorEl.classList.remove('visible');
-        document.querySelectorAll('input').forEach(inp => inp.classList.remove('input-error'));
+        document.querySelectorAll('input.input-error').forEach(i => i.classList.remove('input-error'));
     }
 
     function showView(viewId) {
@@ -532,6 +575,10 @@
         document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
         document.getElementById(viewId).classList.add('active');
     }
+
+    document.querySelectorAll('.back-to-methods').forEach(link => {
+        link.addEventListener('click', () => showView('viewMethods'));
+    });
 
     function buildStep1Url() {
         const p = new URLSearchParams();
@@ -551,6 +598,23 @@
         const msgUint8 = new TextEncoder().encode(message);
         const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
         return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function maskEmail(email) {
+        const str = String(email || '').trim();
+        const atIdx = str.indexOf('@');
+        if (atIdx <= 1) return str;
+        return str.slice(0, 2) + '••••' + str.slice(atIdx);
+    }
+
+    function maskPhone(phone) {
+        const str = String(phone || '').trim();
+        if (str.length <= 4) return str;
+        return '•'.repeat(Math.max(4, str.length - 4)) + str.slice(-4);
+    }
+
+    function normalizePhone(val) {
+        return String(val || '').replace(/[\s\-()]/g, '');
     }
 
     function stopListening() {
@@ -590,36 +654,77 @@
         window.location.href = continueUrl;
     }
 
-    function maskPhone(phone) {
-        const str = String(phone || '').trim();
-        if (str.length <= 4) return str;
-        return '•'.repeat(str.length - 4) + str.slice(-4);
+    function getRecoveryContacts(userData) {
+        const emails = [
+            userData["Recovery_Email"],
+            userData["Recovery Email"],
+            userData["RecoveryEmail"]
+        ].map(v => String(v || '').trim()).filter(Boolean);
+
+        const phones = [
+            userData["Recovery_Phone"],
+            userData["Recovery Phone"],
+            userData["Recovery Mobile"],
+            userData["Recovery_Mobile"],
+            userData["Recovery Number"],
+            userData["Phone Number"]
+        ].map(v => String(v || '').trim()).filter(Boolean);
+
+        return { emails, phones };
     }
 
-    function maskEmail(email) {
-        const str = String(email || '').trim();
-        const parts = str.split('@');
-        if (parts.length !== 2) return str;
-        const name = parts[0];
-        const maskedName = name.length <= 2 ? name[0] + '•' : name[0] + '•'.repeat(Math.min(name.length - 2, 5)) + name.slice(-1);
-        return `${maskedName}@${parts[1]}`;
+    function isKidsAccount(userData) {
+        return (
+            String(userData["Type"] || '').trim().toLowerCase() === "kids" ||
+            String(userData["Family"] || '').trim().toLowerCase() === "commited" ||
+            String(userData["Family"] || '').trim().toLowerCase() === "commit" ||
+            Boolean(userData["Guardian"] || userData["guardian"])
+        );
     }
 
     function setupAvailableMethods() {
-        // Method 2: Recovery Email / Phone hint
-        const phoneVal = currentUserData["Phone Number"] || currentUserData["Recovery_Phone"] || currentUserData["Recovery Phone"] || currentUserData["Recovery Mobile"] || "";
-        const recEmailVal = currentUserData["Recovery_Email"] || currentUserData["Recovery Email"] || currentUserData["Recovery_Mail"] || "";
-        const hints = [];
-        if (recEmailVal) hints.push(maskEmail(recEmailVal));
-        if (phoneVal) hints.push(maskPhone(phoneVal));
-        if (hints.length > 0) {
+        // 2. Recovery Email / Phone Number
+        const { emails: recEmails, phones: recPhones } = getRecoveryContacts(currentUserData);
+        if (recEmails.length > 0 || recPhones.length > 0) {
+            const hints = [];
+            if (recEmails.length > 0) hints.push(maskEmail(recEmails[0]));
+            if (recPhones.length > 0) hints.push(maskPhone(recPhones[0]));
             document.getElementById('recoveryContactHint').textContent = hints.join(' or ');
-            document.getElementById('recoveryVerifyDesc').textContent = `Enter your linked Recovery Email or Phone Number (${hints.join(' / ')}).`;
+            document.getElementById('recoveryContactPrompt').textContent = `Enter your Recovery Email or Phone Number (${hints.join(' or ')}).`;
+            document.getElementById('methodRecoveryContactBtn').style.display = 'flex';
         }
 
-        // Method 3: Passkey (only if available for account)
+        // 3. Temporary Security Codes (TSC)
+        const tscList = Array.isArray(currentUserData["TSC"])
+            ? currentUserData["TSC"].map(c => String(c || '').trim()).filter(Boolean)
+            : [];
+        if (tscList.length > 0) {
+            document.getElementById('methodTscBtn').style.display = 'flex';
+        }
+
+        // 4. Parent Account Password (Only for Kids Account)
+        const guardianEmail = (currentUserData["Guardian"] || currentUserData["guardian"] || "").trim();
+        if (isKidsAccount(currentUserData) && guardianEmail) {
+            const maskedGuardian = maskEmail(guardianEmail);
+            document.getElementById('parentAccountHint').textContent = `Guardian: ${maskedGuardian}`;
+            document.getElementById('parentPromptDesc').textContent = `Enter the password for Parent/Guardian account (${maskedGuardian}).`;
+            document.getElementById('methodParentPasswordBtn').style.display = 'flex';
+        }
+
+        // 5. Two Step Verification Email or Phone (2SV_Email / 2SV_Phone)
+        const twoSvEmail = String(currentUserData["2SV_Email"] || "").trim();
+        const twoSvPhone = String(currentUserData["2SV_Phone"] || "").trim();
+        if (twoSvEmail || twoSvPhone) {
+            const hints = [];
+            if (twoSvEmail) hints.push(maskEmail(twoSvEmail));
+            if (twoSvPhone) hints.push(maskPhone(twoSvPhone));
+            document.getElementById('twoSvContactHint').textContent = hints.join(' or ');
+            document.getElementById('twoSvPromptDesc').textContent = `Enter your 2-Step Verification Email or Phone (${hints.join(' or ')}).`;
+            document.getElementById('method2SVContactBtn').style.display = 'flex';
+        }
+
+        // Optional Passkey if available on this device
         const serverPasskeys = Array.isArray(currentUserData["Passkeys"]) ? currentUserData["Passkeys"] : [];
-        hasAccountPasskeys = serverPasskeys.length > 0;
         let localPasskeys = [];
         try { localPasskeys = JSON.parse(localStorage.getItem('custom_passkeys') || '[]'); } catch { localPasskeys = []; }
 
@@ -630,29 +735,9 @@
                 break;
             }
         }
-
-        if (hasAccountPasskeys) {
-            const passkeyBtn = document.getElementById('choosePasskeyMethodBtn');
-            if (matchedDevicePasskey) {
-                document.getElementById('passkeyMethodTitle').textContent = `Passkey (${matchedDevicePasskey.serverPk.name || 'This Device'})`;
-                document.getElementById('passkeyMethodSub').textContent = "Verify using your Passkey on this device";
-            } else {
-                document.getElementById('passkeyMethodTitle').textContent = "Passkey (Available on another device)";
-                document.getElementById('passkeyMethodSub').textContent = "Use Trusted Device Passkey QR or transfer Passkey";
-            }
-            passkeyBtn.style.display = 'flex';
-        }
-
-        // Method 4: Parent Account Password (ONLY for Kids Account)
-        const isKids = currentUserData["Type"] === "kids" ||
-                       currentUserData["Family"] === "commited" ||
-                       currentUserData["Family"] === "commit";
-        guardianEmail = String(currentUserData["Guardian"] || currentUserData["guardian"] || "").trim();
-
-        if (isKids && guardianEmail) {
-            document.getElementById('parentHintSub').textContent = `Parent: ${maskEmail(guardianEmail)}`;
-            document.getElementById('parentPasswordDesc').textContent = `Enter the password for Parent Account (${maskEmail(guardianEmail)}).`;
-            document.getElementById('chooseParentPassBtn').style.display = 'flex';
+        if (matchedDevicePasskey) {
+            document.getElementById('passkeyMethodTitle').textContent = `Passkey (${matchedDevicePasskey.serverPk.name || 'This Device'})`;
+            document.getElementById('methodPasskeyBtn').style.display = 'flex';
         }
     }
 
@@ -703,7 +788,7 @@
 
             setupAvailableMethods();
 
-            // Resume active prompt state if already started
+            // Resume active Trusted Device flow if already started
             if (String(sessionData["User_Active"]).toLowerCase() === "true") {
                 if (String(sessionData["Final"]).toLowerCase() === "true" && sessionData["2SV_Code"]) {
                     currentSixDigitCode = String(sessionData["2SV_Code"]);
@@ -720,6 +805,7 @@
         }
     }
 
+    /* ================= 1. TRUSTED DEVICE FLOW ================= */
     function listenToTrustedResponse() {
         stopListening();
         unsubscribeSession = onSnapshot(doc(db, "ASPX Keys", session), (docSnap) => {
@@ -738,7 +824,7 @@
             } else if (finalState === "Wrong") {
                 stopListening();
                 showView('viewMethods');
-                showError("Wrong number selected on trusted device. Please choose another verification method.");
+                showError("Wrong number selected on trusted device. Please try again or pick another method.");
             } else if (finalState === "Denied") {
                 stopListening();
                 showView('viewMethods');
@@ -747,12 +833,11 @@
         });
     }
 
-    /* ================= 1. TRUSTED DEVICE ================= */
-    document.getElementById('chooseTrustedBtn').addEventListener('click', async () => {
+    document.getElementById('methodTrustedBtn').addEventListener('click', async () => {
         clearError();
         if (!currentUserData) return;
 
-        const btn = document.getElementById('chooseTrustedBtn');
+        const btn = document.getElementById('methodTrustedBtn');
         btn.disabled = true;
 
         try {
@@ -771,7 +856,7 @@
             showView('viewWaiting');
             listenToTrustedResponse();
         } catch (err) {
-            console.error("Failed to initiate Trusted Device 2SV:", err);
+            console.error("Trusted Device error:", err);
             showError("Unable to start Trusted Device verification.");
         } finally {
             btn.disabled = false;
@@ -786,7 +871,7 @@
         showView('viewMethods');
     });
 
-    document.getElementById('backToMethodsFromCode').addEventListener('click', async () => {
+    document.getElementById('backFromCodeLink').addEventListener('click', async () => {
         stopListening();
         try {
             await setDoc(doc(db, "ASPX Keys", session), { "User_Active": "False", "Final": "False" }, { merge: true });
@@ -796,16 +881,15 @@
 
     document.getElementById('sixDigitInput').addEventListener('input', clearError);
     document.getElementById('sixDigitInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            document.getElementById('verifySixDigitBtn').click();
-        }
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifySixDigitBtn').click(); }
     });
 
     document.getElementById('verifySixDigitBtn').addEventListener('click', async () => {
         clearError();
-        const entered = document.getElementById('sixDigitInput').value.trim();
+        const inputEl = document.getElementById('sixDigitInput');
+        const entered = inputEl.value.trim();
         if (!entered) {
+            inputEl.classList.add('input-error');
             showError("Please enter the 6-digit verification code.");
             return;
         }
@@ -822,7 +906,8 @@
             if (entered === expectedCode && expectedCode !== "") {
                 await finalizeLogin();
             } else {
-                showError("Incorrect 6-digit code. Please check your trusted device.");
+                inputEl.classList.add('input-error');
+                showError("Incorrect 6-digit code. Please check your Trusted Device.");
                 btn.disabled = false;
                 btn.textContent = "Verify & Login";
             }
@@ -835,62 +920,40 @@
     });
 
     /* ================= 2. RECOVERY EMAIL / PHONE NUMBER ================= */
-    document.getElementById('chooseRecoveryContactBtn').addEventListener('click', () => {
+    document.getElementById('methodRecoveryContactBtn').addEventListener('click', () => {
         document.getElementById('recoveryContactInput').value = '';
         showView('viewRecoveryContact');
         setTimeout(() => document.getElementById('recoveryContactInput').focus(), 50);
     });
 
-    document.getElementById('backToMethodsFromRecovery').addEventListener('click', () => {
-        showView('viewMethods');
-    });
-
     document.getElementById('recoveryContactInput').addEventListener('input', clearError);
     document.getElementById('recoveryContactInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            document.getElementById('verifyRecoveryContactBtn').click();
-        }
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifyRecoveryContactBtn').click(); }
     });
 
     document.getElementById('verifyRecoveryContactBtn').addEventListener('click', async () => {
         clearError();
-        const enteredRaw = document.getElementById('recoveryContactInput').value.trim();
-        if (!enteredRaw) {
+        const inputEl = document.getElementById('recoveryContactInput');
+        const entered = inputEl.value.trim();
+        if (!entered) {
+            inputEl.classList.add('input-error');
             showError("Please enter your Recovery Email or Phone Number.");
             return;
         }
 
-        const isEmailInput = enteredRaw.includes('@');
-        let isMatch = false;
+        const { emails, phones } = getRecoveryContacts(currentUserData);
+        const enteredLower = entered.toLowerCase();
+        const enteredNormPhone = normalizePhone(entered);
 
-        if (isEmailInput) {
-            const enteredEmail = enteredRaw.toLowerCase();
-            const emailCandidates = [
-                currentUserData["Recovery_Email"],
-                currentUserData["Recovery Email"],
-                currentUserData["Recovery_Mail"],
-                currentUserData["Recovery Mail"]
-            ].filter(Boolean).map(v => String(v).trim().toLowerCase());
+        const emailMatched = emails.some(e => e.toLowerCase() === enteredLower);
+        const phoneMatched = phones.some(p => {
+            const normP = normalizePhone(p);
+            return normP === enteredNormPhone || (enteredNormPhone.length >= 10 && normP.endsWith(enteredNormPhone.slice(-10)));
+        });
 
-            isMatch = emailCandidates.includes(enteredEmail);
-        } else {
-            const normalizePhone = (val) => String(val || '').replace(/[\s\-()]/g, '');
-            const enteredPhone = normalizePhone(enteredRaw);
-            const phoneCandidates = [
-                currentUserData["Phone Number"],
-                currentUserData["Recovery_Phone"],
-                currentUserData["Recovery Phone"],
-                currentUserData["Recovery Mobile"],
-                currentUserData["Recovery_Mobile"]
-            ].filter(Boolean).map(normalizePhone);
-
-            isMatch = phoneCandidates.some(c => c === enteredPhone || (enteredPhone.length >= 10 && c.endsWith(enteredPhone.slice(-10))));
-        }
-
-        if (!isMatch) {
-            document.getElementById('recoveryContactInput').classList.add('input-error');
-            showError("Recovery Email or Phone Number does not match this account.");
+        if (!emailMatched && !phoneMatched) {
+            inputEl.classList.add('input-error');
+            showError("Recovery Email or Phone Number does not match.");
             return;
         }
 
@@ -900,16 +963,175 @@
         try {
             await finalizeLogin();
         } catch (err) {
-            console.error("Recovery contact 2SV failed:", err);
             showError("Failed to complete login. Please try again.");
             btn.disabled = false;
             btn.textContent = "Verify & Login";
         }
     });
 
-    /* ================= 3. PASSKEY (IF AVAILABLE FOR ACCOUNT) ================= */
+    /* ================= 3. TEMPORARY SECURITY CODES (TSC) ================= */
+    document.getElementById('methodTscBtn').addEventListener('click', () => {
+        document.getElementById('tscInput').value = '';
+        showView('viewTsc');
+        setTimeout(() => document.getElementById('tscInput').focus(), 50);
+    });
+
+    document.getElementById('tscInput').addEventListener('input', clearError);
+    document.getElementById('tscInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifyTscBtn').click(); }
+    });
+
+    document.getElementById('verifyTscBtn').addEventListener('click', async () => {
+        clearError();
+        const inputEl = document.getElementById('tscInput');
+        const enteredRaw = inputEl.value.trim();
+        if (!enteredRaw) {
+            inputEl.classList.add('input-error');
+            showError("Please enter a Temporary Security Code.");
+            return;
+        }
+
+        const normalizeCode = (c) => String(c || '').replace(/[\s\-]/g, '').toLowerCase();
+        const enteredNorm = normalizeCode(enteredRaw);
+        const tscArray = Array.isArray(currentUserData["TSC"]) ? currentUserData["TSC"] : [];
+        const matchedIndex = tscArray.findIndex(code => normalizeCode(code) === enteredNorm && enteredNorm !== "");
+
+        if (matchedIndex === -1) {
+            inputEl.classList.add('input-error');
+            showError("Invalid Temporary Security Code.");
+            return;
+        }
+
+        const btn = document.getElementById('verifyTscBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+
+        try {
+            // Consume used temporary security code from TSC array
+            const remainingTsc = tscArray.filter((_, idx) => idx !== matchedIndex);
+            await finalizeLogin({ "TSC": remainingTsc });
+        } catch (err) {
+            console.error("TSC verification failed:", err);
+            showError("Verification failed. Please try again.");
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
+        }
+    });
+
+    /* ================= 4. PARENT ACCOUNT PASSWORD (KIDS ONLY) ================= */
+    document.getElementById('methodParentPasswordBtn').addEventListener('click', () => {
+        document.getElementById('parentPasswordInput').value = '';
+        showView('viewParentPassword');
+        setTimeout(() => document.getElementById('parentPasswordInput').focus(), 50);
+    });
+
+    document.getElementById('parentPasswordInput').addEventListener('input', clearError);
+    document.getElementById('parentPasswordInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifyParentPasswordBtn').click(); }
+    });
+
+    document.getElementById('verifyParentPasswordBtn').addEventListener('click', async () => {
+        clearError();
+        const inputEl = document.getElementById('parentPasswordInput');
+        const enteredPass = inputEl.value;
+        if (!enteredPass) {
+            inputEl.classList.add('input-error');
+            showError("Please enter your Parent Account Password.");
+            return;
+        }
+
+        const guardianEmail = String(currentUserData["Guardian"] || currentUserData["guardian"] || "").trim();
+        if (!guardianEmail) {
+            showError("No Guardian account linked.");
+            return;
+        }
+
+        const btn = document.getElementById('verifyParentPasswordBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+
+        try {
+            const q = query(collection(db, "UARM"), where("Email", "==", guardianEmail));
+            const guardianSnap = await getDocs(q);
+
+            if (guardianSnap.empty) {
+                showError("Parent/Guardian account not found.");
+                btn.disabled = false;
+                btn.textContent = "Verify & Login";
+                return;
+            }
+
+            const guardianData = guardianSnap.docs[0].data();
+            if (guardianData["Password"] === enteredPass) {
+                await finalizeLogin();
+            } else {
+                inputEl.classList.add('input-error');
+                showError("Incorrect Parent/Guardian password.");
+                btn.disabled = false;
+                btn.textContent = "Verify & Login";
+            }
+        } catch (err) {
+            console.error("Parent password check error:", err);
+            showError("Database connection error. Please try again.");
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
+        }
+    });
+
+    /* ================= 5. 2SV_Email / 2SV_Phone ================= */
+    document.getElementById('method2SVContactBtn').addEventListener('click', () => {
+        document.getElementById('twoSvContactInput').value = '';
+        showView('view2SVContact');
+        setTimeout(() => document.getElementById('twoSvContactInput').focus(), 50);
+    });
+
+    document.getElementById('twoSvContactInput').addEventListener('input', clearError);
+    document.getElementById('twoSvContactInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verify2SVContactBtn').click(); }
+    });
+
+    document.getElementById('verify2SVContactBtn').addEventListener('click', async () => {
+        clearError();
+        const inputEl = document.getElementById('twoSvContactInput');
+        const entered = inputEl.value.trim();
+        if (!entered) {
+            inputEl.classList.add('input-error');
+            showError("Please enter your 2-Step Verification Email or Phone Number.");
+            return;
+        }
+
+        const twoSvEmail = String(currentUserData["2SV_Email"] || "").trim();
+        const twoSvPhone = String(currentUserData["2SV_Phone"] || "").trim();
+
+        const emailMatch = twoSvEmail && entered.toLowerCase() === twoSvEmail.toLowerCase();
+        const enteredNorm = normalizePhone(entered);
+        const storedNorm = normalizePhone(twoSvPhone);
+        const phoneMatch = storedNorm && (
+            storedNorm === enteredNorm ||
+            (enteredNorm.length >= 10 && storedNorm.endsWith(enteredNorm.slice(-10)))
+        );
+
+        if (!emailMatch && !phoneMatch) {
+            inputEl.classList.add('input-error');
+            showError("2-Step Verification Email or Phone Number does not match.");
+            return;
+        }
+
+        const btn = document.getElementById('verify2SVContactBtn');
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+        try {
+            await finalizeLogin();
+        } catch (err) {
+            showError("Failed to complete login. Please try again.");
+            btn.disabled = false;
+            btn.textContent = "Verify & Login";
+        }
+    });
+
+    /* ================= PASSKEY 2SV (IF AVAILABLE) ================= */
     async function verifyPasskey2SV(enteredPin = '') {
-        if (!matchedDevicePasskey) return "Passkey is not stored on this device. Open Trusted Device to sign in with Passkey QR.";
+        if (!matchedDevicePasskey) return "Passkey not found on this device.";
         const { serverPk, localEntry } = matchedDevicePasskey;
 
         if (serverPk.hasPin) {
@@ -928,16 +1150,11 @@
         return null;
     }
 
-    document.getElementById('choosePasskeyMethodBtn').addEventListener('click', async () => {
+    document.getElementById('methodPasskeyBtn').addEventListener('click', async () => {
         clearError();
-        if (!hasAccountPasskeys) return;
-
-        if (!matchedDevicePasskey) {
-            showError("This Passkey is on another device. Open Trusted Device and choose the Passkey QR option to sign in.");
-            return;
-        }
-
+        if (!matchedDevicePasskey) return;
         const { serverPk } = matchedDevicePasskey;
+
         if (serverPk.hasPin) {
             document.getElementById('passkeyPinDesc').textContent = `Enter the Passkey PIN for "${serverPk.name}".`;
             document.getElementById('passkeyPinInput').value = '';
@@ -951,7 +1168,6 @@
             const err = await verifyPasskey2SV('');
             if (err) showError(err);
         } catch (e) {
-            console.error("Passkey 2SV error:", e);
             showError("Passkey verification failed.");
         }
     });
@@ -961,10 +1177,7 @@
     });
 
     document.getElementById('passkeyPinInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            document.getElementById('confirmPinLoginBtn').click();
-        }
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('confirmPinLoginBtn').click(); }
     });
 
     document.getElementById('confirmPinLoginBtn').addEventListener('click', async () => {
@@ -983,69 +1196,6 @@
         } catch (e) {
             errEl.textContent = "Database connection error.";
         } finally {
-            btn.disabled = false;
-            btn.textContent = "Verify & Login";
-        }
-    });
-
-    /* ================= 4. PARENT ACCOUNT PASSWORD (KIDS ACCOUNT ONLY) ================= */
-    document.getElementById('chooseParentPassBtn').addEventListener('click', () => {
-        document.getElementById('parentPasswordInput').value = '';
-        showView('viewParentPassword');
-        setTimeout(() => document.getElementById('parentPasswordInput').focus(), 50);
-    });
-
-    document.getElementById('backToMethodsFromParent').addEventListener('click', () => {
-        showView('viewMethods');
-    });
-
-    document.getElementById('parentPasswordInput').addEventListener('input', clearError);
-    document.getElementById('parentPasswordInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            document.getElementById('verifyParentPassBtn').click();
-        }
-    });
-
-    document.getElementById('verifyParentPassBtn').addEventListener('click', async () => {
-        clearError();
-        const enteredPass = document.getElementById('parentPasswordInput').value;
-        if (!enteredPass) {
-            showError("Please enter your Parent Account password.");
-            return;
-        }
-        if (!guardianEmail) {
-            showError("No Parent/Guardian account linked.");
-            return;
-        }
-
-        const btn = document.getElementById('verifyParentPassBtn');
-        btn.disabled = true;
-        btn.textContent = "Verifying...";
-
-        try {
-            const q = query(collection(db, "UARM"), where("Email", "==", guardianEmail));
-            const guardianSnap = await getDocs(q);
-
-            if (guardianSnap.empty) {
-                showError("Parent Account not found.");
-                btn.disabled = false;
-                btn.textContent = "Verify & Login";
-                return;
-            }
-
-            const guardianData = guardianSnap.docs[0].data();
-            if (guardianData["Password"] === enteredPass) {
-                await finalizeLogin();
-            } else {
-                document.getElementById('parentPasswordInput').classList.add('input-error');
-                showError("Incorrect Parent Account password.");
-                btn.disabled = false;
-                btn.textContent = "Verify & Login";
-            }
-        } catch (err) {
-            console.error("Parent password check error:", err);
-            showError("Database connection error. Please try again.");
             btn.disabled = false;
             btn.textContent = "Verify & Login";
         }
