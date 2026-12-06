@@ -20,12 +20,11 @@
             --badge-bg: #f0f0f0;
             --badge-text: #333333;
             --card-bg: #fafafa;
-            --link-color: #0066cc;
             --danger-text: #d93025;
-            --danger-border: #f3c6c3;
-            --danger-bg: #fff5f5;
-            --success-bg: #e6f4ea;
-            --success-text: #137333;
+            --danger-bg: #fdecea;
+            --danger-border: #f5c2c0;
+            --this-badge-bg: #e6f4ea;
+            --this-badge-text: #137333;
             --modal-bg: #ffffff;
             --overlay-bg: rgba(0, 0, 0, 0.5);
         }
@@ -43,13 +42,12 @@
             --badge-bg: #222222;
             --badge-text: #dddddd;
             --card-bg: #111111;
-            --link-color: #4da3ff;
             --danger-text: #ff8a80;
+            --danger-bg: #2c1215;
             --danger-border: #5c2226;
-            --danger-bg: #241012;
-            --success-bg: #112a18;
-            --success-text: #81c995;
-            --modal-bg: #1c1c1c;
+            --this-badge-bg: #112a19;
+            --this-badge-text: #81c995;
+            --modal-bg: #212121;
             --overlay-bg: rgba(0, 0, 0, 0.72);
         }
 
@@ -57,7 +55,7 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             display: flex;
             justify-content: center;
-            align-items: flex-start;
+            align-items: center;
             min-height: 100vh;
             margin: 0;
             background-color: var(--bg-color);
@@ -66,22 +64,14 @@
         }
 
         .container {
-            max-width: 560px;
-            width: 92%;
-            padding: 36px 12px 48px;
-            box-sizing: border-box;
-        }
-
-        .header {
             text-align: center;
-            margin-bottom: 24px;
+            max-width: 500px;
+            width: 92%;
+            padding: 28px 16px;
         }
 
-        h1 {
-            font-size: 28px;
-            font-weight: 600;
-            margin: 0 0 12px;
-        }
+        h1 { font-size: 28px; font-weight: 600; margin-bottom: 10px; }
+        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 20px; line-height: 1.5; }
 
         .user-badge {
             display: inline-flex;
@@ -93,6 +83,7 @@
             border-radius: 24px;
             font-size: 14px;
             color: var(--badge-text);
+            margin-bottom: 18px;
             font-weight: 500;
         }
 
@@ -104,59 +95,61 @@
             display: none;
         }
 
-        .subtitle {
-            color: var(--text-secondary);
-            font-size: 14px;
-            line-height: 1.5;
-            margin: 12px 0 0;
-        }
-
-        .status-text {
+        .status-msg {
             display: none;
             font-size: 13.5px;
+            color: var(--danger-text);
             margin-bottom: 16px;
-            text-align: center;
+            text-align: left;
             line-height: 1.4;
         }
-        .status-text.error { display: block; color: var(--danger-text); }
-        .status-text.success { display: block; color: var(--success-text); }
-
-        .section-title {
-            font-size: 13px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            color: var(--text-secondary);
-            margin: 24px 0 10px;
-        }
+        .status-msg.visible { display: block; }
 
         .device-list {
             display: flex;
             flex-direction: column;
             gap: 12px;
+            margin-bottom: 18px;
         }
 
         .device-card {
-            background: var(--card-bg);
-            border: 1px solid var(--input-border);
-            border-radius: 16px;
-            padding: 16px 18px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 14px;
-        }
-
-        .device-card.current {
-            border-color: var(--text-primary);
-        }
-
-        .device-main {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-            min-width: 0;
+            background: var(--card-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            padding: 15px 16px;
             text-align: left;
+        }
+
+        .device-left {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .device-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: var(--badge-bg);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .device-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .device-info {
+            min-width: 0;
         }
 
         .device-title-row {
@@ -164,110 +157,84 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
+            margin-bottom: 4px;
         }
 
         .device-name {
-            font-size: 15.5px;
+            font-size: 15px;
             font-weight: 600;
             color: var(--text-primary);
         }
 
-        .current-pill {
+        .this-device-tag {
             font-size: 11px;
             font-weight: 600;
-            padding: 2px 9px;
+            padding: 2px 8px;
             border-radius: 999px;
-            background: var(--success-bg);
-            color: var(--success-text);
+            background: var(--this-badge-bg);
+            color: var(--this-badge-text);
         }
 
         .device-meta {
-            font-size: 13px;
+            font-size: 12.5px;
             color: var(--text-secondary);
-            line-height: 1.4;
+            line-height: 1.45;
+            word-break: break-word;
         }
 
-        .device-id-tag {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        .device-id-preview {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 11.5px;
             color: var(--text-secondary);
-            opacity: 0.85;
-            margin-top: 2px;
+            margin-top: 3px;
         }
 
         .logout-btn {
-            flex-shrink: 0;
-            background: var(--danger-bg);
+            background: transparent;
             color: var(--danger-text);
             border: 1px solid var(--danger-border);
+            background-color: var(--danger-bg);
             border-radius: 20px;
-            padding: 8px 16px;
+            padding: 8px 14px;
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
+            flex-shrink: 0;
             transition: opacity 0.2s;
         }
 
         .logout-btn:hover:not(:disabled) { opacity: 0.85; }
         .logout-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        .empty-card {
-            background: var(--card-bg);
-            border: 1px dashed var(--input-border);
-            border-radius: 16px;
-            padding: 20px;
-            text-align: center;
-            font-size: 14px;
-            color: var(--text-secondary);
-        }
-
-        .actions-footer {
-            margin-top: 24px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            align-items: center;
-        }
-
         .btn {
             background: var(--btn-bg);
             color: var(--btn-text);
             border: none;
-            padding: 14px 20px;
+            padding: 15px;
             width: 100%;
             border-radius: 30px;
-            font-size: 15px;
+            font-size: 15.5px;
             font-weight: 500;
             cursor: pointer;
-            transition: background 0.2s;
+            margin-top: 8px;
         }
-
         .btn:hover:not(:disabled) { background: var(--btn-hover); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
         .btn-danger-outline {
-            background: transparent;
+            background: var(--danger-bg);
             color: var(--danger-text);
             border: 1px solid var(--danger-border);
         }
 
-        .btn-danger-outline:hover:not(:disabled) {
-            background: var(--danger-bg);
-        }
-
-        .link-btn {
-            display: inline-block;
-            width: fit-content;
-            margin-top: 6px;
-            color: var(--link-color);
+        .empty-state {
+            background: var(--card-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 16px;
+            padding: 24px 16px;
             font-size: 14px;
-            text-decoration: none;
-            cursor: pointer;
+            color: var(--text-secondary);
         }
-        .link-btn:hover { text-decoration: underline; }
-
-        .view { display: none; }
-        .view.active { display: block; }
 
         /* Confirm Logout Modal */
         .modal-overlay {
@@ -281,28 +248,22 @@
             z-index: 100;
         }
         .modal-overlay.open { display: flex; }
-
         .modal {
             background: var(--modal-bg);
             border: 1px solid var(--input-border);
             border-radius: 22px;
             width: 100%;
-            max-width: 390px;
+            max-width: 380px;
             padding: 24px;
             text-align: left;
             box-sizing: border-box;
         }
-
         .modal h3 { margin: 0 0 8px; font-size: 18px; }
         .modal p { margin: 0 0 18px; font-size: 13.5px; color: var(--text-secondary); line-height: 1.5; }
         .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
         .modal-btn {
-            border: none;
-            border-radius: 24px;
-            padding: 10px 18px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
+            border: none; border-radius: 24px; padding: 10px 18px;
+            font-size: 14px; font-weight: 500; cursor: pointer;
         }
         .modal-btn.cancel { background: var(--btn-sec-bg); color: var(--btn-sec-text); }
         .modal-btn.confirm { background: var(--danger-text); color: #ffffff; }
@@ -311,50 +272,38 @@
 <body>
 
 <div class="container">
-    <div class="header">
-        <h1>Device Manager</h1>
-        <div class="user-badge">
-            <img id="userAvatar" alt="Profile Picture" />
-            <span id="userEmailDisplay">Loading...</span>
-        </div>
-        <p class="subtitle">Review all devices signed in to your account and log out any unauthorized activity.</p>
+    <h1>Device Manager</h1>
+
+    <div class="user-badge">
+        <img id="userAvatar" alt="Profile Picture" />
+        <span id="userEmailDisplay">Loading...</span>
     </div>
 
-    <div id="statusMsg" class="status-text" role="alert"></div>
+    <p class="subtitle" id="pageSubtitle">Devices where your account is currently signed in</p>
 
-    <!-- VIEW 1: Not Signed In -->
-    <div id="viewSignedOut" class="view">
-        <div class="empty-card">
-            <p style="margin: 0 0 14px;">Sign in to view and manage your active devices.</p>
-            <button type="button" class="btn" id="goSignInBtn">Sign In</button>
-        </div>
+    <div id="statusMsg" class="status-msg" role="alert"></div>
+
+    <!-- Signed out view -->
+    <div id="signedOutView" style="display: none;">
+        <button type="button" class="btn" id="signInBtn">Sign In</button>
     </div>
 
-    <!-- VIEW 2: Active Device Manager -->
-    <div id="viewDevices" class="view">
-        <div class="section-title">This Device</div>
-        <div id="thisDeviceContainer" class="device-list"></div>
+    <!-- Device list -->
+    <div id="deviceList" class="device-list"></div>
 
-        <div class="section-title">Other Signed-In Devices</div>
-        <div id="otherDevicesContainer" class="device-list"></div>
-
-        <div class="actions-footer">
-            <button type="button" class="btn btn-danger-outline" id="logoutAllOthersBtn" style="display: none;">
-                Log out of all other devices
-            </button>
-            <a class="link-btn" id="backHomeLink" href="4.html">Back to Account</a>
-        </div>
-    </div>
+    <button type="button" class="btn btn-danger-outline" id="logoutOthersBtn" style="display: none;">
+        Sign out all other devices
+    </button>
 </div>
 
-<!-- CONFIRMATION MODAL -->
+<!-- CONFIRM SIGN OUT MODAL -->
 <div class="modal-overlay" id="confirmModal">
     <div class="modal">
-        <h3 id="confirmTitle">Log out device?</h3>
-        <p id="confirmDesc">This will remove this device's access immediately.</p>
+        <h3 id="confirmTitle">Sign out device?</h3>
+        <p id="confirmDesc">This device will immediately lose access and be required to sign in again.</p>
         <div class="modal-actions">
-            <button type="button" class="modal-btn cancel" id="confirmCancelBtn">Cancel</button>
-            <button type="button" class="modal-btn confirm" id="confirmProceedBtn">Log out</button>
+            <button type="button" class="modal-btn cancel" id="cancelConfirmBtn">Cancel</button>
+            <button type="button" class="modal-btn confirm" id="proceedConfirmBtn">Sign Out</button>
         </div>
     </div>
 </div>
@@ -366,8 +315,8 @@
         collection, 
         query, 
         where, 
+        updateDoc, 
         doc, 
-        updateDoc,
         onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
@@ -381,8 +330,6 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
-    const backUrl = urlParams.get("continue") || "4.html";
-    document.getElementById('backHomeLink').href = backUrl;
 
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     function applyTheme() {
@@ -394,267 +341,280 @@
     mediaQuery.addEventListener("change", () => { if (!theme) applyTheme(); });
 
     const statusEl = document.getElementById('statusMsg');
-    function showStatus(msg, type = 'success') {
+    function showStatus(msg) {
         statusEl.textContent = msg;
-        statusEl.className = `status-text ${type}`;
+        statusEl.classList.add('visible');
     }
     function clearStatus() {
         statusEl.textContent = '';
-        statusEl.className = 'status-text';
+        statusEl.classList.remove('visible');
     }
 
-    function showView(viewId) {
-        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-        document.getElementById(viewId).classList.add('active');
+    function readActiveUser() {
+        try { return JSON.parse(localStorage.getItem('active_user') || 'null'); } catch { return null; }
     }
 
-    let activeUser = null;
-    try { activeUser = JSON.parse(localStorage.getItem('active_user') || 'null'); } catch { activeUser = null; }
+    function readSavedAccounts() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch { return []; }
+    }
 
-    let currentUserDocId = null;
-    let currentUserData = null;
-    let currentDmidList = [];
-    let localDmid = null;
-    let pendingConfirmAction = null;
-
-    document.getElementById('goSignInBtn').addEventListener('click', () => {
-        window.location.href = theme ? `1.html?theme=${encodeURIComponent(theme)}` : '1.html';
-    });
+    function readDmidMap() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('dmid_map') || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch { return {}; }
+    }
 
     function getLocalDmidForEmail(email) {
         const key = String(email || '').trim().toLowerCase();
-        try {
-            const map = JSON.parse(localStorage.getItem('dmid_tokens') || '{}');
-            if (map && key && map[key]) return String(map[key]);
-        } catch {}
-        return localStorage.getItem('device_dmid') || null;
+        if (!key) return '';
+        const map = readDmidMap();
+        if (map[key]) return String(map[key]);
+        const saved = readSavedAccounts().find(acc => String(acc.email || '').trim().toLowerCase() === key);
+        if (saved && saved.dmid) return String(saved.dmid);
+        const active = readActiveUser();
+        if (active && String(active["Email"] || '').trim().toLowerCase() === key) {
+            return String(active["localDmid"] || localStorage.getItem('active_dmid') || '');
+        }
+        return '';
     }
 
-    function clearLocalSessionForEmail(email) {
+    function purgeLocalAccount(email) {
         const key = String(email || '').trim().toLowerCase();
-        try {
-            const map = JSON.parse(localStorage.getItem('dmid_tokens') || '{}');
-            if (map && key && map[key]) {
-                delete map[key];
-                localStorage.setItem('dmid_tokens', JSON.stringify(map));
-            }
-        } catch {}
+        if (!key) return;
+        const saved = readSavedAccounts().filter(acc => String(acc.email || '').trim().toLowerCase() !== key);
+        localStorage.setItem('saved_accounts', JSON.stringify(saved));
 
-        try {
-            const accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
-            const remaining = Array.isArray(accounts)
-                ? accounts.filter(acc => acc && String(acc.email || '').toLowerCase() !== key)
-                : [];
-            localStorage.setItem('saved_accounts', JSON.stringify(remaining));
-        } catch {}
+        const map = readDmidMap();
+        if (map[key]) {
+            delete map[key];
+            localStorage.setItem('dmid_map', JSON.stringify(map));
+        }
 
-        localStorage.removeItem('device_dmid');
-        localStorage.removeItem('active_user');
+        const active = readActiveUser();
+        if (active && String(active["Email"] || '').trim().toLowerCase() === key) {
+            localStorage.removeItem('active_user');
+            localStorage.removeItem('active_dmid');
+        }
     }
 
-    function generateNewLotus() {
-        return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    function redirectToSignIn() {
+        window.location.href = theme ? `1.html?theme=${encodeURIComponent(theme)}` : '1.html';
     }
 
-    function formatSince(val) {
-        if (!val) return "Unknown time";
-        const d = new Date(val);
-        if (Number.isNaN(d.getTime())) return String(val);
-        return d.toLocaleString(undefined, {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-        });
+    document.getElementById('signInBtn').addEventListener('click', redirectToSignIn);
+
+    function getDeviceIconSvg(os = '', name = '') {
+        const combined = `${os} ${name}`.toLowerCase();
+        if (combined.includes('android') || combined.includes('ios') || combined.includes('iphone')) {
+            return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
+        }
+        if (combined.includes('ipad') || combined.includes('tablet')) {
+            return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`;
+        }
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`;
+    }
+
+    function formatLoggedInDate(raw) {
+        if (!raw) return 'Unknown time';
+        if (typeof raw.toDate === 'function') {
+            return raw.toDate().toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        }
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime())) {
+            return parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        }
+        return String(raw);
     }
 
     function maskDmid(id) {
-        const s = String(id || '');
-        if (s.length <= 12) return s;
-        return `${s.slice(0, 6)}••••••${s.slice(-6)}`;
+        const s = String(id || '').trim();
+        if (s.length <= 10) return s;
+        return `${s.slice(0, 5)}•••••••${s.slice(-4)}`;
     }
 
-    function openConfirmModal(title, desc, btnLabel, onConfirm) {
+    let currentDocId = null;
+    let currentDmids = [];
+    let currentEmail = '';
+    let localDmid = '';
+    let pendingAction = null;
+
+    function openConfirmModal(title, desc, actionFn) {
         document.getElementById('confirmTitle').textContent = title;
         document.getElementById('confirmDesc').textContent = desc;
-        document.getElementById('confirmProceedBtn').textContent = btnLabel;
-        pendingConfirmAction = onConfirm;
+        pendingAction = actionFn;
         document.getElementById('confirmModal').classList.add('open');
     }
 
-    document.getElementById('confirmCancelBtn').addEventListener('click', () => {
-        pendingConfirmAction = null;
+    function closeConfirmModal() {
         document.getElementById('confirmModal').classList.remove('open');
-    });
+        pendingAction = null;
+    }
 
-    document.getElementById('confirmProceedBtn').addEventListener('click', async () => {
-        if (!pendingConfirmAction) return;
-        const btn = document.getElementById('confirmProceedBtn');
+    document.getElementById('cancelConfirmBtn').addEventListener('click', closeConfirmModal);
+
+    document.getElementById('proceedConfirmBtn').addEventListener('click', async () => {
+        if (!pendingAction) return;
+        const btn = document.getElementById('proceedConfirmBtn');
         btn.disabled = true;
-        btn.textContent = "Logging out...";
+        btn.textContent = "Signing out...";
         try {
-            await pendingConfirmAction();
+            await pendingAction();
         } finally {
             btn.disabled = false;
-            pendingConfirmAction = null;
-            document.getElementById('confirmModal').classList.remove('open');
+            btn.textContent = "Sign Out";
+            closeConfirmModal();
         }
     });
 
-    async function revokeDeviceById(targetId, isSelf) {
-        if (!currentUserDocId) return;
+    async function revokeDeviceById(targetId) {
         clearStatus();
+        if (!currentDocId) return;
 
-        const updatedList = currentDmidList.filter(item => item && item["ID"] !== targetId);
-        const newLotus = generateNewLotus();
+        const updatedDmids = currentDmids.filter(item => item && String(item["ID"] || '').trim() !== String(targetId).trim());
+        try {
+            await updateDoc(doc(db, "UARM", currentDocId), { "DMID": updatedDmids });
 
-        await updateDoc(doc(db, "UARM", currentUserDocId), {
-            "DMID": updatedList,
-            "Lotus": newLotus
-        });
-
-        if (isSelf) {
-            clearLocalSessionForEmail(activeUser["Email"]);
-            window.location.href = theme ? `1.html?theme=${encodeURIComponent(theme)}` : '1.html';
-        } else {
-            showStatus("Device has been logged out.", "success");
+            if (localDmid && String(targetId).trim() === localDmid) {
+                purgeLocalAccount(currentEmail);
+                redirectToSignIn();
+            }
+        } catch (err) {
+            console.error("Failed to revoke device:", err);
+            showStatus("Unable to sign out device. Please try again.");
         }
     }
 
-    async function revokeAllOtherDevices() {
-        if (!currentUserDocId) return;
-        clearStatus();
-
-        const updatedList = localDmid
-            ? currentDmidList.filter(item => item && item["ID"] === localDmid)
-            : [];
-        const newLotus = generateNewLotus();
-
-        await updateDoc(doc(db, "UARM", currentUserDocId), {
-            "DMID": updatedList,
-            "Lotus": newLotus
-        });
-
-        showStatus("All other devices have been logged out.", "success");
-    }
-
-    function createDeviceCard(item, isCurrent) {
-        const card = document.createElement('div');
-        card.className = `device-card${isCurrent ? ' current' : ''}`;
-
-        const main = document.createElement('div');
-        main.className = 'device-main';
-
-        const titleRow = document.createElement('div');
-        titleRow.className = 'device-title-row';
-
-        const nameEl = document.createElement('span');
-        nameEl.className = 'device-name';
-        nameEl.textContent = item["Name"] || "Unknown Device";
-        titleRow.appendChild(nameEl);
-
-        if (isCurrent) {
-            const pill = document.createElement('span');
-            pill.className = 'current-pill';
-            pill.textContent = "Current Device";
-            titleRow.appendChild(pill);
-        }
-
-        const metaEl = document.createElement('div');
-        metaEl.className = 'device-meta';
-        metaEl.textContent = `${item["OS"] || "Unknown OS"} • Logged in since ${formatSince(item["LoggedinSince"])}`;
-
-        const idEl = document.createElement('div');
-        idEl.className = 'device-id-tag';
-        idEl.textContent = `DMID: ${maskDmid(item["ID"])}`;
-
-        main.appendChild(titleRow);
-        main.appendChild(metaEl);
-        main.appendChild(idEl);
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'logout-btn';
-        btn.textContent = isCurrent ? "Sign out" : "Log out";
-        btn.addEventListener('click', () => {
-            const deviceLabel = item["Name"] || "this device";
-            openConfirmModal(
-                isCurrent ? "Sign out of this device?" : `Log out ${deviceLabel}?`,
-                isCurrent
-                    ? "You will be signed out on this browser and will need to sign in again."
-                    : `If you don't recognize ${deviceLabel}, logging it out will revoke its access immediately.`,
-                isCurrent ? "Sign out" : "Log out",
-                () => revokeDeviceById(item["ID"], isCurrent)
-            );
-        });
-
-        card.appendChild(main);
-        card.appendChild(btn);
-        return card;
-    }
-
-    function renderDevices() {
-        const thisContainer = document.getElementById('thisDeviceContainer');
-        const otherContainer = document.getElementById('otherDevicesContainer');
-        const logoutAllBtn = document.getElementById('logoutAllOthersBtn');
-
-        thisContainer.innerHTML = '';
-        otherContainer.innerHTML = '';
-
-        // Sort newest first
-        const sorted = [...currentDmidList].sort((a, b) => {
-            const ta = Date.parse(a["LoggedinSince"] || 0) || 0;
-            const tb = Date.parse(b["LoggedinSince"] || 0) || 0;
-            return tb - ta;
-        });
-
-        const currentEntry = localDmid ? sorted.find(d => d && d["ID"] === localDmid) : null;
-        const others = sorted.filter(d => d && d["ID"] !== localDmid);
-
-        if (currentEntry) {
-            thisContainer.appendChild(createDeviceCard(currentEntry, true));
-        } else {
-            const emptyThis = document.createElement('div');
-            emptyThis.className = 'empty-card';
-            emptyThis.textContent = "This browser session does not have a registered DMID yet.";
-            thisContainer.appendChild(emptyThis);
-        }
-
-        if (others.length > 0) {
-            others.forEach(item => {
-                otherContainer.appendChild(createDeviceCard(item, false));
-            });
-            logoutAllBtn.style.display = 'block';
-        } else {
-            const emptyOthers = document.createElement('div');
-            emptyOthers.className = 'empty-card';
-            emptyOthers.textContent = "No other devices are currently signed in to your account.";
-            otherContainer.appendChild(emptyOthers);
-            logoutAllBtn.style.display = 'none';
-        }
-    }
-
-    document.getElementById('logoutAllOthersBtn').addEventListener('click', () => {
+    document.getElementById('logoutOthersBtn').addEventListener('click', () => {
         openConfirmModal(
-            "Log out of all other devices?",
-            "Every other browser and device using this account will be signed out immediately.",
-            "Log out all",
-            revokeAllOtherDevices
+            "Sign out all other devices?",
+            "Every device except this one will be signed out immediately.",
+            async () => {
+                clearStatus();
+                if (!currentDocId) return;
+                const kept = localDmid
+                    ? currentDmids.filter(item => item && String(item["ID"] || '').trim() === localDmid)
+                    : [];
+                try {
+                    await updateDoc(doc(db, "UARM", currentDocId), { "DMID": kept });
+                } catch (err) {
+                    console.error("Sign out others error:", err);
+                    showStatus("Unable to sign out other devices.");
+                }
+            }
         );
     });
 
-    function initDeviceManager() {
-        if (!activeUser || !activeUser["Email"]) {
-            document.getElementById('userEmailDisplay').textContent = "Not signed in";
-            showView('viewSignedOut');
+    function renderDeviceList() {
+        const listEl = document.getElementById('deviceList');
+        const logoutOthersBtn = document.getElementById('logoutOthersBtn');
+        listEl.innerHTML = '';
+
+        if (!Array.isArray(currentDmids) || currentDmids.length === 0) {
+            listEl.innerHTML = `<div class="empty-state">No active devices found in Device Manager.</div>`;
+            logoutOthersBtn.style.display = 'none';
             return;
         }
 
-        const email = String(activeUser["Email"]).trim();
-        localDmid = getLocalDmidForEmail(email);
+        // Put "This device" first, then newest first
+        const sorted = currentDmids.slice().sort((a, b) => {
+            const aIsThis = localDmid && a["ID"] === localDmid ? 1 : 0;
+            const bIsThis = localDmid && b["ID"] === localDmid ? 1 : 0;
+            if (aIsThis !== bIsThis) return bIsThis - aIsThis;
+            const ta = Date.parse(a["LoggedinSince"] || '') || 0;
+            const tb = Date.parse(b["LoggedinSince"] || '') || 0;
+            return tb - ta;
+        });
 
-        document.getElementById('userEmailDisplay').textContent = email;
+        let otherDeviceCount = 0;
+
+        sorted.forEach((device) => {
+            if (!device || !device["ID"]) return;
+            const id = String(device["ID"]).trim();
+            const isThisDevice = Boolean(localDmid && id === localDmid);
+            if (!isThisDevice) otherDeviceCount++;
+
+            const card = document.createElement('div');
+            card.className = 'device-card';
+
+            const left = document.createElement('div');
+            left.className = 'device-left';
+
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'device-icon';
+            iconWrap.innerHTML = getDeviceIconSvg(device["OS"], device["Name"]);
+
+            const info = document.createElement('div');
+            info.className = 'device-info';
+
+            const titleRow = document.createElement('div');
+            titleRow.className = 'device-title-row';
+
+            const nameSpan = document.createElement('span');
+            nameSpan.className = 'device-name';
+            nameSpan.textContent = device["Name"] || 'Unknown Device';
+            titleRow.appendChild(nameSpan);
+
+            if (isThisDevice) {
+                const badge = document.createElement('span');
+                badge.className = 'this-device-tag';
+                badge.textContent = 'This device';
+                titleRow.appendChild(badge);
+            }
+
+            const meta = document.createElement('div');
+            meta.className = 'device-meta';
+            meta.textContent = `${device["OS"] || 'Unknown OS'} • Since ${formatLoggedInDate(device["LoggedinSince"])}`;
+
+            const idPreview = document.createElement('div');
+            idPreview.className = 'device-id-preview';
+            idPreview.textContent = `DMID: ${maskDmid(id)}`;
+
+            info.appendChild(titleRow);
+            info.appendChild(meta);
+            info.appendChild(idPreview);
+
+            left.appendChild(iconWrap);
+            left.appendChild(info);
+
+            const logoutBtn = document.createElement('button');
+            logoutBtn.type = 'button';
+            logoutBtn.className = 'logout-btn';
+            logoutBtn.textContent = 'Sign out';
+            logoutBtn.addEventListener('click', () => {
+                openConfirmModal(
+                    isThisDevice ? "Sign out this device?" : `Sign out ${device["Name"] || "device"}?`,
+                    isThisDevice
+                        ? "You will be signed out on this device immediately."
+                        : "If this was unauthorized activity, signing it out will block this device on its next visit.",
+                    () => revokeDeviceById(id)
+                );
+            });
+
+            card.appendChild(left);
+            card.appendChild(logoutBtn);
+            listEl.appendChild(card);
+        });
+
+        logoutOthersBtn.style.display = otherDeviceCount > 0 ? 'block' : 'none';
+    }
+
+    function initDeviceManager() {
+        const activeUser = readActiveUser();
+        if (!activeUser || !activeUser["Email"]) {
+            document.getElementById('userEmailDisplay').textContent = "Not signed in";
+            document.getElementById('pageSubtitle').textContent = "Sign in to view and manage your active devices.";
+            document.getElementById('signedOutView').style.display = 'block';
+            return;
+        }
+
+        currentEmail = String(activeUser["Email"]).trim();
+        localDmid = getLocalDmidForEmail(currentEmail);
+
+        document.getElementById('userEmailDisplay').textContent = currentEmail;
         const localPic = activeUser["Profile_Picture"] || activeUser["Profile Picture"];
         if (localPic) {
             const avatar = document.getElementById('userAvatar');
@@ -662,40 +622,42 @@
             avatar.style.display = "inline-block";
         }
 
-        const q = query(collection(db, "UARM"), where("Email", "==", email));
+        const q = query(collection(db, "UARM"), where("Email", "==", currentEmail));
         onSnapshot(q, (snapshot) => {
             if (snapshot.empty) {
-                showStatus("Account not found.", "error");
+                purgeLocalAccount(currentEmail);
+                redirectToSignIn();
                 return;
             }
 
             const docSnap = snapshot.docs[0];
-            currentUserDocId = docSnap.id;
-            currentUserData = docSnap.data();
+            currentDocId = docSnap.id;
+            const userData = docSnap.data();
 
-            const pic = currentUserData["Profile_Picture"] || currentUserData["Profile Picture"];
+            const pic = userData["Profile_Picture"] || userData["Profile Picture"];
             if (pic) {
                 const avatar = document.getElementById('userAvatar');
                 avatar.src = pic;
                 avatar.style.display = "inline-block";
             }
 
-            currentDmidList = Array.isArray(currentUserData["DMID"]) ? currentUserData["DMID"] : [];
+            currentDmids = Array.isArray(userData["DMID"]) ? userData["DMID"] : [];
 
-            // Remote logout check: if this device had a local DMID that is no longer in UARM["DMID"], sign this device out
-            if (localDmid && !currentDmidList.some(d => d && d["ID"] === localDmid)) {
-                clearLocalSessionForEmail(email);
+            // If this device has a local DMID and it was deleted from UARM["DMID"], sign this device out immediately
+            if (localDmid && !currentDmids.some(item => item && String(item["ID"] || '').trim() === localDmid)) {
+                purgeLocalAccount(currentEmail);
+                document.getElementById('deviceList').innerHTML = '';
+                document.getElementById('logoutOthersBtn').style.display = 'none';
+                document.getElementById('signedOutView').style.display = 'block';
                 document.getElementById('userEmailDisplay').textContent = "Signed out";
-                showView('viewSignedOut');
-                showStatus("This device was signed out from Device Manager.", "error");
+                showStatus("This device was signed out from Device Manager.");
                 return;
             }
 
-            showView('viewDevices');
-            renderDevices();
+            renderDeviceList();
         }, (err) => {
-            console.error("Device manager listener error:", err);
-            showStatus("Unable to load active devices.", "error");
+            console.error("Device Manager listener error:", err);
+            showStatus("Unable to load devices. Please refresh.");
         });
     }
 

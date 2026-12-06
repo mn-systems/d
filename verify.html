@@ -102,20 +102,6 @@
         .view { display: none; }
         .view.active { display: block; }
 
-        .spinner {
-            width: 34px;
-            height: 34px;
-            border: 3px solid var(--input-border);
-            border-top-color: var(--text-primary);
-            border-radius: 50%;
-            margin: 14px auto;
-            animation: spin 0.8s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
         .method-list {
             display: flex;
             flex-direction: column;
@@ -137,7 +123,7 @@
             cursor: pointer;
             text-align: left;
             box-sizing: border-box;
-            transition: border-color 0.2s, background-color 0.2s, transform 0.12s;
+            transition: border-color 0.2s, background-color 0.2s;
         }
 
         .method-btn:hover:not(:disabled) {
@@ -350,7 +336,7 @@
 <body>
 
 <div class="container">
-    <h1 id="pageHeading">Security Verification</h1>
+    <h1 id="pageHeading">Verification</h1>
 
     <div class="user-badge">
         <img id="userAvatar" alt="Profile Picture" />
@@ -359,13 +345,22 @@
 
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
-    <!-- VIEW 0: Initial Loading / 2SV=False Auto-Finalize -->
-    <div id="viewLoading" class="view active">
-        <div class="spinner"></div>
-        <p class="subtitle" id="loadingSubtitle">Verifying your device...</p>
+    <!-- VIEW 0: Completing / Securing Device (shown while loading or when 2SV is OFF) -->
+    <div id="viewSecuring" class="view active">
+        <div class="lock-stage">
+            <div class="lock-ring">
+                <svg class="lock-svg" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path class="lock-shackle" d="M16 21V15C16 10.5817 19.5817 7 24 7C28.4183 7 32 10.5817 32 15V21" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+                    <rect x="10" y="21" width="28" height="20" rx="5" stroke="currentColor" stroke-width="3.2"/>
+                    <circle cx="24" cy="30" r="2.5" fill="currentColor"/>
+                    <path d="M24 32.5V35.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <p class="waiting-title" id="securingTitle">Checking security...</p>
+        </div>
     </div>
 
-    <!-- VIEW 1: Choose Verification Method (2SV=True) -->
+    <!-- VIEW 1: Choose Verification Method -->
     <div id="viewMethods" class="view">
         <p class="subtitle">Choose how you want to verify your sign-in:</p>
         <div class="method-list">
@@ -594,68 +589,97 @@
         link.addEventListener('click', () => showView('viewMethods'));
     });
 
-    function buildStepUrl(page) {
+    function buildStep1Url() {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
         if (hasContinueParam) p.set('continue', continueUrl);
         if (provider) p.set('provider', provider);
         if (theme) p.set('theme', theme);
         const qs = p.toString();
-        return qs ? `${page}?${qs}` : page;
+        return qs ? `1.html?${qs}` : '1.html';
+    }
+
+    function buildStep2Url() {
+        const p = new URLSearchParams();
+        if (session) p.set('session', session);
+        if (continueUrl) p.set('continue', continueUrl);
+        if (provider) p.set('provider', provider);
+        if (theme) p.set('theme', theme);
+        return `2.html?${p.toString()}`;
     }
 
     function generateNewLotus() {
         return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
     }
 
-    /* ================= DMID (50-DIGIT ALPHANUMERIC) & DEVICE INFO ================= */
-    function generateDMID(length = 50) {
-        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-        let out = "";
+    /* ================= 50-DIGIT ALPHANUMERIC DMID GENERATOR & DEVICE INFO ================= */
+    function generateDMID50() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        const length = 50;
+        let result = '';
         if (window.crypto && window.crypto.getRandomValues) {
-            const arr = new Uint32Array(length);
-            window.crypto.getRandomValues(arr);
+            const array = new Uint32Array(length);
+            window.crypto.getRandomValues(array);
             for (let i = 0; i < length; i++) {
-                out += chars[arr[i] % chars.length];
+                result += chars[array[i] % chars.length];
             }
         } else {
             for (let i = 0; i < length; i++) {
-                out += chars[Math.floor(Math.random() * chars.length)];
+                result += chars[Math.floor(Math.random() * chars.length)];
             }
         }
-        return out;
+        return result;
     }
 
     function detectOS() {
-        const ua = navigator.userAgent || "";
+        const ua = navigator.userAgent || '';
         const isIPadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
-        if (isIPadOS) return "iPadOS";
-        if (/iPhone|iPod/i.test(ua)) return "iOS";
-        if (/iPad/i.test(ua)) return "iPadOS";
-        if (/Android/i.test(ua)) return "Android";
-        if (/Windows NT/i.test(ua)) return "Windows";
-        if (/Macintosh|Mac OS X/i.test(ua)) return "macOS";
-        if (/CrOS/i.test(ua)) return "ChromeOS";
-        if (/Linux/i.test(ua)) return "Linux";
-        return "Unknown OS";
+        if (isIPadOS) return 'iPadOS';
+        if (/iPhone|iPod/i.test(ua)) return 'iOS';
+        if (/iPad/i.test(ua)) return 'iPadOS';
+        if (/Android/i.test(ua)) return 'Android';
+        if (/Windows NT/i.test(ua)) return 'Windows';
+        if (/Macintosh|Mac OS X/i.test(ua)) return 'macOS';
+        if (/CrOS/i.test(ua)) return 'ChromeOS';
+        if (/Linux/i.test(ua)) return 'Linux';
+        return 'Unknown OS';
     }
 
     function detectBrowser() {
-        const ua = navigator.userAgent || "";
-        if (/Edg\//i.test(ua)) return "Edge";
-        if (/OPR\/|Opera/i.test(ua)) return "Opera";
-        if (/SamsungBrowser/i.test(ua)) return "Samsung Internet";
-        if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) return "Chrome";
-        if (/CriOS/i.test(ua)) return "Chrome";
-        if (/FxiOS|Firefox\//i.test(ua)) return "Firefox";
-        if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) return "Safari";
-        return "Browser";
+        const ua = navigator.userAgent || '';
+        if (/Edg\//i.test(ua)) return 'Edge';
+        if (/OPR\/|Opera/i.test(ua)) return 'Opera';
+        if (/SamsungBrowser/i.test(ua)) return 'Samsung Internet';
+        if (/Firefox|FxiOS/i.test(ua)) return 'Firefox';
+        if (/CriOS|Chrome/i.test(ua)) return 'Chrome';
+        if (/Safari/i.test(ua)) return 'Safari';
+        return 'Browser';
     }
 
     function detectDeviceName() {
-        const os = detectOS();
         const browser = detectBrowser();
+        const os = detectOS();
         return `${browser} on ${os}`;
+    }
+
+    function readDmidMap() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('dmid_map') || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch { return {}; }
+    }
+
+    function getExistingLocalDmid(email) {
+        const key = String(email || '').trim().toLowerCase();
+        if (!key) return '';
+        const map = readDmidMap();
+        if (map[key]) return String(map[key]);
+        try {
+            const saved = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
+            const hit = saved.find(acc => String(acc.email || '').trim().toLowerCase() === key);
+            if (hit && hit.dmid) return String(hit.dmid);
+        } catch {}
+        return '';
     }
 
     async function sha256Hex(message) {
@@ -691,60 +715,55 @@
     async function finalizeLogin(extraUserUpdates = {}) {
         stopListening();
 
-        const email = String(currentUserData["Email"] || "").trim();
-        const emailKey = email.toLowerCase();
+        const userEmail = String(currentUserData["Email"] || "").trim();
+        const emailKey = userEmail.toLowerCase();
         const newLotus = generateNewLotus();
+        const newDmid = generateDMID50();
+        const previousLocalDmid = getExistingLocalDmid(userEmail);
 
-        // Read existing local DMID map so this device replaces only its own previous DMID entry if present
-        let dmidMap = {};
-        try {
-            dmidMap = JSON.parse(localStorage.getItem('dmid_tokens') || '{}');
-            if (!dmidMap || typeof dmidMap !== 'object') dmidMap = {};
-        } catch {
-            dmidMap = {};
-        }
+        // Build DMID array entry matching Firestore schema: ID, LoggedinSince, Name, OS
+        const existingDmids = Array.isArray(currentUserData["DMID"]) ? currentUserData["DMID"] : [];
+        const filteredDmids = previousLocalDmid
+            ? existingDmids.filter(item => item && String(item["ID"] || '').trim() !== previousLocalDmid)
+            : existingDmids.slice();
 
-        const previousDeviceDmid = emailKey ? dmidMap[emailKey] : null;
-        const newDmidId = generateDMID(50);
         const newDmidEntry = {
-            "ID": newDmidId,
+            "ID": newDmid,
             "LoggedinSince": new Date().toISOString(),
             "Name": detectDeviceName(),
             "OS": detectOS()
         };
 
-        const existingDmidArray = Array.isArray(currentUserData["DMID"]) ? currentUserData["DMID"] : [];
-        const updatedDmidArray = existingDmidArray.filter(
-            item => item && item["ID"] && item["ID"] !== previousDeviceDmid && item["ID"] !== newDmidId
-        );
-        updatedDmidArray.push(newDmidEntry);
-
+        const updatedDmids = [...filteredDmids, newDmidEntry];
         const updatePayload = {
             "Lotus": newLotus,
-            "DMID": updatedDmidArray,
+            "DMID": updatedDmids,
             ...extraUserUpdates
         };
 
         await updateDoc(doc(db, "UARM", currentUserDocId), updatePayload);
+
         currentUserData["Lotus"] = newLotus;
-        currentUserData["DMID"] = updatedDmidArray;
+        currentUserData["DMID"] = updatedDmids;
+        currentUserData["localDmid"] = newDmid;
         Object.assign(currentUserData, extraUserUpdates);
 
-        // Store 50-digit DMID locally
+        // Store DMID & user info locally
+        const dmidMap = readDmidMap();
         if (emailKey) {
-            dmidMap[emailKey] = newDmidId;
-            localStorage.setItem('dmid_tokens', JSON.stringify(dmidMap));
+            dmidMap[emailKey] = newDmid;
+            localStorage.setItem('dmid_map', JSON.stringify(dmidMap));
         }
-        localStorage.setItem('device_dmid', newDmidId);
+        localStorage.setItem('active_dmid', newDmid);
 
         let accounts = [];
         try { accounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]'); } catch { accounts = []; }
-        accounts = accounts.filter(acc => acc && String(acc.email || '').toLowerCase() !== emailKey);
+        accounts = accounts.filter(acc => String(acc.email || '').trim().toLowerCase() !== emailKey);
         accounts.push({
-            email: email,
+            email: userEmail,
             firstName: currentUserData["First Name"] || "",
             lotus: newLotus,
-            dmid: newDmidId
+            dmid: newDmid
         });
         localStorage.setItem('saved_accounts', JSON.stringify(accounts));
         localStorage.setItem('active_user', JSON.stringify(currentUserData));
@@ -849,14 +868,14 @@
 
     async function initVerify() {
         if (!session) {
-            window.location.href = buildStepUrl('1.html');
+            window.location.href = buildStep1Url();
             return;
         }
 
         try {
             const sessionSnap = await getDoc(doc(db, "ASPX Keys", session));
             if (!sessionSnap.exists()) {
-                window.location.href = buildStepUrl('1.html');
+                window.location.href = buildStep1Url();
                 return;
             }
 
@@ -866,21 +885,25 @@
             }
 
             const email = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
-            if (!email) {
-                window.location.href = buildStepUrl('1.html');
+            const hasInternalLotus = Boolean(sessionData["Lotus"] && String(sessionData["Lotus"]).trim() !== "");
+            const isAuthVerified = String(sessionData["Auth_Verified"] || "").toLowerCase() === "true";
+
+            if (!email && !hasInternalLotus) {
+                window.location.href = buildStep1Url();
                 return;
             }
 
-            // Ensure password / primary step in 2.html was completed
-            if (String(sessionData["Password_Verified"] || "").toLowerCase() !== "true") {
-                window.location.href = buildStepUrl('2.html');
+            // Ensure user passed step 2 (password/passkey/internal lotus) before verifying
+            if (!isAuthVerified && !hasInternalLotus) {
+                window.location.href = buildStep2Url();
                 return;
             }
 
-            const q = query(collection(db, "UARM"), where("Email", "==", email));
-            const snap = await getDocs(q);
+            const snap = email
+                ? await getDocs(query(collection(db, "UARM"), where("Email", "==", email)))
+                : await getDocs(query(collection(db, "UARM"), where("Lotus", "==", String(sessionData["Lotus"]).trim())));
+
             if (snap.empty) {
-                showView('viewMethods');
                 showError("No user found from this Credentials");
                 return;
             }
@@ -889,7 +912,7 @@
             currentUserData = snap.docs[0].data();
 
             const firstName = (currentUserData["First Name"] || currentUserData["Name"] || "").trim();
-            document.title = firstName ? `Hi, ${firstName}` : "2-Step Verification";
+            document.title = firstName ? `Hi, ${firstName}` : "Verification";
             document.getElementById('userEmailDisplay').textContent = currentUserData["Email"] || email;
 
             const profilePicUrl = currentUserData["Profile_Picture"] || currentUserData["Profile Picture"];
@@ -899,24 +922,21 @@
                 avatar.style.display = "inline-block";
             }
 
-            // Check 2SV flag in UARM
             const is2SVEnabled =
-                currentUserData["2SV"] === true ||
-                String(currentUserData["2SV"] || "").trim().toLowerCase() === "true";
+                String(currentUserData["2SV"] || "").trim().toLowerCase() === "true" ||
+                currentUserData["2SV"] === true;
 
-            if (!is2SVEnabled) {
-                // 2SV is OFF -> store DMID key & complete login immediately
-                document.getElementById('pageHeading').textContent = "Signing you in";
-                document.getElementById('loadingSubtitle').textContent = "Securing your device...";
+            // If 2SV is OFF (or internal Lotus login), store DMID key immediately & complete login
+            if (!is2SVEnabled || hasInternalLotus) {
+                document.getElementById('securingTitle').textContent = "Securing your device...";
                 await finalizeLogin();
                 return;
             }
 
-            // 2SV is ON -> show 2-Step Verification methods
+            // 2SV is ON: show verification methods
             document.getElementById('pageHeading').textContent = "2-Step Verification";
             setupAvailableMethods();
 
-            // Resume active Trusted Device flow if already started
             if (String(sessionData["User_Active"]).toLowerCase() === "true") {
                 if (String(sessionData["Final"]).toLowerCase() === "true" && sessionData["2SV_Code"]) {
                     currentSixDigitCode = String(sessionData["2SV_Code"]);
@@ -933,7 +953,6 @@
             }
         } catch (err) {
             console.error("Verify init error:", err);
-            showView('viewMethods');
             showError("Database connection error. Please try again.");
         }
     }

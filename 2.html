@@ -328,7 +328,6 @@
         setDoc
     } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
-    // Primary DB (UARM & ASPX Keys)
     const firebaseConfig = {
         apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
         authDomain: "question-metabase.firebaseapp.com",
@@ -403,6 +402,90 @@
             applyTheme();
         }
     });
+
+    /* ================= DMID UNAUTHORIZED DEVICE CHECK ================= */
+    function readSavedAccounts() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
+            return Array.isArray(parsed) ? parsed : [];
+        } catch { return []; }
+    }
+
+    function readActiveUser() {
+        try { return JSON.parse(localStorage.getItem('active_user') || 'null'); } catch { return null; }
+    }
+
+    function readDmidMap() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('dmid_map') || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch { return {}; }
+    }
+
+    function getLocalDmidForEmail(email) {
+        const key = String(email || '').trim().toLowerCase();
+        if (!key) return '';
+        const map = readDmidMap();
+        if (map[key]) return String(map[key]);
+        const saved = readSavedAccounts().find(acc => String(acc.email || '').trim().toLowerCase() === key);
+        if (saved && saved.dmid) return String(saved.dmid);
+        const active = readActiveUser();
+        if (active && String(active["Email"] || '').trim().toLowerCase() === key) {
+            return String(active["localDmid"] || localStorage.getItem('active_dmid') || '');
+        }
+        return '';
+    }
+
+    function purgeLocalAccount(email) {
+        const key = String(email || '').trim().toLowerCase();
+        if (!key) return false;
+        let wasActive = false;
+
+        const saved = readSavedAccounts().filter(acc => String(acc.email || '').trim().toLowerCase() !== key);
+        localStorage.setItem('saved_accounts', JSON.stringify(saved));
+
+        const map = readDmidMap();
+        if (map[key]) {
+            delete map[key];
+            localStorage.setItem('dmid_map', JSON.stringify(map));
+        }
+
+        const active = readActiveUser();
+        if (active && String(active["Email"] || '').trim().toLowerCase() === key) {
+            localStorage.removeItem('active_user');
+            localStorage.removeItem('active_dmid');
+            wasActive = true;
+        }
+        return wasActive;
+    }
+
+    function isDmidValidInUserDoc(localDmid, userData) {
+        if (!localDmid) return true;
+        const dmidList = Array.isArray(userData["DMID"]) ? userData["DMID"] : [];
+        return dmidList.some(entry => entry && String(entry["ID"] || '').trim() === String(localDmid).trim());
+    }
+
+    async function syncLocalSessionsWithDMID() {
+        try {
+            const accounts = readSavedAccounts();
+            const active = readActiveUser();
+            const emailsToCheck = new Set();
+
+            accounts.forEach(acc => { if (acc && acc.email) emailsToCheck.add(String(acc.email).trim()); });
+            if (active && active["Email"]) emailsToCheck.add(String(active["Email"]).trim());
+
+            await Promise.all(Array.from(emailsToCheck).map(async (email) => {
+                const localDmid = getLocalDmidForEmail(email);
+                if (!localDmid) return;
+                const snap = await getDocs(query(collection(db, "UARM"), where("Email", "==", email)));
+                if (snap.empty || !isDmidValidInUserDoc(localDmid, snap.docs[0].data())) {
+                    purgeLocalAccount(email);
+                }
+            }));
+        } catch (err) {
+            console.warn("DMID sync error:", err);
+        }
+    }
 
     /* ================= URL BUILDERS ================= */
     function buildStep1Url() {
@@ -547,6 +630,8 @@
     }
 
     async function fetchUser() {
+        syncLocalSessionsWithDMID();
+
         try {
             if (!session) {
                 window.location.href = buildStep1Url();
@@ -568,7 +653,7 @@
                 continueUrl = sessionData["Continue"];
             }
 
-            // 1. If Lotus is in ASPX Keys (internal login), rotate Lotus & forward to verify.html without asking password
+            // 1. If Lotus is in ASPX Keys (internal login), bypass password & send to verify.html (to handle 2SV/DMID key)
             const lotusFromAspx = sessionData["Lotus"] ? String(sessionData["Lotus"]).trim() : "";
             if (lotusFromAspx) {
                 const loginBtn = document.getElementById('loginBtn');
@@ -626,6 +711,14 @@
                 currentUserDocId = querySnapshot.docs[0].id;
                 currentUserData = querySnapshot.docs[0].data();
 
+                // Purge local session if DMID for this account was revoked from Device Manager
+                const userEmail = currentUserData["Email"] || "";
+                const localDmid = getLocalDmidForEmail(userEmail);
+                if (localDmid && !isDmidValidInUserDoc(localDmid, currentUserData)) {
+                    purgeLocalAccount(userEmail);
+                    showError("Your previous session on this device was signed out.");
+                }
+
                 applyUserUi(currentUserData);
                 checkDevicePasskey();
             } else {
@@ -667,10 +760,6 @@
         }
     }
 
-    function generateNewLotus() {
-        return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-    }
-
     function detectDeviceType() {
         const ua = navigator.userAgent;
         if (/iPad|tablet|PlayBook|Silk/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return "Tablet";
@@ -703,7 +792,6 @@
         const firstName = currentUserData["First Name"] || "Child";
         const userEmail = currentUserData["Email"] || "";
 
-        // Flag Compromised_Alert on child's UARM doc for family.html popup
         try {
             await updateDoc(doc(db, "UARM", currentUserDocId), {
                 "Compromised_Alert": {
@@ -721,7 +809,6 @@
             console.error("Failed to record Compromised_Alert:", err);
         }
 
-        // Show blocked banner & prevent login
         const banner = document.getElementById('blockedBanner');
         banner.textContent = "This account is blocked by your Parent/Guardian. Suspicious login activity has been recorded and reported.";
         banner.style.display = 'block';
@@ -735,24 +822,16 @@
             return false;
         }
 
-        // Rotate Lotus if logging in via Lotus or if extra updates (e.g. Passkeys lastUsedAt) are passed
-        const userUpdates = { ...extraUserUpdates };
-        if (methodLabel === "lotus") {
-            userUpdates["Lotus"] = generateNewLotus();
-        }
-        if (Object.keys(userUpdates).length > 0) {
-            await updateDoc(doc(db, "UARM", currentUserDocId), userUpdates);
-            Object.assign(currentUserData, userUpdates);
+        if (Object.keys(extraUserUpdates).length > 0) {
+            await updateDoc(doc(db, "UARM", currentUserDocId), extraUserUpdates);
+            Object.assign(currentUserData, extraUserUpdates);
         }
 
-        // Persist Email, Continue, and Password_Verified in ASPX Keys, then ALWAYS redirect to verify.html (2SV ON or OFF)
-        // Do NOT log into localStorage or delete the session here — verify.html stores the DMID key and completes login
+        // Update ASPX Keys with verified status & Email/Continue, then ALWAYS redirect to verify.html (whether 2SV is ON or OFF)
         await setDoc(doc(db, "ASPX Keys", session), {
             "Email": currentUserData["Email"] || "",
             "Continue": continueUrl,
-            "Password_Verified": "True",
-            "Auth_Method": methodLabel,
-            "Lotus": ""
+            "Auth_Verified": "True"
         }, { merge: true });
 
         window.location.href = buildVerifyUrl();
