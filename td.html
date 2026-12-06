@@ -6,15 +6,12 @@
     <title>Trusted Device</title>
     <link id="favicon" rel="icon" type="image/png" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
     <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
-    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <style>
         :root {
             --bg-color: #ffffff;
             --text-primary: #000000;
             --text-secondary: #555555;
             --input-border: #dddddd;
-            --input-focus: #000000;
-            --input-bg: #ffffff;
             --btn-bg: #111111;
             --btn-text: #ffffff;
             --btn-hover: #333333;
@@ -26,6 +23,7 @@
             --error-text: #d93025;
             --card-bg: #fafafa;
             --success-text: #137333;
+            --dot-live: #1e8e3e;
         }
 
         body.dark {
@@ -33,8 +31,6 @@
             --text-primary: #ffffff;
             --text-secondary: #aaaaaa;
             --input-border: #3a3a3a;
-            --input-focus: #ffffff;
-            --input-bg: #000000;
             --btn-bg: #ffffff;
             --btn-text: #000000;
             --btn-hover: #e0e0e0;
@@ -46,6 +42,7 @@
             --error-text: #ff8a80;
             --card-bg: #111111;
             --success-text: #81c995;
+            --dot-live: #34a853;
         }
 
         body {
@@ -60,30 +57,44 @@
             transition: background-color 0.3s ease, color 0.3s ease;
         }
 
-        .container { text-align: center; max-width: 420px; width: 90%; padding: 20px; }
+        .container { text-align: center; max-width: 440px; width: 90%; padding: 24px 16px; }
         h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; }
         p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 20px; line-height: 1.5; }
 
-        .user-badge {
+        .account-bar {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
             background: var(--badge-bg);
-            padding: 4px 14px 4px 6px;
-            border-radius: 20px;
+            padding: 5px 14px 5px 8px;
+            border-radius: 24px;
             font-size: 14px;
             color: var(--badge-text);
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             font-weight: 500;
         }
 
-        .user-badge img {
+        .account-bar img {
             width: 24px;
             height: 24px;
             border-radius: 50%;
             object-fit: cover;
             display: none;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--dot-live);
+            display: inline-block;
+            animation: liveBlink 1.8s ease-in-out infinite;
+        }
+
+        @keyframes liveBlink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.82); }
         }
 
         .status-text {
@@ -99,75 +110,83 @@
         .view { display: none; }
         .view.active { display: block; }
 
-        .option-list {
+        .summary-list {
             display: flex;
             flex-direction: column;
-            gap: 12px;
-            margin-bottom: 12px;
+            gap: 10px;
+            margin-bottom: 16px;
         }
 
-        .option-btn {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            width: 100%;
+        .option-card {
             background: var(--card-bg);
-            color: var(--text-primary);
             border: 1px solid var(--input-border);
             border-radius: 16px;
             padding: 16px 18px;
             text-align: left;
-            cursor: pointer;
-            box-sizing: border-box;
-            transition: border-color 0.2s;
         }
 
-        .option-btn:hover {
-            border-color: var(--text-primary);
-        }
-
-        .option-title {
-            display: block;
-            font-size: 15.5px;
-            font-weight: 600;
+        .option-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
             margin-bottom: 4px;
         }
 
-        .option-desc {
-            display: block;
-            font-size: 13px;
-            color: var(--text-secondary);
-            line-height: 1.4;
+        .option-card h2 {
+            font-size: 15px;
+            margin: 0;
         }
 
-        .option-badge {
-            font-size: 12px;
-            font-weight: 600;
-            padding: 4px 10px;
+        .pill-tag {
+            font-size: 11.5px;
+            padding: 2px 9px;
             border-radius: 999px;
             background: var(--badge-bg);
-            color: var(--badge-text);
-            flex-shrink: 0;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .option-card p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.45;
+        }
+
+        .prompt-box {
+            background: var(--card-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+
+        .prompt-tag {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--link-color);
+            margin-bottom: 8px;
         }
 
         .number-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 12px;
-            margin: 20px 0;
+            margin: 18px 0 14px;
         }
 
         .num-btn {
-            background: var(--card-bg);
+            background: var(--bg-color);
             color: var(--text-primary);
-            border: 1px solid var(--input-border);
+            border: 1.5px solid var(--input-border);
             border-radius: 16px;
             padding: 20px 10px;
-            font-size: 24px;
+            font-size: 26px;
             font-weight: 700;
             cursor: pointer;
-            transition: border-color 0.2s, transform 0.15s;
+            transition: border-color 0.2s, transform 0.15s, background-color 0.2s;
         }
 
         .num-btn:hover:not(:disabled) {
@@ -189,91 +208,7 @@
             font-weight: 700;
             letter-spacing: 6px;
             font-variant-numeric: tabular-nums;
-            margin: 18px 0;
-        }
-
-        /* QR Scanner */
-        .qr-frame {
-            position: relative;
-            width: 100%;
-            max-width: 280px;
-            aspect-ratio: 1 / 1;
-            margin: 0 auto 18px;
-            border-radius: 18px;
-            overflow: hidden;
-            border: 2px solid var(--input-border);
-            background: #000000;
-        }
-
-        .qr-frame video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-        }
-
-        .qr-scan-line {
-            position: absolute;
-            left: 10%;
-            right: 10%;
-            height: 2px;
-            background: var(--link-color);
-            box-shadow: 0 0 8px var(--link-color);
-            animation: scanMove 2.2s ease-in-out infinite;
-        }
-
-        @keyframes scanMove {
-            0%, 100% { top: 15%; }
-            50% { top: 85%; }
-        }
-
-        .input-group { position: relative; margin-bottom: 12px; text-align: left; }
-        .input-group label {
-            position: absolute;
-            top: -10px;
-            left: 15px;
-            background: var(--bg-color);
-            padding: 0 5px;
-            font-size: 12px;
-            color: var(--text-secondary);
-        }
-
-        input[type="text"], input[type="password"] {
-            width: 100%;
-            padding: 15px 16px;
-            font-size: 15.5px;
-            border: 1px solid var(--input-border);
-            border-radius: 12px;
-            box-sizing: border-box;
-            outline: none;
-            background-color: var(--input-bg);
-            color: var(--text-primary);
-        }
-
-        input:focus { border-color: var(--input-focus); }
-
-        .auth-toggle {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-
-        .toggle-pill {
-            flex: 1;
-            padding: 10px 12px;
-            border-radius: 12px;
-            border: 1px solid var(--input-border);
-            background: var(--card-bg);
-            color: var(--text-secondary);
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-        }
-
-        .toggle-pill.active {
-            background: var(--btn-bg);
-            color: var(--btn-text);
-            border-color: var(--btn-bg);
+            margin: 16px 0;
         }
 
         .btn {
@@ -290,7 +225,6 @@
         }
 
         .btn:hover:not(:disabled) { background: var(--btn-hover); }
-        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
         .btn-secondary {
             background: var(--btn-sec-bg);
@@ -298,23 +232,16 @@
             border: 1px solid var(--input-border);
         }
 
-        .links {
-            margin-top: 18px;
-            font-size: 14px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
+        .account-select {
+            margin-top: 16px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--input-border);
+            background: var(--bg-color);
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
         }
-
-        .links a {
-            display: inline-block;
-            width: fit-content;
-            color: var(--link-color);
-            text-decoration: none;
-            cursor: pointer;
-        }
-        .links a:hover { text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -322,7 +249,8 @@
 <div class="container">
     <h1>Trusted Device</h1>
 
-    <div class="user-badge">
+    <div class="account-bar">
+        <span class="live-dot" id="liveDot" style="display: none;"></span>
         <img id="userAvatar" alt="Profile Picture" />
         <span id="userEmailDisplay">Checking active account...</span>
     </div>
@@ -335,102 +263,63 @@
         <button type="button" class="btn" id="goSignInBtn">Sign In</button>
     </div>
 
-    <!-- VIEW 2: 2-Step Verification Options Hub -->
-    <div id="viewOptions" class="view">
-        <p class="subtitle">Choose a 2-Step Verification option:</p>
-        <div class="option-list">
-            <button type="button" class="option-btn" id="openTrustedDeviceBtn">
-                <div>
-                    <span class="option-title">Trusted Devices</span>
-                    <span class="option-desc">Approve a pending sign-in request with the 2-digit number and get a 6-digit code.</span>
-                </div>
-                <span class="option-badge" id="trustedPendingBadge">Listening</span>
-            </button>
-
-            <button type="button" class="option-btn" id="openPasskeyQrBtn">
-                <div>
-                    <span class="option-title">Passkey</span>
-                    <span class="option-desc">Choose a Passkey, scan the 1.html QR code, and verify with Passkey PIN or Email Password.</span>
-                </div>
-                <span class="option-badge">QR</span>
-            </button>
-        </div>
-    </div>
-
-    <!-- VIEW 3: Trusted Device Waiting (No Active Request Yet) -->
+    <!-- VIEW 2: Idle / 2SV Status & Live Listener -->
     <div id="viewIdle" class="view">
-        <p class="subtitle">Listening in real time for incoming 2-Step Verification requests on this account...</p>
-        <div class="links">
-            <a id="backToOptionsFromIdle">Back to 2-Step Verification options</a>
+        <div class="summary-list">
+            <div class="option-card">
+                <div class="option-header">
+                    <h2>1. Trusted Device Prompt</h2>
+                    <span class="pill-tag">Listening</span>
+                </div>
+                <p>Keep this page open. Incoming sign-in approval requests for this account will appear here automatically.</p>
+            </div>
+
+            <div class="option-card" id="card2SVContact" style="display: none;">
+                <div class="option-header">
+                    <h2>2-Step Verification Contact</h2>
+                    <span class="pill-tag">Configured</span>
+                </div>
+                <p id="card2SVContactText"></p>
+            </div>
+
+            <div class="option-card" id="cardRecoveryContact" style="display: none;">
+                <div class="option-header">
+                    <h2>Recovery Email / Phone</h2>
+                    <span class="pill-tag">Configured</span>
+                </div>
+                <p id="cardRecoveryContactText"></p>
+            </div>
+
+            <div class="option-card" id="cardParentRule" style="display: none;">
+                <div class="option-header">
+                    <h2>Parent Account Approval</h2>
+                    <span class="pill-tag">Kids Account</span>
+                </div>
+                <p id="cardParentRuleText"></p>
+            </div>
         </div>
+
+        <select id="accountSwitcher" class="account-select" style="display: none;"></select>
     </div>
 
-    <!-- VIEW 4: Choose Correct 2-Digit Number from 3 Options -->
+    <!-- VIEW 3: Choose Correct 2-Digit Number from 3 Options -->
     <div id="viewPickNumber" class="view">
-        <p class="subtitle">Someone is trying to sign in. Choose the matching 2-digit number shown on <strong>verify.html</strong>:</p>
-        <div class="number-grid" id="numberGrid"></div>
-        <button type="button" class="btn btn-secondary" id="denyAttemptBtn">No, it's not me</button>
+        <div class="prompt-box">
+            <span class="prompt-tag">New Sign-In Request</span>
+            <p class="subtitle" style="margin-bottom: 0;">Choose the matching 2-digit number shown on <strong>verify.html</strong>:</p>
+            <div class="number-grid" id="numberGrid"></div>
+            <button type="button" class="btn btn-secondary" id="denyAttemptBtn">No, it's not me</button>
+        </div>
     </div>
 
-    <!-- VIEW 5: Show 6-Digit Code After Correct Number -->
+    <!-- VIEW 4: Show 6-Digit Code After Correct Number -->
     <div id="viewShowCode" class="view">
-        <p class="subtitle">Number verified! Type this 6-digit code on <strong>verify.html</strong> to finish logging into the device:</p>
-        <div class="code-box" id="sixDigitCodeDisplay">------</div>
-        <button type="button" class="btn btn-secondary" id="copyCodeBtn">Copy Code</button>
-        <div class="links">
-            <a id="backToOptionsFromCode">Back to options</a>
+        <div class="prompt-box">
+            <span class="prompt-tag">Number Matched</span>
+            <p class="subtitle" style="margin-bottom: 0;">Type this 6-digit code on <strong>verify.html</strong> to finish logging into the device:</p>
+            <div class="code-box" id="sixDigitCodeDisplay">------</div>
+            <button type="button" class="btn btn-secondary" id="copyCodeBtn">Copy Code</button>
         </div>
-    </div>
-
-    <!-- VIEW 6: Passkey Step 1 - Choose Passkey -->
-    <div id="viewChoosePasskey" class="view">
-        <p class="subtitle">Choose the Passkey you want to use to authorize sign-in:</p>
-        <div class="option-list" id="passkeyListContainer"></div>
-        <div class="links">
-            <a id="backToOptionsFromPk">Back to options</a>
-        </div>
-    </div>
-
-    <!-- VIEW 7: Passkey Step 2 - Scan QR for 1.html -->
-    <div id="viewScanQr" class="view">
-        <p class="subtitle">Scan the QR code for <strong>1.html</strong> (or enter the Session ID below):</p>
-        <div class="qr-frame">
-            <video id="qrVideo" playsinline muted></video>
-            <div class="qr-scan-line"></div>
-        </div>
-        <div class="input-group">
-            <label for="manualQrInput">1.html URL or Session ID</label>
-            <input type="text" id="manualQrInput" placeholder="e.g. 4888086830 or 1.html?session=..." autocomplete="off">
-        </div>
-        <button type="button" class="btn" id="manualQrSubmitBtn">Continue with Session</button>
-        <div class="links">
-            <a id="backToChoosePkLink">Choose another Passkey</a>
-        </div>
-    </div>
-
-    <!-- VIEW 8: Passkey Step 3 - Type Passkey Password (PIN) / Email Password -->
-    <div id="viewPasskeyAuth" class="view">
-        <p class="subtitle" id="passkeyAuthSubtitle">Verify your Passkey Password (PIN) or Email Password to log in.</p>
-
-        <div class="auth-toggle" id="authModeToggle">
-            <button type="button" class="toggle-pill active" id="modePasskeyPinBtn">Passkey Password</button>
-            <button type="button" class="toggle-pill" id="modeEmailPassBtn">Email Password</button>
-        </div>
-
-        <div class="input-group">
-            <label for="authVerifyInput" id="authVerifyLabel">Passkey Password (PIN)</label>
-            <input type="password" id="authVerifyInput" placeholder="" autocomplete="off">
-        </div>
-        <button type="button" class="btn" id="confirmQrLoginBtn">Verify &amp; Login</button>
-        <div class="links">
-            <a id="backToScanQrLink">Scan another QR code</a>
-        </div>
-    </div>
-
-    <!-- VIEW 9: Passkey QR Success -->
-    <div id="viewQrSuccess" class="view">
-        <p class="subtitle">Device authorized! The device on <strong>1.html</strong> can now complete login automatically.</p>
-        <button type="button" class="btn" id="doneQrBtn">Done</button>
     </div>
 </div>
 
@@ -442,7 +331,6 @@
         query, 
         where, 
         getDocs,
-        setDoc,
         updateDoc, 
         doc, 
         onSnapshot
@@ -479,42 +367,39 @@
     }
 
     function showView(viewId) {
-        if (viewId !== 'viewScanQr') {
-            stopQrScanner();
-        }
         document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
         document.getElementById(viewId).classList.add('active');
     }
 
-    let activeUser = null;
-    try {
-        activeUser = JSON.parse(localStorage.getItem('active_user') || 'null');
-    } catch { activeUser = null; }
+    function maskEmail(email) {
+        const str = String(email || '').trim();
+        const atIdx = str.indexOf('@');
+        if (atIdx <= 1) return str;
+        return str.slice(0, 2) + '••••' + str.slice(atIdx);
+    }
 
-    let latestUserData = null;
+    function maskPhone(phone) {
+        const str = String(phone || '').trim();
+        if (str.length <= 4) return str;
+        return '•'.repeat(Math.max(4, str.length - 4)) + str.slice(-4);
+    }
+
+    let activeUser = null;
+    try { activeUser = JSON.parse(localStorage.getItem('active_user') || 'null'); } catch { activeUser = null; }
+
+    let savedAccounts = [];
+    try { savedAccounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]'); } catch { savedAccounts = []; }
+
     let currentSessionId = null;
     let currentCorrectNumber = '';
     let currentSixDigitCode = '';
-    let hasPendingTrustedRequest = false;
-
-    // Passkey QR flow state
-    let selectedPasskey = null; // { serverPk, localEntry }
-    let scannedSessionId = '';
-    let authVerifyMode = 'pin'; // 'pin' | 'email'
-    let qrStream = null;
-    let qrRafId = null;
+    let unsubscribeAspx = null;
+    let baseTitle = "Trusted Device";
 
     document.getElementById('goSignInBtn').addEventListener('click', () => {
         window.location.href = theme ? `1.html?theme=${encodeURIComponent(theme)}` : '1.html';
     });
 
-    async function sha256Hex(message) {
-        const msgUint8 = new TextEncoder().encode(message);
-        const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
-        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-
-    /* ================= TRUSTED DEVICES FLOW ================= */
     function buildThreeNumberOptions(correctNum) {
         const set = new Set([String(correctNum)]);
         while (set.size < 3) {
@@ -549,8 +434,11 @@
 
         try {
             if (String(pickedNum) === String(currentCorrectNumber)) {
-                await updateDoc(doc(db, "ASPX Keys", currentSessionId), { "Final": "True" });
+                await updateDoc(doc(db, "ASPX Keys", currentSessionId), {
+                    "Final": "True"
+                });
                 document.getElementById('sixDigitCodeDisplay').textContent = currentSixDigitCode || '------';
+                document.title = baseTitle;
                 showView('viewShowCode');
             } else {
                 await updateDoc(doc(db, "ASPX Keys", currentSessionId), {
@@ -558,9 +446,9 @@
                     "User_Active": "False"
                 });
                 currentSessionId = null;
-                hasPendingTrustedRequest = false;
-                showView('viewOptions');
-                showStatus("Incorrect number selected. The sign-in attempt has been blocked.", "error");
+                document.title = baseTitle;
+                showView('viewIdle');
+                showStatus("Incorrect number selected. Sign-in request blocked.", "error");
             }
         } catch (err) {
             console.error("Error updating ASPX Keys:", err);
@@ -577,8 +465,8 @@
                 "User_Active": "False"
             });
             currentSessionId = null;
-            hasPendingTrustedRequest = false;
-            showView('viewOptions');
+            document.title = baseTitle;
+            showView('viewIdle');
             showStatus("Sign-in request denied.", "error");
         } catch (err) {
             showStatus("Database error. Please try again.", "error");
@@ -591,379 +479,102 @@
         try {
             await navigator.clipboard.writeText(code);
             document.getElementById('copyCodeBtn').textContent = "Copied!";
-            setTimeout(() => { document.getElementById('copyCodeBtn').textContent = "Copy Code"; }, 1800);
+            setTimeout(() => {
+                document.getElementById('copyCodeBtn').textContent = "Copy Code";
+            }, 1800);
         } catch {
             showStatus("Copy failed. Please type the code manually.", "error");
         }
     });
 
-    document.getElementById('openTrustedDeviceBtn').addEventListener('click', () => {
-        clearStatus();
-        if (hasPendingTrustedRequest && currentSessionId) {
-            renderNumberChoices(currentCorrectNumber);
-            showView('viewPickNumber');
-        } else {
-            showView('viewIdle');
-        }
-    });
-
-    document.getElementById('backToOptionsFromIdle').addEventListener('click', () => {
-        clearStatus();
-        showView('viewOptions');
-    });
-
-    document.getElementById('backToOptionsFromCode').addEventListener('click', () => {
-        clearStatus();
-        showView('viewOptions');
-    });
-
-    /* ================= PASSKEY QR FLOW ================= */
-    document.getElementById('openPasskeyQrBtn').addEventListener('click', async () => {
-        clearStatus();
-        await refreshLatestUser();
-        renderPasskeyChoices();
-        showView('viewChoosePasskey');
-    });
-
-    document.getElementById('backToOptionsFromPk').addEventListener('click', () => {
-        clearStatus();
-        showView('viewOptions');
-    });
-
-    document.getElementById('backToChoosePkLink').addEventListener('click', () => {
-        clearStatus();
-        showView('viewChoosePasskey');
-    });
-
-    document.getElementById('backToScanQrLink').addEventListener('click', () => {
-        clearStatus();
-        showView('viewScanQr');
-        startQrScanner();
-    });
-
-    document.getElementById('doneQrBtn').addEventListener('click', () => {
-        clearStatus();
-        showView('viewOptions');
-    });
-
-    async function refreshLatestUser() {
-        if (!activeUser || !activeUser["Email"]) return;
-        try {
-            const q = query(collection(db, "UARM"), where("Email", "==", String(activeUser["Email"]).trim()));
-            const snap = await getDocs(q);
-            if (!snap.empty) {
-                latestUserData = snap.docs[0].data();
-            }
-        } catch (err) {
-            console.error("Failed to refresh user data:", err);
-        }
-        if (!latestUserData) latestUserData = activeUser;
-    }
-
-    function renderPasskeyChoices() {
-        const container = document.getElementById('passkeyListContainer');
-        container.innerHTML = '';
-
-        const userObj = latestUserData || activeUser;
-        const serverPasskeys = Array.isArray(userObj["Passkeys"]) ? userObj["Passkeys"] : [];
-        let localPasskeys = [];
-        try { localPasskeys = JSON.parse(localStorage.getItem('custom_passkeys') || '[]'); } catch { localPasskeys = []; }
-
-        if (serverPasskeys.length === 0) {
-            const emptyMsg = document.createElement('p');
-            emptyMsg.className = 'subtitle';
-            emptyMsg.textContent = 'No Passkeys found on this account.';
-            container.appendChild(emptyMsg);
-            return;
-        }
-
-        serverPasskeys.forEach((spk) => {
-            const localMatch = localPasskeys.find(lp => lp.id === spk.id) || null;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'option-btn';
-
-            const left = document.createElement('div');
-            const title = document.createElement('span');
-            title.className = 'option-title';
-            title.textContent = spk.name || 'Passkey';
-
-            const desc = document.createElement('span');
-            desc.className = 'option-desc';
-            desc.textContent = localMatch
-                ? (spk.hasPin ? 'Stored on this device • Passkey PIN enabled' : 'Stored on this device')
-                : 'Registered on account • Verify with Email Password';
-
-            left.appendChild(title);
-            left.appendChild(desc);
-
-            const badge = document.createElement('span');
-            badge.className = 'option-badge';
-            badge.textContent = localMatch ? 'Ready' : 'Select';
-
-            btn.appendChild(left);
-            btn.appendChild(badge);
-
-            btn.addEventListener('click', () => {
-                selectedPasskey = { serverPk: spk, localEntry: localMatch };
-                document.getElementById('manualQrInput').value = '';
-                clearStatus();
-                showView('viewScanQr');
-                startQrScanner();
-            });
-
-            container.appendChild(btn);
-        });
-    }
-
-    function extractSessionFromQr(rawText) {
-        const text = String(rawText || '').trim();
-        if (!text) return '';
+    async function loadAccountSummary(email) {
+        // Reset summary cards (TSC is intentionally never loaded or shown on Trusted.html)
+        document.getElementById('card2SVContact').style.display = 'none';
+        document.getElementById('cardRecoveryContact').style.display = 'none';
+        document.getElementById('cardParentRule').style.display = 'none';
 
         try {
-            const parsedUrl = new URL(text, window.location.origin);
-            const s = parsedUrl.searchParams.get('session');
-            if (s && s.trim()) return s.trim();
-        } catch { /* not a URL */ }
+            const snap = await getDocs(query(collection(db, "UARM"), where("Email", "==", email)));
+            if (snap.empty) return;
 
-        const match = text.match(/[?&]session=([^&#\s]+)/i);
-        if (match && match[1]) return decodeURIComponent(match[1]).trim();
+            const userData = snap.docs[0].data();
+            const firstName = (userData["First Name"] || userData["Name"] || "").trim();
+            baseTitle = firstName ? `Trusted Device - ${firstName}` : "Trusted Device";
+            document.title = baseTitle;
 
-        if (/^[A-Za-z0-9_-]{4,64}$/.test(text)) return text;
-        return '';
-    }
-
-    async function startQrScanner() {
-        stopQrScanner();
-        const video = document.getElementById('qrVideo');
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-            showStatus("Camera unavailable. Paste the 1.html URL or Session ID below.", "error");
-            return;
-        }
-
-        try {
-            qrStream = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: "environment" }
-            });
-            video.srcObject = qrStream;
-            await video.play();
-
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
-            const scanFrame = () => {
-                if (!qrStream) return;
-                if (video.readyState === video.HAVE_ENOUGH_DATA) {
-                    canvas.width = video.videoWidth;
-                    canvas.height = video.videoHeight;
-                    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-                    if (typeof window.jsQR === 'function') {
-                        const code = window.jsQR(imgData.data, imgData.width, imgData.height, {
-                            inversionAttempts: "dontInvert"
-                        });
-                        if (code && code.data) {
-                            const sessionFound = extractSessionFromQr(code.data);
-                            if (sessionFound) {
-                                stopQrScanner();
-                                proceedToPasskeyAuth(sessionFound);
-                                return;
-                            }
-                        }
-                    }
-                }
-                qrRafId = requestAnimationFrame(scanFrame);
-            };
-
-            qrRafId = requestAnimationFrame(scanFrame);
-        } catch (err) {
-            console.warn("Camera access denied or unavailable:", err);
-            showStatus("Camera permission denied. Enter the 1.html URL or Session ID manually.", "error");
-        }
-    }
-
-    function stopQrScanner() {
-        if (qrRafId) {
-            cancelAnimationFrame(qrRafId);
-            qrRafId = null;
-        }
-        if (qrStream) {
-            qrStream.getTracks().forEach(track => track.stop());
-            qrStream = null;
-        }
-        const video = document.getElementById('qrVideo');
-        if (video) video.srcObject = null;
-    }
-
-    function proceedToPasskeyAuth(sessionId) {
-        clearStatus();
-        scannedSessionId = sessionId;
-
-        const hasPin = Boolean(selectedPasskey && selectedPasskey.serverPk && selectedPasskey.serverPk.hasPin);
-        const toggleEl = document.getElementById('authModeToggle');
-        const pinBtn = document.getElementById('modePasskeyPinBtn');
-
-        if (hasPin) {
-            toggleEl.style.display = 'flex';
-            pinBtn.style.display = 'block';
-            setAuthMode('pin');
-        } else {
-            toggleEl.style.display = 'none';
-            setAuthMode('email');
-        }
-
-        document.getElementById('passkeyAuthSubtitle').textContent =
-            `Passkey: "${selectedPasskey?.serverPk?.name || 'Passkey'}" • Session: ${scannedSessionId}`;
-        document.getElementById('authVerifyInput').value = '';
-        showView('viewPasskeyAuth');
-        setTimeout(() => document.getElementById('authVerifyInput').focus(), 50);
-    }
-
-    function setAuthMode(mode) {
-        authVerifyMode = mode;
-        const pinBtn = document.getElementById('modePasskeyPinBtn');
-        const emailBtn = document.getElementById('modeEmailPassBtn');
-        const label = document.getElementById('authVerifyLabel');
-        const input = document.getElementById('authVerifyInput');
-
-        pinBtn.classList.toggle('active', mode === 'pin');
-        emailBtn.classList.toggle('active', mode === 'email');
-
-        if (mode === 'pin') {
-            label.textContent = "Passkey Password (PIN)";
-            input.placeholder = "Enter Passkey PIN";
-        } else {
-            label.textContent = "Email Password";
-            input.placeholder = "Enter your account password";
-        }
-        clearStatus();
-    }
-
-    document.getElementById('modePasskeyPinBtn').addEventListener('click', () => setAuthMode('pin'));
-    document.getElementById('modeEmailPassBtn').addEventListener('click', () => setAuthMode('email'));
-
-    document.getElementById('manualQrSubmitBtn').addEventListener('click', () => {
-        clearStatus();
-        const raw = document.getElementById('manualQrInput').value;
-        const extracted = extractSessionFromQr(raw);
-        if (!extracted) {
-            showStatus("Please enter a valid 1.html URL or Session ID.", "error");
-            return;
-        }
-        proceedToPasskeyAuth(extracted);
-    });
-
-    document.getElementById('authVerifyInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            document.getElementById('confirmQrLoginBtn').click();
-        }
-    });
-
-    document.getElementById('confirmQrLoginBtn').addEventListener('click', async () => {
-        clearStatus();
-        const secretInput = document.getElementById('authVerifyInput').value.trim();
-        if (!secretInput) {
-            showStatus(authVerifyMode === 'pin' ? "Please enter your Passkey Password (PIN)." : "Please enter your Email Password.", "error");
-            return;
-        }
-
-        const btn = document.getElementById('confirmQrLoginBtn');
-        btn.disabled = true;
-        btn.textContent = "Authorizing...";
-
-        try {
-            await refreshLatestUser();
-            const userObj = latestUserData || activeUser;
-            const { serverPk, localEntry } = selectedPasskey || {};
-
-            // If local passkey exists on this trusted device, verify its secretHash
-            if (localEntry && serverPk && serverPk.secretHash) {
-                const localHash = await sha256Hex(localEntry.secret);
-                if (localHash !== serverPk.secretHash) {
-                    showStatus("Passkey secret mismatch on this device.", "error");
-                    btn.disabled = false;
-                    btn.textContent = "Verify & Login";
-                    return;
-                }
-            }
-
-            if (authVerifyMode === 'pin') {
-                const pinHash = await sha256Hex(`${secretInput}:${serverPk.id}`);
-                if (pinHash !== serverPk.pinHash) {
-                    showStatus("Incorrect Passkey Password (PIN).", "error");
-                    btn.disabled = false;
-                    btn.textContent = "Verify & Login";
-                    return;
-                }
-            } else {
-                if (userObj["Password"] !== secretInput) {
-                    showStatus("Incorrect Email Password.", "error");
-                    btn.disabled = false;
-                    btn.textContent = "Verify & Login";
-                    return;
-                }
-            }
-
-            // Authorize the 1.html session in ASPX Keys so it logs in via Lotus
-            await setDoc(doc(db, "ASPX Keys", scannedSessionId), {
-                "Email": userObj["Email"] || "",
-                "Lotus": userObj["Lotus"] || "",
-                "Created_ON": new Date()
-            }, { merge: true });
-
-            showView('viewQrSuccess');
-        } catch (err) {
-            console.error("QR Passkey authorization error:", err);
-            showStatus("Failed to authorize login. Please try again.", "error");
-        } finally {
-            btn.disabled = false;
-            btn.textContent = "Verify & Login";
-        }
-    });
-
-    /* ================= INIT & LIVE TRUSTED LISTENER ================= */
-    function startTrustedListener() {
-        if (!activeUser || !activeUser["Email"]) {
-            document.getElementById('userEmailDisplay').textContent = "Not signed in";
-            showView('viewSignedOut');
-            return;
-        }
-
-        const activeEmail = String(activeUser["Email"]).trim();
-        const firstName = (activeUser["First Name"] || activeUser["Name"] || "").trim();
-        document.title = firstName ? `Trusted Device - ${firstName}` : "Trusted Device";
-        document.getElementById('userEmailDisplay').textContent = activeEmail;
-
-        const profilePicUrl = activeUser["Profile_Picture"] || activeUser["Profile Picture"];
-        if (profilePicUrl) {
+            const pic = userData["Profile_Picture"] || userData["Profile Picture"];
             const avatar = document.getElementById('userAvatar');
-            avatar.src = profilePicUrl;
-            avatar.style.display = "inline-block";
-        }
+            if (pic) {
+                avatar.src = pic;
+                avatar.style.display = "inline-block";
+            } else {
+                avatar.style.display = "none";
+            }
 
-        latestUserData = activeUser;
-        showView('viewOptions');
+            // 2SV_Email / 2SV_Phone
+            const twoSvHints = [];
+            if (userData["2SV_Email"]) twoSvHints.push(maskEmail(userData["2SV_Email"]));
+            if (userData["2SV_Phone"]) twoSvHints.push(maskPhone(userData["2SV_Phone"]));
+            if (twoSvHints.length > 0) {
+                document.getElementById('card2SVContactText').textContent = twoSvHints.join(' • ');
+                document.getElementById('card2SVContact').style.display = 'block';
+            }
+
+            // Recovery Email / Phone
+            const recHints = [];
+            const recEmail = userData["Recovery_Email"] || userData["Recovery Email"] || userData["RecoveryEmail"];
+            const recPhone = userData["Recovery_Phone"] || userData["Recovery Phone"] || userData["Recovery Mobile"] || userData["Phone Number"];
+            if (recEmail) recHints.push(maskEmail(recEmail));
+            if (recPhone) recHints.push(maskPhone(recPhone));
+            if (recHints.length > 0) {
+                document.getElementById('cardRecoveryContactText').textContent = recHints.join(' • ');
+                document.getElementById('cardRecoveryContact').style.display = 'block';
+            }
+
+            // Kids Parent Rule
+            const isKids = String(userData["Type"] || '').toLowerCase() === "kids" ||
+                           String(userData["Family"] || '').toLowerCase() === "commited" ||
+                           String(userData["Family"] || '').toLowerCase() === "commit" ||
+                           Boolean(userData["Guardian"] || userData["guardian"]);
+            const guardianEmail = userData["Guardian"] || userData["guardian"];
+            if (isKids && guardianEmail) {
+                document.getElementById('cardParentRuleText').textContent = `Guardian (${maskEmail(guardianEmail)}) password enabled.`;
+                document.getElementById('cardParentRule').style.display = 'block';
+            }
+        } catch (err) {
+            console.warn("Summary load error:", err);
+        }
+    }
+
+    function listenForAccount(email) {
+        if (unsubscribeAspx) {
+            unsubscribeAspx();
+            unsubscribeAspx = null;
+        }
+        currentSessionId = null;
+        clearStatus();
+
+        document.getElementById('liveDot').style.display = 'inline-block';
+        document.getElementById('userEmailDisplay').textContent = email;
+        showView('viewIdle');
+        loadAccountSummary(email);
 
         const q = query(
             collection(db, "ASPX Keys"),
-            where("Email", "==", activeEmail),
+            where("Email", "==", email),
             where("User_Active", "==", "True")
         );
 
-        onSnapshot(q, (snapshot) => {
-            const badge = document.getElementById('trustedPendingBadge');
+        unsubscribeAspx = onSnapshot(q, (snapshot) => {
             if (snapshot.empty) {
-                hasPendingTrustedRequest = false;
-                badge.textContent = "Listening";
+                document.title = baseTitle;
                 if (currentSessionId && document.getElementById('viewShowCode').classList.contains('active')) {
                     currentSessionId = null;
-                    showView('viewOptions');
+                    showView('viewIdle');
                     showStatus("Sign-in verified and completed!", "success");
-                } else if (currentSessionId && (document.getElementById('viewPickNumber').classList.contains('active') || document.getElementById('viewIdle').classList.contains('active'))) {
+                } else if (currentSessionId) {
                     currentSessionId = null;
-                    showView('viewOptions');
+                    showView('viewIdle');
                 }
                 return;
             }
@@ -979,19 +590,14 @@
             const finalState = String(data["Final"] || "");
 
             if (finalState.toLowerCase() === "true" && currentSixDigitCode) {
-                hasPendingTrustedRequest = false;
-                badge.textContent = "Code Ready";
                 clearStatus();
+                document.title = baseTitle;
                 document.getElementById('sixDigitCodeDisplay').textContent = currentSixDigitCode;
                 showView('viewShowCode');
             } else if (currentCorrectNumber && finalState !== "Wrong" && finalState !== "Denied") {
-                hasPendingTrustedRequest = true;
-                badge.textContent = "1 Pending";
-                const onQrFlow = ['viewChoosePasskey', 'viewScanQr', 'viewPasskeyAuth', 'viewQrSuccess'].some(
-                    id => document.getElementById(id).classList.contains('active')
-                );
-                if (!onQrFlow && (isNewSession || !document.getElementById('viewPickNumber').classList.contains('active'))) {
+                if (isNewSession || !document.getElementById('viewPickNumber').classList.contains('active')) {
                     clearStatus();
+                    document.title = `(1) Sign-in Request - ${baseTitle}`;
                     renderNumberChoices(currentCorrectNumber);
                     showView('viewPickNumber');
                 }
@@ -1002,7 +608,37 @@
         });
     }
 
-    startTrustedListener();
+    function initTrusted() {
+        const primaryEmail = activeUser && activeUser["Email"] ? String(activeUser["Email"]).trim() : "";
+        if (!primaryEmail && savedAccounts.length === 0) {
+            document.getElementById('userEmailDisplay').textContent = "Not signed in";
+            showView('viewSignedOut');
+            return;
+        }
+
+        const startEmail = primaryEmail || String(savedAccounts[0].email).trim();
+
+        if (savedAccounts.length > 1) {
+            const switcher = document.getElementById('accountSwitcher');
+            switcher.innerHTML = '';
+            savedAccounts.forEach(acc => {
+                if (!acc.email) return;
+                const opt = document.createElement('option');
+                opt.value = acc.email;
+                opt.textContent = acc.firstName ? `${acc.firstName} (${acc.email})` : acc.email;
+                if (acc.email === startEmail) opt.selected = true;
+                switcher.appendChild(opt);
+            });
+            switcher.style.display = 'inline-block';
+            switcher.addEventListener('change', (e) => {
+                listenForAccount(e.target.value);
+            });
+        }
+
+        listenForAccount(startEmail);
+    }
+
+    initTrusted();
 </script>
 </body>
 </html>
