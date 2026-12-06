@@ -57,7 +57,7 @@
             transition: background-color 0.3s ease, color 0.3s ease;
         }
 
-        .container { text-align: center; max-width: 440px; width: 90%; padding: 24px 16px; }
+        .container { text-align: center; max-width: 420px; width: 90%; padding: 24px 16px; }
         h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; }
         p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 20px; line-height: 1.5; }
 
@@ -109,50 +109,6 @@
 
         .view { display: none; }
         .view.active { display: block; }
-
-        .summary-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-
-        .option-card {
-            background: var(--card-bg);
-            border: 1px solid var(--input-border);
-            border-radius: 16px;
-            padding: 16px 18px;
-            text-align: left;
-        }
-
-        .option-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 4px;
-        }
-
-        .option-card h2 {
-            font-size: 15px;
-            margin: 0;
-        }
-
-        .pill-tag {
-            font-size: 11.5px;
-            padding: 2px 9px;
-            border-radius: 999px;
-            background: var(--badge-bg);
-            color: var(--text-secondary);
-            font-weight: 600;
-        }
-
-        .option-card p {
-            font-size: 13px;
-            color: var(--text-secondary);
-            margin: 0;
-            line-height: 1.45;
-        }
 
         .prompt-box {
             background: var(--card-bg);
@@ -233,7 +189,7 @@
         }
 
         .account-select {
-            margin-top: 16px;
+            margin-top: 8px;
             padding: 8px 12px;
             border-radius: 10px;
             border: 1px solid var(--input-border);
@@ -263,42 +219,9 @@
         <button type="button" class="btn" id="goSignInBtn">Sign In</button>
     </div>
 
-    <!-- VIEW 2: Idle / 2SV Status & Live Listener -->
+    <!-- VIEW 2: Idle / Live Listening -->
     <div id="viewIdle" class="view">
-        <div class="summary-list">
-            <div class="option-card">
-                <div class="option-header">
-                    <h2>1. Trusted Device Prompt</h2>
-                    <span class="pill-tag">Listening</span>
-                </div>
-                <p>Keep this page open. Incoming sign-in approval requests for this account will appear here automatically.</p>
-            </div>
-
-            <div class="option-card" id="card2SVContact" style="display: none;">
-                <div class="option-header">
-                    <h2>2-Step Verification Contact</h2>
-                    <span class="pill-tag">Configured</span>
-                </div>
-                <p id="card2SVContactText"></p>
-            </div>
-
-            <div class="option-card" id="cardRecoveryContact" style="display: none;">
-                <div class="option-header">
-                    <h2>Recovery Email / Phone</h2>
-                    <span class="pill-tag">Configured</span>
-                </div>
-                <p id="cardRecoveryContactText"></p>
-            </div>
-
-            <div class="option-card" id="cardParentRule" style="display: none;">
-                <div class="option-header">
-                    <h2>Parent Account Approval</h2>
-                    <span class="pill-tag">Kids Account</span>
-                </div>
-                <p id="cardParentRuleText"></p>
-            </div>
-        </div>
-
+        <p class="subtitle">Waiting for incoming 2-Step Verification requests. Keep this page open while signing in on another device.</p>
         <select id="accountSwitcher" class="account-select" style="display: none;"></select>
     </div>
 
@@ -369,19 +292,6 @@
     function showView(viewId) {
         document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
         document.getElementById(viewId).classList.add('active');
-    }
-
-    function maskEmail(email) {
-        const str = String(email || '').trim();
-        const atIdx = str.indexOf('@');
-        if (atIdx <= 1) return str;
-        return str.slice(0, 2) + '••••' + str.slice(atIdx);
-    }
-
-    function maskPhone(phone) {
-        const str = String(phone || '').trim();
-        if (str.length <= 4) return str;
-        return '•'.repeat(Math.max(4, str.length - 4)) + str.slice(-4);
     }
 
     let activeUser = null;
@@ -487,12 +397,7 @@
         }
     });
 
-    async function loadAccountSummary(email) {
-        // Reset summary cards (TSC is intentionally never loaded or shown on Trusted.html)
-        document.getElementById('card2SVContact').style.display = 'none';
-        document.getElementById('cardRecoveryContact').style.display = 'none';
-        document.getElementById('cardParentRule').style.display = 'none';
-
+    async function loadAccountProfile(email) {
         try {
             const snap = await getDocs(query(collection(db, "UARM"), where("Email", "==", email)));
             if (snap.empty) return;
@@ -510,39 +415,8 @@
             } else {
                 avatar.style.display = "none";
             }
-
-            // 2SV_Email / 2SV_Phone
-            const twoSvHints = [];
-            if (userData["2SV_Email"]) twoSvHints.push(maskEmail(userData["2SV_Email"]));
-            if (userData["2SV_Phone"]) twoSvHints.push(maskPhone(userData["2SV_Phone"]));
-            if (twoSvHints.length > 0) {
-                document.getElementById('card2SVContactText').textContent = twoSvHints.join(' • ');
-                document.getElementById('card2SVContact').style.display = 'block';
-            }
-
-            // Recovery Email / Phone
-            const recHints = [];
-            const recEmail = userData["Recovery_Email"] || userData["Recovery Email"] || userData["RecoveryEmail"];
-            const recPhone = userData["Recovery_Phone"] || userData["Recovery Phone"] || userData["Recovery Mobile"] || userData["Phone Number"];
-            if (recEmail) recHints.push(maskEmail(recEmail));
-            if (recPhone) recHints.push(maskPhone(recPhone));
-            if (recHints.length > 0) {
-                document.getElementById('cardRecoveryContactText').textContent = recHints.join(' • ');
-                document.getElementById('cardRecoveryContact').style.display = 'block';
-            }
-
-            // Kids Parent Rule
-            const isKids = String(userData["Type"] || '').toLowerCase() === "kids" ||
-                           String(userData["Family"] || '').toLowerCase() === "commited" ||
-                           String(userData["Family"] || '').toLowerCase() === "commit" ||
-                           Boolean(userData["Guardian"] || userData["guardian"]);
-            const guardianEmail = userData["Guardian"] || userData["guardian"];
-            if (isKids && guardianEmail) {
-                document.getElementById('cardParentRuleText').textContent = `Guardian (${maskEmail(guardianEmail)}) password enabled.`;
-                document.getElementById('cardParentRule').style.display = 'block';
-            }
         } catch (err) {
-            console.warn("Summary load error:", err);
+            console.warn("Profile load error:", err);
         }
     }
 
@@ -557,7 +431,7 @@
         document.getElementById('liveDot').style.display = 'inline-block';
         document.getElementById('userEmailDisplay').textContent = email;
         showView('viewIdle');
-        loadAccountSummary(email);
+        loadAccountProfile(email);
 
         const q = query(
             collection(db, "ASPX Keys"),
