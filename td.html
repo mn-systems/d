@@ -23,7 +23,6 @@
             --error-text: #d93025;
             --card-bg: #fafafa;
             --success-text: #137333;
-            --dot-live: #1e8e3e;
         }
 
         body.dark {
@@ -42,7 +41,6 @@
             --error-text: #ff8a80;
             --card-bg: #111111;
             --success-text: #81c995;
-            --dot-live: #34a853;
         }
 
         body {
@@ -58,16 +56,16 @@
         }
 
         .container { text-align: center; max-width: 420px; width: 90%; padding: 24px 16px; }
-        h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; }
-        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 20px; line-height: 1.5; }
+        h1 { font-size: 26px; font-weight: 600; margin-bottom: 14px; }
+        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 18px; line-height: 1.5; }
 
-        .account-bar {
+        .user-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
             background: var(--badge-bg);
-            padding: 5px 14px 5px 8px;
+            padding: 5px 14px 5px 6px;
             border-radius: 24px;
             font-size: 14px;
             color: var(--badge-text);
@@ -75,7 +73,7 @@
             font-weight: 500;
         }
 
-        .account-bar img {
+        .user-badge img {
             width: 24px;
             height: 24px;
             border-radius: 50%;
@@ -83,25 +81,11 @@
             display: none;
         }
 
-        .live-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--dot-live);
-            display: inline-block;
-            animation: liveBlink 1.8s ease-in-out infinite;
-        }
-
-        @keyframes liveBlink {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.45; transform: scale(0.82); }
-        }
-
         .status-text {
             display: none;
             font-size: 13.5px;
             margin-bottom: 16px;
-            text-align: left;
+            text-align: center;
             line-height: 1.4;
         }
         .status-text.error { display: block; color: var(--error-text); }
@@ -115,7 +99,7 @@
             border: 1px solid var(--input-border);
             border-radius: 18px;
             padding: 20px;
-            margin-bottom: 12px;
+            margin-top: 4px;
         }
 
         .prompt-tag {
@@ -187,17 +171,6 @@
             color: var(--btn-sec-text);
             border: 1px solid var(--input-border);
         }
-
-        .account-select {
-            margin-top: 8px;
-            padding: 8px 12px;
-            border-radius: 10px;
-            border: 1px solid var(--input-border);
-            background: var(--bg-color);
-            color: var(--text-primary);
-            font-size: 13px;
-            outline: none;
-        }
     </style>
 </head>
 <body>
@@ -205,25 +178,20 @@
 <div class="container">
     <h1>Trusted Device</h1>
 
-    <div class="account-bar">
-        <span class="live-dot" id="liveDot" style="display: none;"></span>
+    <div class="user-badge">
         <img id="userAvatar" alt="Profile Picture" />
-        <span id="userEmailDisplay">Checking active account...</span>
+        <span id="userEmailDisplay">Loading...</span>
     </div>
 
     <div id="statusMsg" class="status-text" role="alert"></div>
 
     <!-- VIEW 1: No Active Account -->
     <div id="viewSignedOut" class="view">
-        <p class="subtitle">Sign in on this device first to use it as a Trusted Device for 2-Step Verification.</p>
         <button type="button" class="btn" id="goSignInBtn">Sign In</button>
     </div>
 
-    <!-- VIEW 2: Idle / Live Listening -->
-    <div id="viewIdle" class="view">
-        <p class="subtitle">Waiting for incoming 2-Step Verification requests. Keep this page open while signing in on another device.</p>
-        <select id="accountSwitcher" class="account-select" style="display: none;"></select>
-    </div>
+    <!-- VIEW 2: Idle (clean, no extra text) -->
+    <div id="viewIdle" class="view"></div>
 
     <!-- VIEW 3: Choose Correct 2-Digit Number from 3 Options -->
     <div id="viewPickNumber" class="view">
@@ -297,13 +265,9 @@
     let activeUser = null;
     try { activeUser = JSON.parse(localStorage.getItem('active_user') || 'null'); } catch { activeUser = null; }
 
-    let savedAccounts = [];
-    try { savedAccounts = JSON.parse(localStorage.getItem('saved_accounts') || '[]'); } catch { savedAccounts = []; }
-
     let currentSessionId = null;
     let currentCorrectNumber = '';
     let currentSixDigitCode = '';
-    let unsubscribeAspx = null;
     let baseTitle = "Trusted Device";
 
     document.getElementById('goSignInBtn').addEventListener('click', () => {
@@ -397,41 +361,45 @@
         }
     });
 
-    async function loadAccountProfile(email) {
+    async function loadUserAvatar(email) {
         try {
             const snap = await getDocs(query(collection(db, "UARM"), where("Email", "==", email)));
             if (snap.empty) return;
-
             const userData = snap.docs[0].data();
-            const firstName = (userData["First Name"] || userData["Name"] || "").trim();
-            baseTitle = firstName ? `Trusted Device - ${firstName}` : "Trusted Device";
-            document.title = baseTitle;
-
             const pic = userData["Profile_Picture"] || userData["Profile Picture"];
-            const avatar = document.getElementById('userAvatar');
             if (pic) {
+                const avatar = document.getElementById('userAvatar');
                 avatar.src = pic;
                 avatar.style.display = "inline-block";
-            } else {
-                avatar.style.display = "none";
             }
         } catch (err) {
-            console.warn("Profile load error:", err);
+            console.warn("Avatar load error:", err);
         }
     }
 
-    function listenForAccount(email) {
-        if (unsubscribeAspx) {
-            unsubscribeAspx();
-            unsubscribeAspx = null;
+    function initTrusted() {
+        if (!activeUser || !activeUser["Email"]) {
+            document.getElementById('userEmailDisplay').textContent = "Not signed in";
+            showView('viewSignedOut');
+            return;
         }
-        currentSessionId = null;
-        clearStatus();
 
-        document.getElementById('liveDot').style.display = 'inline-block';
+        const email = String(activeUser["Email"]).trim();
+        const firstName = (activeUser["First Name"] || activeUser["Name"] || "").trim();
+        baseTitle = firstName ? `Trusted Device - ${firstName}` : "Trusted Device";
+        document.title = baseTitle;
         document.getElementById('userEmailDisplay').textContent = email;
+
+        const localPic = activeUser["Profile_Picture"] || activeUser["Profile Picture"];
+        if (localPic) {
+            const avatar = document.getElementById('userAvatar');
+            avatar.src = localPic;
+            avatar.style.display = "inline-block";
+        } else {
+            loadUserAvatar(email);
+        }
+
         showView('viewIdle');
-        loadAccountProfile(email);
 
         const q = query(
             collection(db, "ASPX Keys"),
@@ -439,7 +407,7 @@
             where("User_Active", "==", "True")
         );
 
-        unsubscribeAspx = onSnapshot(q, (snapshot) => {
+        onSnapshot(q, (snapshot) => {
             if (snapshot.empty) {
                 document.title = baseTitle;
                 if (currentSessionId && document.getElementById('viewShowCode').classList.contains('active')) {
@@ -480,36 +448,6 @@
             console.error("Trusted listener error:", err);
             showStatus("Unable to listen for verification requests.", "error");
         });
-    }
-
-    function initTrusted() {
-        const primaryEmail = activeUser && activeUser["Email"] ? String(activeUser["Email"]).trim() : "";
-        if (!primaryEmail && savedAccounts.length === 0) {
-            document.getElementById('userEmailDisplay').textContent = "Not signed in";
-            showView('viewSignedOut');
-            return;
-        }
-
-        const startEmail = primaryEmail || String(savedAccounts[0].email).trim();
-
-        if (savedAccounts.length > 1) {
-            const switcher = document.getElementById('accountSwitcher');
-            switcher.innerHTML = '';
-            savedAccounts.forEach(acc => {
-                if (!acc.email) return;
-                const opt = document.createElement('option');
-                opt.value = acc.email;
-                opt.textContent = acc.firstName ? `${acc.firstName} (${acc.email})` : acc.email;
-                if (acc.email === startEmail) opt.selected = true;
-                switcher.appendChild(opt);
-            });
-            switcher.style.display = 'inline-block';
-            switcher.addEventListener('change', (e) => {
-                listenForAccount(e.target.value);
-            });
-        }
-
-        listenForAccount(startEmail);
     }
 
     initTrusted();
