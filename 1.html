@@ -28,7 +28,7 @@
             --text-secondary: #aaaaaa;
             --input-border: #3a3a3a;
             --input-focus: #ffffff;
-            --input-bg: #000000; /* Inner input background is set to black */
+            --input-bg: #000000;
             --btn-bg: #ffffff;
             --btn-text: #000000;
             --btn-hover: #e0e0e0;
@@ -49,10 +49,19 @@
         }
 
         .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
+
+        .top-label {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
         
-        h1 { font-size: 32px; font-weight: 600; margin-bottom: 10px; color: var(--text-primary); }
+        h1 { font-size: 30px; font-weight: 600; margin: 0 0 10px; color: var(--text-primary); }
         
-        p.subtitle { color: var(--text-secondary); font-size: 15px; margin-bottom: 24px; line-height: 1.5; }
+        p.subtitle { color: var(--text-secondary); font-size: 15px; margin: 0 0 24px; line-height: 1.5; }
 
         .error-banner {
             display: none;
@@ -149,8 +158,9 @@
 <body>
 
 <div class="container">
-    <h1>Sign in</h1>
-    <p class="subtitle">Use your Email ID or Phone Number. The account will be added to this <span id="deviceType">Desktop</span> and available for our product and services</p>
+    <div class="top-label">Sign in</div>
+    <h1>Good to Have You Here</h1>
+    <p class="subtitle">Continue with your email or Phone Number to access our Product &amp; Services</p>
 
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
@@ -166,7 +176,7 @@
     <button class="btn" id="continueBtn">Continue</button>
     
     <div class="links">
-        <a href="http://knox-app.github.io/cloud/links/task#new-account">Create a New Account</a>
+        <a href="https://knox-app.github.io/cloud/links/task#new-account">Create a New Account</a>
         <a id="accountChooserLink" href="3.html" style="display: none;">Choose an existing account</a>
     </div>
 </div>
@@ -220,23 +230,6 @@
                 document.getElementById('continueBtn').click();
             }
         });
-    }
-
-    /* ================= DEVICE TYPE DETECTION ================= */
-    function getDeviceType() {
-        const ua = navigator.userAgent || "";
-        const isIPadOS = /Macintosh/i.test(ua) && navigator.maxTouchPoints > 1;
-        const isTablet = isIPadOS || /iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
-        const isPhone = /Mobi|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) || (/Android/i.test(ua) && /Mobile/i.test(ua));
-
-        if (isTablet) return "Tablet";
-        if (isPhone) return "Phone";
-        return "Desktop";
-    }
-
-    const deviceTypeEl = document.getElementById('deviceType');
-    if (deviceTypeEl) {
-        deviceTypeEl.textContent = getDeviceType();
     }
 
     /* ================= DMID & LOCAL ACCOUNT HELPERS ================= */
@@ -321,7 +314,7 @@
     }
 
     function isDmidValidInUserDoc(localDmid, userData) {
-        if (!localDmid) return true; // Legacy sessions without DMID stay intact until verify.html issues one
+        if (!localDmid) return true;
         const dmidList = Array.isArray(userData["DMID"]) ? userData["DMID"] : [];
         return dmidList.some(entry => entry && String(entry["ID"] || '').trim() === String(localDmid).trim());
     }
@@ -384,15 +377,13 @@
     const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
 
     /* ================= URL BUILDERS ================= */
+    // Continue is stored in ASPX Keys/<session> and NOT sent in 2.html URL
     function buildStep2Url() {
-        let redirectUrl = `2.html?session=${encodeURIComponent(session)}&continue=${encodeURIComponent(continueUrl)}`;
-        if (provider) {
-            redirectUrl += `&provider=${encodeURIComponent(provider)}`;
-        }
-        if (theme) {
-            redirectUrl += `&theme=${encodeURIComponent(theme)}`;
-        }
-        return redirectUrl;
+        const p = new URLSearchParams();
+        p.set('session', session);
+        if (provider) p.set('provider', provider);
+        if (theme) p.set('theme', theme);
+        return `2.html?${p.toString()}`;
     }
 
     function buildFindUrl() {
@@ -547,7 +538,7 @@
                         return true;
                     }
 
-                    // If Email is already present in ASPX Keys, redirect directly to 2.html (without Lotus)
+                    // If Email is already present in ASPX Keys, redirect directly to 2.html (without Lotus or Continue in URL)
                     if (sessionData["Email"] && String(sessionData["Email"]).trim() !== "") {
                         await Promise.all([cleanupPromise, dmidSyncPromise]);
                         window.location.href = buildStep2Url();
@@ -568,28 +559,11 @@
         }
     }
 
-    // 3. Auto Login Checks (Passwordless & Lotus Link - separate purpose)
+    // 3. Auto Login Checks (Lotus Link only; ?env= removed)
     async function checkAutoLogins(alreadyRedirecting) {
         if (alreadyRedirecting) return;
 
         try {
-            if (urlParams.get('env') === 'safeopt' && urlParams.get('e') && urlParams.get('p')) {
-                const email = urlParams.get('e');
-                const pass = urlParams.get('p');
-                
-                const q = query(collection(db, "UARM"), where("Email", "==", email), where("Password", "==", pass));
-                const querySnapshot = await getDocs(q);
-                
-                if (!querySnapshot.empty) {
-                    const userData = querySnapshot.docs[0].data();
-                    saveAccountAndLogin(userData);
-                    window.location.href = continueUrl;
-                    return;
-                } else {
-                    showError("Invalid passwordless login link.");
-                }
-            }
-
             const lotusId = urlParams.get('lotus') || urlParams.get('Lotus');
             if (lotusId) {
                 document.getElementById('continueBtn').innerText = "Logging in...";
@@ -701,7 +675,7 @@
                 return;
             }
 
-            // Store Email and Continue in ASPX Keys, then redirect to 2.html without Lotus
+            // Store Email and Continue in ASPX Keys, then redirect to 2.html without Lotus or Continue in URL
             await setDoc(doc(db, "ASPX Keys", session), {
                 Email: foundEmail,
                 Continue: continueUrl,
