@@ -19,8 +19,9 @@
             --btn-hover: #333333;
             --btn-sec-bg: #f3f3f3;
             --btn-sec-text: #111111;
-            --badge-bg: #f0f0f0;
-            --badge-text: #333333;
+            --capsule-bg: #f8f9fa;
+            --capsule-border: #e0e0e0;
+            --capsule-text: #222222;
             --link-color: #0066cc;
             --modal-bg: #ffffff;
             --overlay-bg: rgba(0, 0, 0, 0.5);
@@ -42,8 +43,9 @@
             --btn-hover: #e0e0e0;
             --btn-sec-bg: #1c1c1c;
             --btn-sec-text: #ffffff;
-            --badge-bg: #222222;
-            --badge-text: #dddddd;
+            --capsule-bg: #141414;
+            --capsule-border: #2e2e2e;
+            --capsule-text: #eeeeee;
             --link-color: #4da3ff;
             --modal-bg: #212121;
             --overlay-bg: rgba(0, 0, 0, 0.72);
@@ -66,28 +68,45 @@
         }
 
         .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
-        h1 { font-size: 28px; font-weight: 600; margin-bottom: 15px; color: var(--text-primary); }
+        h1 { font-size: 26px; font-weight: 600; margin: 0 0 14px; color: var(--text-primary); }
         
         .user-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            background: var(--badge-bg);
-            padding: 4px 14px 4px 6px;
-            border-radius: 20px;
+            gap: 10px;
+            background: var(--capsule-bg);
+            border: 1px solid var(--capsule-border);
+            padding: 6px 16px 6px 8px;
+            border-radius: 999px;
             font-size: 14px;
-            color: var(--badge-text);
-            margin-bottom: 20px;
+            color: var(--capsule-text);
+            margin-bottom: 16px;
             font-weight: 500;
+            max-width: 100%;
+            box-sizing: border-box;
         }
 
         .user-badge img {
-            width: 24px;
-            height: 24px;
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             object-fit: cover;
             display: none;
+            flex-shrink: 0;
+        }
+
+        .user-badge span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        p.subtitle {
+            color: var(--text-secondary);
+            font-size: 14.5px;
+            margin: 0 0 22px;
+            line-height: 1.5;
         }
 
         .blocked-banner {
@@ -183,7 +202,7 @@
         }
 
         .btn-secondary:hover:not(:disabled) {
-            background: var(--badge-bg);
+            opacity: 0.9;
         }
 
         .links {
@@ -271,12 +290,14 @@
 <body>
 
 <div class="container">
-    <h1>Welcome</h1>
+    <h1 id="greetingHeading">Good Morning</h1>
     
     <div class="user-badge">
         <img id="userAvatar" alt="Profile Picture" />
         <span id="userEmailDisplay">Loading...</span>
     </div>
+
+    <p class="subtitle">Enter your password to verify your identity and access your account.</p>
 
     <div class="blocked-banner" id="blockedBanner"></div>
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
@@ -347,6 +368,46 @@
     let currentUserDocId = null;
     let currentUserData = null;
     let matchedDevicePasskey = null;
+
+    /* ================= DYNAMIC GREETING & BIRTHDAY ================= */
+    function isBirthdayToday(dobRaw) {
+        const dob = String(dobRaw || '').trim();
+        if (!dob) return false;
+        const now = new Date();
+        const todayDay = now.getDate();
+        const todayMonth = now.getMonth() + 1;
+
+        // DD/MM/YYYY or DD-MM-YYYY (e.g. "17/12/2001")
+        let match = dob.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (match) {
+            return parseInt(match[1], 10) === todayDay && parseInt(match[2], 10) === todayMonth;
+        }
+
+        // YYYY-MM-DD or YYYY/MM/DD
+        match = dob.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+        if (match) {
+            return parseInt(match[3], 10) === todayDay && parseInt(match[2], 10) === todayMonth;
+        }
+
+        return false;
+    }
+
+    function getTimeGreeting() {
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 12) return "Good Morning";
+        if (hour >= 12 && hour < 17) return "Good Afternoon";
+        return "Good Evening";
+    }
+
+    function updateGreeting(firstName = '', dob = '') {
+        const greetingEl = document.getElementById('greetingHeading');
+        if (!greetingEl) return;
+
+        const baseGreeting = isBirthdayToday(dob) ? "Happy Birthday" : getTimeGreeting();
+        greetingEl.textContent = firstName ? `${baseGreeting}, ${firstName}` : baseGreeting;
+    }
+
+    updateGreeting();
 
     /* ================= INLINE ERROR HELPERS ================= */
     const errorEl = document.getElementById('errorMessage');
@@ -491,7 +552,6 @@
     function buildStep1Url() {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
-        if (hasContinueParam) p.set('continue', continueUrl);
         if (provider) p.set('provider', provider);
         if (theme) p.set('theme', theme);
         const qs = p.toString();
@@ -501,7 +561,6 @@
     function buildVerifyUrl() {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
-        if (continueUrl) p.set('continue', continueUrl);
         if (provider) p.set('provider', provider);
         if (theme) p.set('theme', theme);
         return `verify.html?${p.toString()}`;
@@ -606,7 +665,6 @@
     function buildPasskeyPageUrl(extra = {}) {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
-        if (continueUrl) p.set('continue', continueUrl);
         if (provider) p.set('provider', provider);
         if (theme) p.set('theme', theme);
         Object.entries(extra).forEach(([k, v]) => {
@@ -617,8 +675,10 @@
 
     function applyUserUi(userData) {
         const firstName = (userData["First Name"] || userData["Name"] || "").trim();
-        document.title = firstName ? `Hi, ${firstName}` : "Hi";
+        const dob = userData["Date of Birth"] || userData["DOB"] || "";
+        updateGreeting(firstName, dob);
 
+        document.title = firstName ? `Hi, ${firstName}` : "Hi";
         document.getElementById('userEmailDisplay').innerText = userData["Email"] || userData["Phone Number"] || "";
 
         const profilePicUrl = userData["Profile_Picture"] || userData["Profile Picture"];
@@ -648,12 +708,14 @@
 
             const sessionData = sessionSnap.data();
 
-            // Use stored Continue from ASPX Keys if not explicitly overridden by URL
-            if (!hasContinueParam && sessionData["Continue"]) {
+            // Read Continue from ASPX Keys (only fallback to URL param if ASPX Keys doesn't have one)
+            if (sessionData["Continue"]) {
                 continueUrl = sessionData["Continue"];
+            } else if (hasContinueParam) {
+                await setDoc(sessionRef, { Continue: continueUrl }, { merge: true });
             }
 
-            // 1. If Lotus is in ASPX Keys (internal login), bypass password & send to verify.html (to handle 2SV/DMID key)
+            // 1. If Lotus is in ASPX Keys (internal login), bypass password & send to verify.html
             const lotusFromAspx = sessionData["Lotus"] ? String(sessionData["Lotus"]).trim() : "";
             if (lotusFromAspx) {
                 const loginBtn = document.getElementById('loginBtn');
@@ -697,7 +759,6 @@
                 const q = query(collection(db, "UARM"), where("Phone Number", "==", phoneFromAspx));
                 querySnapshot = await getDocs(q);
 
-                // If phone links to multiple accounts, send to find?session=<id>&get=email
                 if (querySnapshot.size > 1) {
                     window.location.href = buildFindUrl('email');
                     return;
@@ -815,7 +876,6 @@
     }
 
     async function completeAuthenticatedLogin(methodLabel = "password", extraUserUpdates = {}) {
-        // BLOCK CHECK: Stop login & alert Guardian if account is blocked
         const isBlocked = Boolean(currentUserData["Blocked"]) || currentUserData["Account_Status"] === "blocked";
         if (isBlocked) {
             await handleBlockedAccountAttempt(methodLabel);
@@ -827,7 +887,6 @@
             Object.assign(currentUserData, extraUserUpdates);
         }
 
-        // Update ASPX Keys with verified status & Email/Continue, then ALWAYS redirect to verify.html (whether 2SV is ON or OFF)
         await setDoc(doc(db, "ASPX Keys", session), {
             "Email": currentUserData["Email"] || "",
             "Continue": continueUrl,
