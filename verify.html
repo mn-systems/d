@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -131,33 +132,11 @@
             background: var(--card-hover);
         }
 
-        .method-btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .method-text {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-        }
-
-        .method-title {
-            font-size: 14.5px;
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .method-desc {
-            font-size: 12.5px;
-            color: var(--text-secondary);
-        }
-
-        .method-chevron {
-            font-size: 18px;
-            color: var(--text-secondary);
-            flex-shrink: 0;
-        }
+        .method-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .method-text { display: flex; flex-direction: column; gap: 3px; }
+        .method-title { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
+        .method-desc { font-size: 12.5px; color: var(--text-secondary); }
+        .method-chevron { font-size: 18px; color: var(--text-secondary); flex-shrink: 0; }
 
         .input-group { position: relative; margin-bottom: 12px; text-align: left; }
         .input-group label {
@@ -259,11 +238,7 @@
             65% { transform: translateY(0); }
         }
 
-        .waiting-title {
-            font-size: 18px;
-            font-weight: 600;
-            margin: 0;
-        }
+        .waiting-title { font-size: 18px; font-weight: 600; margin: 0; }
 
         .number-pill {
             display: inline-flex;
@@ -345,7 +320,7 @@
 
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
-    <!-- VIEW 0: Completing / Securing Device (shown while loading or when 2SV is OFF) -->
+    <!-- VIEW 0: Securing Device -->
     <div id="viewSecuring" class="view active">
         <div class="lock-stage">
             <div class="lock-ring">
@@ -364,7 +339,6 @@
     <div id="viewMethods" class="view">
         <p class="subtitle">Choose how you want to verify your sign-in:</p>
         <div class="method-list">
-            <!-- 1. Trusted Device -->
             <button type="button" class="method-btn" id="methodTrustedBtn">
                 <div class="method-text">
                     <span class="method-title">Trusted Device</span>
@@ -373,7 +347,6 @@
                 <span class="method-chevron">›</span>
             </button>
 
-            <!-- 2. Recovery Email / Phone Number -->
             <button type="button" class="method-btn" id="methodRecoveryContactBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title">Recovery Email / Phone Number</span>
@@ -382,7 +355,6 @@
                 <span class="method-chevron">›</span>
             </button>
 
-            <!-- 3. Security Codes (TSC) -->
             <button type="button" class="method-btn" id="methodTscBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title">Security Codes</span>
@@ -391,7 +363,6 @@
                 <span class="method-chevron">›</span>
             </button>
 
-            <!-- 4. Parent Account Password (Only for Kids Account) -->
             <button type="button" class="method-btn" id="methodParentPasswordBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title">Parent Account Password</span>
@@ -400,7 +371,6 @@
                 <span class="method-chevron">›</span>
             </button>
 
-            <!-- 5. Two Step Verification Email or Phone (2SV_Email / 2SV_Phone) -->
             <button type="button" class="method-btn" id="method2SVContactBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title">2-Step Verification Email or Phone</span>
@@ -409,7 +379,6 @@
                 <span class="method-chevron">›</span>
             </button>
 
-            <!-- Optional Passkey if available on this device -->
             <button type="button" class="method-btn" id="methodPasskeyBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title" id="passkeyMethodTitle">Device Passkey</span>
@@ -420,7 +389,7 @@
         </div>
     </div>
 
-    <!-- VIEW 2: Protected Waiting Screen (Lock Animation SVG + Waiting For Response) -->
+    <!-- VIEW 2: Protected Waiting Screen -->
     <div id="viewWaiting" class="view">
         <div class="lock-stage">
             <div class="lock-ring">
@@ -440,7 +409,7 @@
         </div>
     </div>
 
-    <!-- VIEW 3: 6-Digit Code Verification (After Trusted Device sets Final=True) -->
+    <!-- VIEW 3: 6-Digit Code Verification -->
     <div id="viewSixDigitCode" class="view">
         <p class="subtitle">Enter the 6-digit verification code shown on your Trusted Device.</p>
         <div class="input-group">
@@ -492,7 +461,7 @@
         </div>
     </div>
 
-    <!-- VIEW 7: 2-Step Verification Email / Phone (2SV_Email / 2SV_Phone) -->
+    <!-- VIEW 7: 2-Step Verification Email / Phone -->
     <div id="view2SVContact" class="view">
         <p class="subtitle" id="twoSvPromptDesc">Enter your 2-Step Verification Email or Phone Number.</p>
         <div class="input-group">
@@ -546,8 +515,7 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const session = (urlParams.get('session') || '').trim();
-    const hasContinueParam = urlParams.has('continue') && urlParams.get('continue').trim() !== '';
-    let continueUrl = hasContinueParam ? urlParams.get('continue') : '4.html';
+    let continueUrl = '4.html';
     const provider = urlParams.get('provider') || '';
     const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
 
@@ -556,6 +524,30 @@
     let matchedDevicePasskey = null;
     let unsubscribeSession = null;
     let currentSixDigitCode = '';
+
+    /* ================= USRP HELPERS ================= */
+    function readUsrpMap() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('usrp_sessions') || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch { return {}; }
+    }
+
+    function getLocalUsrp(sessionId) {
+        const map = readUsrpMap();
+        return map[sessionId] ? String(map[sessionId]).trim() : '';
+    }
+
+    function clearLocalSession(sessionId) {
+        const map = readUsrpMap();
+        if (map[sessionId]) {
+            delete map[sessionId];
+            localStorage.setItem('usrp_sessions', JSON.stringify(map));
+        }
+        if (localStorage.getItem('active_session_id') === sessionId) {
+            localStorage.removeItem('active_session_id');
+        }
+    }
 
     /* ================= LIVE THEME ================= */
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -592,7 +584,6 @@
     function buildStep1Url() {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
-        if (hasContinueParam) p.set('continue', continueUrl);
         if (provider) p.set('provider', provider);
         if (theme) p.set('theme', theme);
         const qs = p.toString();
@@ -602,7 +593,6 @@
     function buildStep2Url() {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
-        if (continueUrl) p.set('continue', continueUrl);
         if (provider) p.set('provider', provider);
         if (theme) p.set('theme', theme);
         return `2.html?${p.toString()}`;
@@ -612,7 +602,6 @@
         return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
     }
 
-    /* ================= 50-DIGIT ALPHANUMERIC DMID GENERATOR & DEVICE INFO ================= */
     function generateDMID50() {
         const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
         const length = 50;
@@ -657,9 +646,7 @@
     }
 
     function detectDeviceName() {
-        const browser = detectBrowser();
-        const os = detectOS();
-        return `${browser} on ${os}`;
+        return `${detectBrowser()} on ${detectOS()}`;
     }
 
     function readDmidMap() {
@@ -721,7 +708,6 @@
         const newDmid = generateDMID50();
         const previousLocalDmid = getExistingLocalDmid(userEmail);
 
-        // Build DMID array entry matching Firestore schema: ID, LoggedinSince, Name, OS
         const existingDmids = Array.isArray(currentUserData["DMID"]) ? currentUserData["DMID"] : [];
         const filteredDmids = previousLocalDmid
             ? existingDmids.filter(item => item && String(item["ID"] || '').trim() !== previousLocalDmid)
@@ -748,7 +734,7 @@
         currentUserData["localDmid"] = newDmid;
         Object.assign(currentUserData, extraUserUpdates);
 
-        // Store DMID & user info locally
+        // Save DMID & user info locally
         const dmidMap = readDmidMap();
         if (emailKey) {
             dmidMap[emailKey] = newDmid;
@@ -768,7 +754,9 @@
         localStorage.setItem('saved_accounts', JSON.stringify(accounts));
         localStorage.setItem('active_user', JSON.stringify(currentUserData));
 
+        // Delete ASPX Keys session in Firestore AND delete session + U_sec locally
         if (session) {
+            clearLocalSession(session);
             try {
                 await deleteDoc(doc(db, "ASPX Keys", session));
             } catch (err) {
@@ -808,7 +796,6 @@
     }
 
     function setupAvailableMethods() {
-        // 2. Recovery Email / Phone Number
         const { emails: recEmails, phones: recPhones } = getRecoveryContacts(currentUserData);
         if (recEmails.length > 0 || recPhones.length > 0) {
             const hints = [];
@@ -819,7 +806,6 @@
             document.getElementById('methodRecoveryContactBtn').style.display = 'flex';
         }
 
-        // 3. Temporary Security Codes (TSC)
         const tscList = Array.isArray(currentUserData["TSC"])
             ? currentUserData["TSC"].map(c => String(c || '').trim()).filter(Boolean)
             : [];
@@ -827,7 +813,6 @@
             document.getElementById('methodTscBtn').style.display = 'flex';
         }
 
-        // 4. Parent Account Password (Only for Kids Account)
         const guardianEmail = (currentUserData["Guardian"] || currentUserData["guardian"] || "").trim();
         if (isKidsAccount(currentUserData) && guardianEmail) {
             const maskedGuardian = maskEmail(guardianEmail);
@@ -836,7 +821,6 @@
             document.getElementById('methodParentPasswordBtn').style.display = 'flex';
         }
 
-        // 5. Two Step Verification Email or Phone (2SV_Email / 2SV_Phone)
         const twoSvEmail = String(currentUserData["2SV_Email"] || "").trim();
         const twoSvPhone = String(currentUserData["2SV_Phone"] || "").trim();
         if (twoSvEmail || twoSvPhone) {
@@ -848,7 +832,6 @@
             document.getElementById('method2SVContactBtn').style.display = 'flex';
         }
 
-        // Optional Passkey if available on this device
         const serverPasskeys = Array.isArray(currentUserData["Passkeys"]) ? currentUserData["Passkeys"] : [];
         let localPasskeys = [];
         try { localPasskeys = JSON.parse(localStorage.getItem('custom_passkeys') || '[]'); } catch { localPasskeys = []; }
@@ -880,40 +863,65 @@
             }
 
             const sessionData = sessionSnap.data();
-            if (!hasContinueParam && sessionData["Continue"]) {
+
+            // USRP Check: validate U_sec against localStorage
+            const serverUSec = sessionData["U_sec"] ? String(sessionData["U_sec"]).trim() : "";
+            const localUSec = getLocalUsrp(session);
+
+            if (serverUSec && (!localUSec || localUSec !== serverUSec)) {
+                document.getElementById('securingTitle').textContent = "Session Blocked";
+                document.getElementById('userEmailDisplay').textContent = "Untrusted Device";
+                showError("Security verification failed: unrecognized device session.");
+                return;
+            }
+
+            if (sessionData["Continue"]) {
                 continueUrl = sessionData["Continue"];
             }
 
-            const email = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
+            // ASPX Keys["Email"] holds the UARM Document ID
+            const storedIdOrEmail = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
             const hasInternalLotus = Boolean(sessionData["Lotus"] && String(sessionData["Lotus"]).trim() !== "");
             const isAuthVerified = String(sessionData["Auth_Verified"] || "").toLowerCase() === "true";
 
-            if (!email && !hasInternalLotus) {
+            if (!storedIdOrEmail && !hasInternalLotus) {
                 window.location.href = buildStep1Url();
                 return;
             }
 
-            // Ensure user passed step 2 (password/passkey/internal lotus) before verifying
             if (!isAuthVerified && !hasInternalLotus) {
                 window.location.href = buildStep2Url();
                 return;
             }
 
-            const snap = email
-                ? await getDocs(query(collection(db, "UARM"), where("Email", "==", email)))
-                : await getDocs(query(collection(db, "UARM"), where("Lotus", "==", String(sessionData["Lotus"]).trim())));
+            if (storedIdOrEmail) {
+                const uarmSnap = await getDoc(doc(db, "UARM", storedIdOrEmail));
+                if (uarmSnap.exists()) {
+                    currentUserDocId = uarmSnap.id;
+                    currentUserData = uarmSnap.data();
+                } else {
+                    const qSnap = await getDocs(query(collection(db, "UARM"), where("Email", "==", storedIdOrEmail)));
+                    if (!qSnap.empty) {
+                        currentUserDocId = qSnap.docs[0].id;
+                        currentUserData = qSnap.docs[0].data();
+                    }
+                }
+            } else if (hasInternalLotus) {
+                const qSnap = await getDocs(query(collection(db, "UARM"), where("Lotus", "==", String(sessionData["Lotus"]).trim())));
+                if (!qSnap.empty) {
+                    currentUserDocId = qSnap.docs[0].id;
+                    currentUserData = qSnap.docs[0].data();
+                }
+            }
 
-            if (snap.empty) {
+            if (!currentUserData) {
                 showError("No user found from this Credentials");
                 return;
             }
 
-            currentUserDocId = snap.docs[0].id;
-            currentUserData = snap.docs[0].data();
-
             const firstName = (currentUserData["First Name"] || currentUserData["Name"] || "").trim();
             document.title = firstName ? `Hi, ${firstName}` : "Verification";
-            document.getElementById('userEmailDisplay').textContent = currentUserData["Email"] || email;
+            document.getElementById('userEmailDisplay').textContent = currentUserData["Email"] || "";
 
             const profilePicUrl = currentUserData["Profile_Picture"] || currentUserData["Profile Picture"];
             if (profilePicUrl) {
@@ -926,14 +934,12 @@
                 String(currentUserData["2SV"] || "").trim().toLowerCase() === "true" ||
                 currentUserData["2SV"] === true;
 
-            // If 2SV is OFF (or internal Lotus login), store DMID key immediately & complete login
             if (!is2SVEnabled || hasInternalLotus) {
                 document.getElementById('securingTitle').textContent = "Securing your device...";
                 await finalizeLogin();
                 return;
             }
 
-            // 2SV is ON: show verification methods
             document.getElementById('pageHeading').textContent = "2-Step Verification";
             setupAvailableMethods();
 
@@ -1356,3 +1362,4 @@
 </script>
 </body>
 </html>
+```
