@@ -67,7 +67,7 @@
       z-index: 99999;
     }
 
-    /* Video Engines */
+    /* Video Engine */
     video {
       position: absolute;
       inset: 0;
@@ -80,22 +80,6 @@
     }
     video.switching { opacity: 0.25; }
     video.fill-screen { object-fit: cover !important; }
-
-    /* Precast Dual-Video Layer */
-    .precast-video-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      z-index: 4;
-      background: #000;
-      display: none;
-      opacity: 1;
-      transition: opacity 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-      pointer-events: none;
-    }
-    .precast-video-layer.fill-screen { object-fit: cover !important; }
 
     /* YouTube Trailer Host */
     #ytFrameHost {
@@ -161,36 +145,9 @@
       display: none;
       transition: bottom 0.2s ease;
     }
-    .controls-overlay.show ~ .subtitle-overlay,
     body.controls-visible .subtitle-overlay {
       bottom: 22%;
     }
-
-    /* Skip Intro Pill Button for Pre-Cast */
-    .btn-skip-precast {
-      position: absolute;
-      bottom: 68px;
-      right: 20px;
-      z-index: 32;
-      background: rgba(18, 20, 26, 0.88);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      color: #ffffff;
-      padding: 7px 15px;
-      border-radius: 20px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      gap: 7px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
-      transition: background 0.15s ease, transform 0.1s ease, opacity 0.2s ease;
-      touch-action: manipulation;
-    }
-    .btn-skip-precast:active { background: rgba(255, 255, 255, 0.25); transform: scale(0.95); }
-    .btn-skip-precast svg { width: 14px; height: 14px; fill: currentColor; }
 
     /* Double Tap Seek Feedback Ripple */
     .seek-ripple {
@@ -391,18 +348,6 @@
       z-index: 2;
       pointer-events: none;
     }
-    .timeline-segments-host {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      z-index: 3;
-      pointer-events: none;
-    }
-    .timeline-segment-divider {
-      position: relative;
-      height: 100%;
-      border-right: 2.5px solid var(--accent-blue);
-    }
     .progress-bar-input {
       position: absolute;
       inset: 0;
@@ -463,16 +408,6 @@
     }
     .action-btn:active { opacity: 1; background: rgba(255,255,255,0.12); }
     .action-btn svg { width: 17px; height: 17px; fill: currentColor; }
-
-    .quality-pill {
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.18);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-    }
 
     .lock-overlay-btn {
       position: absolute;
@@ -549,7 +484,7 @@
     .q-sub { font-size: 11px; color: var(--text-muted); font-weight: 400; }
 
     .two-col-layout { display: flex; gap: 28px; height: 100%; }
-    .col-half { flex: 1; display: flex; flex-direction: column; }
+    .col-half { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
     .col-divider { width: 1px; background: rgba(255,255,255,0.1); height: 100%; }
     .col-title { font-size: 11px; font-weight: 800; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 12px; }
 
@@ -558,7 +493,7 @@
     .lang-check { width: 18px; color: var(--accent-blue); font-weight: bold; font-size: 15px; }
     .lang-label { font-size: 14px; font-weight: 600; color: #fff; }
 
-    /* Landscape Drawer Overlay (Watch Next) */
+    /* Landscape Watch Next Drawer */
     .drawer-overlay {
       position: absolute;
       inset: 0;
@@ -787,8 +722,6 @@
 
       <!-- Native Video Engine (.mkv, .mp4, .m3u8 via HLS.js) -->
       <video id="nativeVideoPlayer" playsinline preload="auto"></video>
-      <!-- Pre-Cast Dual-Video Layer -->
-      <video id="precastVideoPlayer" playsinline preload="auto" class="precast-video-layer"></video>
       <!-- YouTube Trailer Host -->
       <div id="ytFrameHost"></div>
 
@@ -799,12 +732,6 @@
 
       <!-- Custom Subtitles Overlay (.srt / .vtt) -->
       <div class="subtitle-overlay" id="subtitleOverlay"></div>
-
-      <!-- Skip Precast Intro Button -->
-      <button class="btn-skip-precast" id="skipPrecastBtn">
-        Skip Intro
-        <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
-      </button>
 
       <!-- Double Tap Seek Feedback Ripple -->
       <div class="seek-ripple left" id="seekRippleLeft">◀◀ 10s</div>
@@ -861,12 +788,11 @@
           </button>
         </div>
 
-        <!-- Bottom Controls -->
+        <!-- Bottom Controls (Quality, Subtitles & Mute removed from screen; managed inside Settings) -->
         <div class="ctrl-bottom">
           <div class="timeline-container" id="timelineContainer">
             <div class="timeline-track-wrap" id="timelineTrack">
               <div class="timeline-buffered" id="timelineBuffered"></div>
-              <div class="timeline-segments-host" id="timelineSegmentsHost"></div>
               <div class="timeline-fill" id="timelineFill"></div>
               <div class="timeline-thumb-indicator" id="thumbIndicator"></div>
             </div>
@@ -880,19 +806,9 @@
                 <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14.5v-9l6 4.5-6 4.5z"/></svg>
                 Watch Next
               </button>
-              <button class="action-btn" id="muteBtn" title="Mute / Unmute">
-                <svg id="volIcon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-              </button>
             </div>
 
             <div style="display:flex; gap:10px; margin-left:auto; align-items:center;">
-              <button class="action-btn" id="qualityBadgeBtn">
-                <span class="quality-pill" id="activeQualityLabel">AUTO</span>
-              </button>
-              <button class="action-btn" id="audioSubQuickBtn">
-                <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z"/></svg>
-                Subtitles
-              </button>
               <button class="action-btn" id="speedBtn">
                 <svg viewBox="0 0 24 24"><path d="M10 8v8l6-4-6-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/></svg>
                 1x
@@ -921,11 +837,11 @@
           <div class="quality-option-list" id="qualityOptionsList"></div>
         </div>
 
-        <!-- Audio & Subtitles Panel (Populated Dynamically from Firestore Subtitles Array + HLS/Video) -->
+        <!-- Audio & Subtitles Panel (Populated Dynamically from .mkv / Firestore Audio + Subtitles + HLS) -->
         <div class="tab-content-panel" id="audioPanel">
           <div class="two-col-layout">
             <div class="col-half">
-              <div class="col-title">AUDIO</div>
+              <div class="col-title">AUDIO / LANGUAGE</div>
               <div class="audio-option-list" id="audioOptionsList"></div>
             </div>
             <div class="col-divider"></div>
@@ -1034,9 +950,7 @@
 
   /* ================== DOM REFERENCES ================== */
   const nativeVid = document.getElementById('nativeVideoPlayer');
-  const precastVid = document.getElementById('precastVideoPlayer');
   const ytFrameHost = document.getElementById('ytFrameHost');
-  const skipPrecastBtn = document.getElementById('skipPrecastBtn');
   const spinner = document.getElementById('playerSpinner');
   const subtitleOverlay = document.getElementById('subtitleOverlay');
   const controlsOverlay = document.getElementById('controlsOverlay');
@@ -1052,7 +966,6 @@
   let currentMovie = null;
   let cachedMoviesList = [];
   let cachedMoviesMap = {};
-  let cachedPartners = null;
 
   let hlsInstance = null;
   let ytPlayer = null;
@@ -1065,15 +978,16 @@
   // Preferences persisted across movie switches
   let userPrefs = {
     quality: 'auto',     // 'auto' | '1080p' | '720p' | '420p' etc.
+    audioLang: 'default',// selected language label or 'default'
     speed: 1,
-    muted: false,
-    subtitleLang: 'Off'  // matches label or 'Off'
+    subtitleLang: 'Off'  // subtitle label or 'Off'
   };
 
-  // Parsed qualities & subtitles for current movie
-  let availableQualities = []; // [{ label: '1080p', url: '...', rank: 1080 }]
-  let availableSubtitles = []; // [{ label: 'English', url: '...', source: 'firestore' | 'hls', hlsIdx?: number }]
-  let activeSubCues = [];      // [{ start: number, end: number, text: string }]
+  // Parsed options for current movie
+  let availableQualities = [];  // [{ label: '1080p', url: '...', rank: 1080 }]
+  let availableAudioStreams = [];// [{ label: 'Hindi', url: '...mkv' }]
+  let availableSubtitles = [];  // [{ label: 'English', url: '...', source: 'firestore' | 'hls', hlsIdx?: number }]
+  let activeSubCues = [];       // [{ start: number, end: number, text: string }]
   let lastCueIdx = 0;
   let subAbortController = null;
 
@@ -1089,20 +1003,6 @@
   let userDocRef = null;
   let userWatchlist = [];
 
-  // Pre-Cast Intro Engine State
-  let preCastState = {
-    active: false,
-    intros: [],
-    startTime: 0,
-    mainMovieData: null,
-    currentStage: 'intro', // 'intro' | 'movie'
-    introIndex: 0,
-    totalIntroDuration: 0,
-    movieDuration: 5400,
-    totalTimelineDuration: 5400,
-    moviePreloaded: false
-  };
-
   /* ================== UTILITIES ================== */
   function safeUrl(url) {
     if (!url || typeof url !== 'string') return '';
@@ -1117,8 +1017,7 @@
   function isHlsUrl(url) {
     if (!url) return false;
     try {
-      const p = new URL(url).pathname.toLowerCase();
-      return p.endsWith('.m3u8');
+      return new URL(url).pathname.toLowerCase().endsWith('.m3u8');
     } catch {
       return /\.m3u8(\?|$|#)/i.test(url);
     }
@@ -1183,7 +1082,7 @@
   document.addEventListener('fullscreenchange', checkOrientation);
   checkOrientation();
 
-  /* ================== FIRESTORE QUALITY & SUBTITLES PARSERS ================== */
+  /* ================== FIRESTORE QUALITY, LANGUAGE (.mkv) & SUBTITLES PARSERS ================== */
   function parseQualityRank(label) {
     const s = String(label).toLowerCase();
     if (s.includes('4k') || s.includes('2160')) return 2160;
@@ -1191,56 +1090,37 @@
     return isNaN(num) ? 500 : num;
   }
 
-  // Handles Firestore Quality Array: [ { "420p": "url" }, { "720p": "url" }, { "1080p": "url" } ]
-  // OR plain Map: { "420p": "url", ... }
-  function parseFirestoreQualities(movie) {
-    const raw = movie?.Quality || movie?.quality;
+  function parseKeyUrlCollection(raw) {
     const list = [];
-
     const addEntry = (label, url) => {
       const cleanUrl = safeUrl(url);
-      if (cleanUrl) {
-        list.push({ label: String(label).trim(), url: cleanUrl, rank: parseQualityRank(label) });
-      }
+      if (cleanUrl) list.push({ label: String(label).trim(), url: cleanUrl });
     };
-
     if (Array.isArray(raw)) {
       raw.forEach(item => {
-        if (item && typeof item === 'object') {
-          Object.entries(item).forEach(([k, v]) => addEntry(k, v));
-        }
+        if (item && typeof item === 'object') Object.entries(item).forEach(([k, v]) => addEntry(k, v));
       });
     } else if (raw && typeof raw === 'object') {
       Object.entries(raw).forEach(([k, v]) => addEntry(k, v));
     }
-
-    // Sort descending (1080p -> 720p -> 420p)
-    list.sort((a, b) => b.rank - a.rank);
     return list;
   }
 
-  // Handles Firestore Subtitles Array: [ { "Hindi": "url" }, { "English": "url" } ]
+  function parseFirestoreQualities(movie) {
+    return parseKeyUrlCollection(movie?.Quality || movie?.quality)
+      .map(q => ({ ...q, rank: parseQualityRank(q.label) }))
+      .sort((a, b) => b.rank - a.rank);
+  }
+
+  // Parses multi-language .mkv / .mp4 / .m3u8 streams if provided in Firestore
+  function parseFirestoreAudioStreams(movie) {
+    const raw = movie?.Audio || movie?.audio || movie?.Languages || movie?.languages || movie?.["Multi-Language"] || movie?.multiLanguage || movie?.MultiLanguage;
+    return parseKeyUrlCollection(raw);
+  }
+
   function parseFirestoreSubtitles(movie) {
-    const raw = movie?.Subtitles || movie?.subtitles;
-    const list = [];
-
-    const addEntry = (label, url) => {
-      const cleanUrl = safeUrl(url);
-      if (cleanUrl) {
-        list.push({ label: String(label).trim(), url: cleanUrl, source: 'firestore' });
-      }
-    };
-
-    if (Array.isArray(raw)) {
-      raw.forEach(item => {
-        if (item && typeof item === 'object') {
-          Object.entries(item).forEach(([k, v]) => addEntry(k, v));
-        }
-      });
-    } else if (raw && typeof raw === 'object') {
-      Object.entries(raw).forEach(([k, v]) => addEntry(k, v));
-    }
-    return list;
+    return parseKeyUrlCollection(movie?.Subtitles || movie?.subtitles)
+      .map(s => ({ ...s, source: 'firestore' }));
   }
 
   /* ================== SRT / VTT SUBTITLE ENGINE ================== */
@@ -1259,10 +1139,9 @@
 
     for (const block of blocks) {
       const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-      if (!lines.length) continue;
-      if (lines[0].startsWith('WEBVTT') || lines[0].startsWith('NOTE')) continue;
+      if (!lines.length || lines[0].startsWith('WEBVTT') || lines[0].startsWith('NOTE')) continue;
 
-      let timeLineIdx = lines.findIndex(l => l.includes('-->'));
+      const timeLineIdx = lines.findIndex(l => l.includes('-->'));
       if (timeLineIdx === -1) continue;
 
       const [startStr, endStrRaw] = lines[timeLineIdx].split('-->');
@@ -1271,9 +1150,7 @@
       const end = parseSubTimeToSec(endStr);
       const text = lines.slice(timeLineIdx + 1).join('<br>').replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
 
-      if (!isNaN(start) && !isNaN(end) && text) {
-        cues.push({ start, end, text });
-      }
+      if (!isNaN(start) && !isNaN(end) && text) cues.push({ start, end, text });
     }
     return cues;
   }
@@ -1284,10 +1161,8 @@
       return;
     }
 
-    // Fast path: check cached cue index and neighbor
     let cue = activeSubCues[lastCueIdx];
     if (!cue || currentTime < cue.start || currentTime > cue.end) {
-      // Binary search for current cue
       let lo = 0, hi = activeSubCues.length - 1, found = -1;
       while (lo <= hi) {
         const mid = (lo + hi) >> 1;
@@ -1382,19 +1257,16 @@
     ytFrameHost.style.display = 'none';
     nativeVid.style.display = 'block';
 
-    // Handle YouTube URL (e.g. for Trailer playback)
     if (isYouTubeUrl(cleanUrl)) {
       loadYouTubeTrailer(cleanUrl);
       return;
     }
 
-    // Tear down previous HLS without resetting video poster abruptly
     if (hlsInstance) {
       hlsInstance.destroy();
       hlsInstance = null;
     }
 
-    nativeVid.muted = userPrefs.muted;
     nativeVid.playbackRate = userPrefs.speed;
 
     if (isHlsUrl(cleanUrl) && window.Hls && Hls.isSupported()) {
@@ -1414,10 +1286,7 @@
         buildQualityMenu(data.levels || []);
         buildAudioMenu();
         buildSubtitleMenu();
-
-        if (autoPlay) {
-          nativeVid.play().catch(() => {});
-        }
+        if (autoPlay) nativeVid.play().catch(() => {});
       });
 
       hlsInstance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => buildAudioMenu());
@@ -1425,11 +1294,9 @@
 
       hlsInstance.on(Hls.Events.ERROR, (event, data) => {
         if (data.fatal) {
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-            hlsInstance.startLoad();
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-            hlsInstance.recoverMediaError();
-          } else {
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) hlsInstance.startLoad();
+          else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
+          else {
             setBuffering(false);
             nativeVid.classList.remove('switching');
             showToast("Stream playback error");
@@ -1450,9 +1317,7 @@
         buildQualityMenu([]);
         buildAudioMenu();
         buildSubtitleMenu();
-        if (autoPlay) {
-          nativeVid.play().catch(() => {});
-        }
+        if (autoPlay) nativeVid.play().catch(() => {});
       };
       nativeVid.addEventListener('loadedmetadata', onMeta, { once: true });
     }
@@ -1484,7 +1349,7 @@
               updatePlayPauseUI(ev.data === YT.PlayerState.PLAYING);
               if (ev.data === YT.PlayerState.ENDED) {
                 isPlayingTrailer = false;
-                switchMovieInPlace(currentDocId, true);
+                switchMovieInPlace(currentDocId);
               }
             }
           }
@@ -1499,27 +1364,27 @@
   /* ================== DYNAMIC SETTINGS MENUS ================== */
   function resolveInitialStreamUrl(movie) {
     availableQualities = parseFirestoreQualities(movie);
+    availableAudioStreams = parseFirestoreAudioStreams(movie);
     const defaultStream = safeUrl(movie.Stream || movie.stream || '');
 
-    // Pick preferred quality if user already chose one
-    if (userPrefs.quality !== 'auto' && availableQualities.length > 0) {
-      const match = availableQualities.find(q => q.label.toLowerCase() === userPrefs.quality.toLowerCase());
-      if (match) {
-        document.getElementById('activeQualityLabel').innerText = match.label.toUpperCase();
-        return match.url;
-      }
+    // Check preferred language stream (.mkv / .mp4 / .m3u8) first if user selected one
+    if (userPrefs.audioLang !== 'default' && availableAudioStreams.length > 0) {
+      const langMatch = availableAudioStreams.find(a => a.label.toLowerCase() === userPrefs.audioLang.toLowerCase());
+      if (langMatch) return langMatch.url;
     }
 
-    // Auto mode: prefer default Stream if present (e.g., adaptive m3u8 or primary mp4/mkv), else 720p or highest available
-    if (defaultStream) {
-      document.getElementById('activeQualityLabel').innerText = 'AUTO';
-      return defaultStream;
+    // Check preferred quality if available
+    if (userPrefs.quality !== 'auto' && availableQualities.length > 0) {
+      const qMatch = availableQualities.find(q => q.label.toLowerCase() === userPrefs.quality.toLowerCase());
+      if (qMatch) return qMatch.url;
     }
+
+    if (defaultStream) return defaultStream;
     if (availableQualities.length > 0) {
       const q720 = availableQualities.find(q => q.rank === 720) || availableQualities[0];
-      document.getElementById('activeQualityLabel').innerText = q720.label.toUpperCase();
       return q720.url;
     }
+    if (availableAudioStreams.length > 0) return availableAudioStreams[0].url;
     return '';
   }
 
@@ -1527,40 +1392,33 @@
     const host = document.getElementById('qualityOptionsList');
     const items = [];
 
-    // Case 1: Firestore explicit Quality URLs exist
     if (availableQualities.length > 0) {
       const defaultStream = safeUrl(currentMovie?.Stream || '');
       if (defaultStream) {
         items.push({
-          id: 'auto',
           title: 'Auto',
           sub: 'Recommended (Default Stream)',
           active: userPrefs.quality === 'auto',
-          onSelect: () => switchFirestoreQuality('auto', defaultStream)
+          onSelect: () => switchStreamVariant('quality', 'auto', defaultStream)
         });
       }
       availableQualities.forEach(q => {
         const isActive = userPrefs.quality.toLowerCase() === q.label.toLowerCase() || (!defaultStream && availableQualities[0].label === q.label && userPrefs.quality === 'auto');
         items.push({
-          id: q.label,
           title: q.label,
           sub: q.rank >= 1080 ? 'Full HD' : (q.rank >= 720 ? 'HD' : 'Data Saver'),
           active: isActive,
-          onSelect: () => switchFirestoreQuality(q.label, q.url)
+          onSelect: () => switchStreamVariant('quality', q.label, q.url)
         });
       });
-    }
-    // Case 2: Adaptive HLS levels inside .m3u8
-    else if (hlsInstance && hlsLevels.length > 1) {
+    } else if (hlsInstance && hlsLevels.length > 1) {
       items.push({
-        id: 'auto',
         title: 'Auto',
         sub: 'Adaptive bitrate',
         active: hlsInstance.currentLevel === -1,
         onSelect: () => {
           hlsInstance.currentLevel = -1;
           userPrefs.quality = 'auto';
-          document.getElementById('activeQualityLabel').innerText = 'AUTO';
           showToast('Quality: Auto');
         }
       });
@@ -1569,23 +1427,18 @@
       sorted.forEach(({ lvl, idx }) => {
         const label = lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`;
         items.push({
-          id: label,
           title: label,
           sub: lvl.bitrate ? `${Math.round(lvl.bitrate / 1000)} kbps` : '',
           active: hlsInstance.currentLevel === idx,
           onSelect: () => {
             hlsInstance.currentLevel = idx;
             userPrefs.quality = label;
-            document.getElementById('activeQualityLabel').innerText = label.toUpperCase();
             showToast(`Quality: ${label}`);
           }
         });
       });
-    }
-    // Case 3: Single progressive .mp4 / .mkv Stream
-    else {
+    } else {
       items.push({
-        id: 'auto',
         title: 'Auto (Original)',
         sub: 'Direct stream',
         active: true,
@@ -1611,74 +1464,92 @@
     });
   }
 
-  function switchFirestoreQuality(label, targetUrl) {
-    userPrefs.quality = label;
-    document.getElementById('activeQualityLabel').innerText = label.toUpperCase();
+  function switchStreamVariant(type, label, targetUrl) {
+    if (type === 'quality') userPrefs.quality = label;
+    if (type === 'audio') userPrefs.audioLang = label;
+
     const resumeTime = nativeVid.currentTime || 0;
     const wasPlaying = !nativeVid.paused;
-    showToast(`Switching to ${label}...`);
+    showToast(type === 'audio' ? `Audio: ${label}` : `Switching to ${label}...`);
     loadMediaUrl(targetUrl, resumeTime, wasPlaying);
   }
 
   function buildAudioMenu() {
     const list = document.getElementById('audioOptionsList');
+    const audioItems = [];
 
-    // HLS embedded multi-audio
+    // 1. HLS embedded multi-audio tracks
     if (hlsInstance && hlsInstance.audioTracks && hlsInstance.audioTracks.length > 0) {
-      const tracks = hlsInstance.audioTracks;
-      list.innerHTML = tracks.map((t, idx) => `
-        <div class="lang-item" data-hls-audio="${idx}">
-          <div class="lang-check">${idx === hlsInstance.audioTrack ? '✓' : ''}</div>
-          <div class="lang-label">${t.name || t.lang || `Audio ${idx + 1}`}</div>
-        </div>
-      `).join('');
-
-      list.querySelectorAll('.lang-item').forEach(el => {
-        el.onclick = (e) => {
-          e.stopPropagation();
-          const idx = parseInt(el.dataset.hlsAudio);
-          hlsInstance.audioTrack = idx;
-          list.querySelectorAll('.lang-check').forEach(c => c.innerText = '');
-          el.querySelector('.lang-check').innerText = '✓';
-          showToast(`Audio: ${el.querySelector('.lang-label').innerText}`);
-          document.getElementById('settingsModal').classList.remove('active');
-        };
+      hlsInstance.audioTracks.forEach((t, idx) => {
+        audioItems.push({
+          label: t.name || t.lang || `Audio ${idx + 1}`,
+          active: idx === hlsInstance.audioTrack,
+          onSelect: () => {
+            hlsInstance.audioTrack = idx;
+            userPrefs.audioLang = t.name || t.lang || 'default';
+            showToast(`Audio: ${t.name || t.lang || `Audio ${idx + 1}`}`);
+          }
+        });
       });
-      return;
     }
-
-    // Native audioTracks (for multi-audio MKV/MP4 where supported)
-    if (nativeVid.audioTracks && nativeVid.audioTracks.length > 1) {
+    // 2. Native MKV / MP4 embedded audioTracks
+    else if (nativeVid.audioTracks && nativeVid.audioTracks.length > 1) {
       const tracks = Array.from(nativeVid.audioTracks);
-      list.innerHTML = tracks.map((t, idx) => `
-        <div class="lang-item" data-native-audio="${idx}">
-          <div class="lang-check">${t.enabled ? '✓' : ''}</div>
-          <div class="lang-label">${t.label || t.language || `Track ${idx + 1}`}</div>
-        </div>
-      `).join('');
-
-      list.querySelectorAll('.lang-item').forEach(el => {
-        el.onclick = (e) => {
-          e.stopPropagation();
-          const idx = parseInt(el.dataset.nativeAudio);
-          tracks.forEach((tr, i) => tr.enabled = (i === idx));
-          list.querySelectorAll('.lang-check').forEach(c => c.innerText = '');
-          el.querySelector('.lang-check').innerText = '✓';
-          showToast(`Audio: ${el.querySelector('.lang-label').innerText}`);
-          document.getElementById('settingsModal').classList.remove('active');
-        };
+      tracks.forEach((t, idx) => {
+        audioItems.push({
+          label: t.label || t.language || `Track ${idx + 1}`,
+          active: !!t.enabled,
+          onSelect: () => {
+            tracks.forEach((tr, i) => { tr.enabled = (i === idx); });
+            userPrefs.audioLang = t.label || t.language || 'default';
+            showToast(`Audio: ${t.label || t.language || `Track ${idx + 1}`}`);
+          }
+        });
       });
-      return;
     }
 
-    // Default single language from Firestore
-    const langName = currentMovie?.Language || 'Original';
-    list.innerHTML = `
-      <div class="lang-item">
-        <div class="lang-check">✓</div>
-        <div class="lang-label">${langName}</div>
+    // 3. Firestore Multi-Language / Audio .mkv stream URLs
+    if (availableAudioStreams.length > 0) {
+      const defaultStream = safeUrl(currentMovie?.Stream || '');
+      const defaultLabel = currentMovie?.Language || 'Original';
+      if (defaultStream && !audioItems.some(i => i.label.toLowerCase() === defaultLabel.toLowerCase())) {
+        audioItems.push({
+          label: defaultLabel,
+          active: userPrefs.audioLang === 'default' || userPrefs.audioLang.toLowerCase() === defaultLabel.toLowerCase(),
+          onSelect: () => switchStreamVariant('audio', 'default', defaultStream)
+        });
+      }
+      availableAudioStreams.forEach(a => {
+        audioItems.push({
+          label: a.label,
+          active: userPrefs.audioLang.toLowerCase() === a.label.toLowerCase(),
+          onSelect: () => switchStreamVariant('audio', a.label, a.url)
+        });
+      });
+    }
+
+    // 4. Fallback single Language from Firestore
+    if (audioItems.length === 0) {
+      const langName = currentMovie?.Language || 'Original';
+      audioItems.push({ label: langName, active: true, onSelect: () => {} });
+    }
+
+    list.innerHTML = audioItems.map((it, idx) => `
+      <div class="lang-item" data-audio-idx="${idx}">
+        <div class="lang-check">${it.active ? '✓' : ''}</div>
+        <div class="lang-label">${it.label}</div>
       </div>
-    `;
+    `).join('');
+
+    list.querySelectorAll('.lang-item').forEach((el, idx) => {
+      el.onclick = (e) => {
+        e.stopPropagation();
+        list.querySelectorAll('.lang-check').forEach(c => c.innerText = '');
+        el.querySelector('.lang-check').innerText = '✓';
+        audioItems[idx].onSelect();
+        document.getElementById('settingsModal').classList.remove('active');
+      };
+    });
   }
 
   function buildSubtitleMenu() {
@@ -1690,7 +1561,6 @@
 
     availableSubtitles = [{ label: 'Off', source: 'none' }, ...fsSubs, ...hlsSubs];
 
-    // Auto-apply saved preference if available on the newly switched movie
     let matchedTrack = availableSubtitles.find(t => t.label.toLowerCase() === userPrefs.subtitleLang.toLowerCase());
     if (!matchedTrack) matchedTrack = availableSubtitles[0];
 
@@ -1714,152 +1584,8 @@
       };
     });
 
-    if (matchedTrack && matchedTrack.label !== 'Off') {
-      selectSubtitleTrack(matchedTrack);
-    } else {
-      selectSubtitleTrack(null);
-    }
-  }
-
-  /* ================== PRE_CAST & PARTNERS INTRO ENGINE ================== */
-  async function resolvePreCastIntros(movieData) {
-    let intros = [];
-    const rawPreCast = movieData.Pre_Cast || movieData.pre_cast || movieData.PreCast || movieData.precast;
-    if (Array.isArray(rawPreCast) && rawPreCast.length > 0) {
-      intros = rawPreCast.filter(Boolean);
-    } else if (typeof rawPreCast === 'string' && rawPreCast.trim().length > 0) {
-      intros = [rawPreCast.trim()];
-    }
-
-    const studioName = (movieData.Studio || movieData.Partner || movieData.partner || '').trim();
-    if (intros.length === 0 && studioName) {
-      try {
-        if (!cachedPartners) {
-          const partnersSnap = await getDocs(collection(channelDb, "Partners"));
-          cachedPartners = partnersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        }
-        const targetStudio = studioName.toLowerCase();
-        for (const pData of cachedPartners) {
-          const pId = pData.id.toLowerCase();
-          const pName = (pData.Name || pData.name || '').toLowerCase();
-          const subStudios = pData["Sub-studio"] || pData["Sub_studio"] || pData["sub-studio"] || pData.subStudio || [];
-          const isSubMatch = Array.isArray(subStudios) && subStudios.some(s => String(s).trim().toLowerCase() === targetStudio);
-
-          if (pId === targetStudio || pName === targetStudio || isSubMatch) {
-            const introField = pData.Intro || pData.intro || pData.Pre_Cast || pData.pre_cast;
-            if (Array.isArray(introField)) intros = introField.filter(Boolean);
-            else if (typeof introField === 'string' && introField.trim()) intros = [introField.trim()];
-            if (intros.length > 0) break;
-          }
-        }
-      } catch {}
-    }
-    return intros;
-  }
-
-  function resetPrecastState() {
-    preCastState.active = false;
-    preCastState.moviePreloaded = false;
-    skipPrecastBtn.style.display = 'none';
-    precastVid.style.display = 'none';
-    precastVid.style.opacity = '0';
-    precastVid.pause();
-    precastVid.removeAttribute('src');
-    precastVid.load();
-    document.getElementById('timelineSegmentsHost').innerHTML = '';
-  }
-
-  function buildPreCastTimelineBar() {
-    const segmentsHost = document.getElementById('timelineSegmentsHost');
-    segmentsHost.innerHTML = '';
-    if (!preCastState.active || !preCastState.totalTimelineDuration) return;
-    const pct = (preCastState.totalIntroDuration / preCastState.totalTimelineDuration) * 100;
-    if (pct > 0 && pct < 100) {
-      const seg = document.createElement('div');
-      seg.className = 'timeline-segment-divider';
-      seg.style.width = `${pct}%`;
-      segmentsHost.appendChild(seg);
-    }
-  }
-
-  function transitionFromPrecastToMovie(seekOffset = null) {
-    if (!preCastState.active) return;
-    preCastState.currentStage = 'movie';
-    skipPrecastBtn.style.display = 'none';
-
-    precastVid.style.opacity = '0';
-    setTimeout(() => {
-      precastVid.style.display = 'none';
-      precastVid.pause();
-      precastVid.removeAttribute('src');
-      precastVid.load();
-    }, 300);
-
-    const targetTime = seekOffset !== null ? seekOffset : preCastState.startTime;
-    nativeVid.muted = userPrefs.muted;
-
-    if (preCastState.moviePreloaded && seekOffset === null) {
-      nativeVid.play().catch(() => {});
-    } else {
-      const streamUrl = resolveInitialStreamUrl(preCastState.mainMovieData);
-      loadMediaUrl(streamUrl, targetTime, true);
-    }
-    updatePlayPauseUI(true);
-  }
-
-  async function launchMoviePlayback(movie) {
-    isPlayingTrailer = false;
-    const rawStart = movie.Start_Time ?? movie.start_time ?? movie.StartTime ?? 0;
-    const startTimeSec = Math.max(0, parseFloat(rawStart) || 0);
-    const introsList = await resolvePreCastIntros(movie);
-
-    // Guard against user already switching to another movie while resolving intros
-    if (currentMovie?.id !== movie.id) return;
-
-    const mainStreamUrl = resolveInitialStreamUrl(movie);
-
-    if (introsList.length > 0 && mainStreamUrl) {
-      preCastState = {
-        active: true,
-        intros: introsList.map(url => ({ stream: safeUrl(url), duration: 6.5 })),
-        startTime: startTimeSec,
-        mainMovieData: movie,
-        currentStage: 'intro',
-        introIndex: 0,
-        totalIntroDuration: introsList.length * 6.5,
-        movieDuration: 5400,
-        totalTimelineDuration: (introsList.length * 6.5) + 5400,
-        moviePreloaded: false
-      };
-
-      const savedGlobal = getSavedProgress(movie.id);
-      if (savedGlobal >= preCastState.totalIntroDuration) {
-        resetPrecastState();
-        const movieOffset = startTimeSec + (savedGlobal - preCastState.totalIntroDuration);
-        loadMediaUrl(mainStreamUrl, movieOffset, true);
-      } else {
-        precastVid.style.display = 'block';
-        precastVid.style.opacity = '1';
-        skipPrecastBtn.style.display = 'flex';
-        buildPreCastTimelineBar();
-
-        precastVid.src = preCastState.intros[0].stream;
-        precastVid.currentTime = savedGlobal;
-        precastVid.play().catch(() => {});
-
-        // Pre-buffer main movie silently in background
-        nativeVid.muted = true;
-        loadMediaUrl(mainStreamUrl, startTimeSec, false);
-        nativeVid.addEventListener('canplay', () => {
-          preCastState.moviePreloaded = true;
-          setBuffering(false);
-        }, { once: true });
-      }
-    } else {
-      resetPrecastState();
-      const savedTime = getSavedProgress(movie.id);
-      loadMediaUrl(mainStreamUrl, Math.max(startTimeSec, savedTime), true);
-    }
+    if (matchedTrack && matchedTrack.label !== 'Off') selectSubtitleTrack(matchedTrack);
+    else selectSubtitleTrack(null);
   }
 
   /* ================== SEAMLESS MOVIE LOADING & SWITCHING ================== */
@@ -1869,17 +1595,14 @@
       currentUser = stored ? JSON.parse(stored) : null;
     } catch { currentUser = null; }
 
-    // Warm up Movies.New collection cache for instant seamless switching & recommendations
     listenToRecommendations();
 
     if (currentDocId) {
       loadMovieById(currentDocId, true);
     } else {
-      // If no ?watch= provided, auto-load the first available movie in Movies.New
       const snap = await getDocs(collection(channelDb, PRIMARY_COLLECTION));
       if (!snap.empty) {
-        const firstDoc = snap.docs[0];
-        currentDocId = firstDoc.id;
+        currentDocId = snap.docs[0].id;
         window.history.replaceState({}, '', `?watch=${currentDocId}`);
         loadMovieById(currentDocId, true);
       } else {
@@ -1892,14 +1615,12 @@
     currentDocId = docId;
     if (movieDocUnsub) { movieDocUnsub(); movieDocUnsub = null; }
 
-    // 1. Instant Cache Hit -> 0ms UI & Stream Start!
     if (cachedMoviesMap[docId]) {
       applyMovieData(cachedMoviesMap[docId], isInitialBoot);
     } else if (!isInitialBoot) {
       setBuffering(true);
     }
 
-    // 2. Detect collection (Movies.New primary, fallback to Movies)
     let targetCol = activeCollectionName;
     if (!cachedMoviesMap[docId]) {
       const snapNew = await getDoc(doc(channelDb, PRIMARY_COLLECTION, docId));
@@ -1912,7 +1633,6 @@
       activeCollectionName = targetCol;
     }
 
-    // 3. Attach real-time Firestore listener (skips re-loading video if stream didn't change)
     movieDocUnsub = onSnapshot(doc(channelDb, activeCollectionName, docId), (snap) => {
       if (!snap.exists()) {
         if (isInitialBoot) document.getElementById('loader').innerText = `Movie '${docId}' not found.`;
@@ -1936,14 +1656,19 @@
     renderRecommendations();
     if (currentUser) initWatchlistState();
 
-    // Prevent restarting playback if onSnapshot fires with the exact same stream URLs
-    const sig = `${movie.id}::${movie.Stream || ''}::${JSON.stringify(movie.Quality || [])}`;
+    const sig = `${movie.id}::${movie.Stream || ''}::${JSON.stringify(movie.Quality || [])}::${JSON.stringify(movie.Audio || movie["Multi-Language"] || [])}`;
     if (activeStreamSignature === sig) return;
     activeStreamSignature = sig;
 
-    resetPrecastState();
     destroyStreamEngines();
-    launchMoviePlayback(movie);
+    isPlayingTrailer = false;
+
+    const rawStart = movie.Start_Time ?? movie.start_time ?? movie.StartTime ?? 0;
+    const startTimeSec = Math.max(0, parseFloat(rawStart) || 0);
+    const savedTime = getSavedProgress(movie.id);
+    const streamUrl = resolveInitialStreamUrl(movie);
+
+    loadMediaUrl(streamUrl, Math.max(startTimeSec, savedTime), true);
   }
 
   window.switchMovieInPlace = function(newId) {
@@ -1992,7 +1717,6 @@
     descEl.style.display = m.Description ? '-webkit-box' : 'none';
     descEl.classList.remove('expanded');
 
-    // Trailer button & Trailers & More section
     const trailerUrl = safeUrl(m.Trailer || m.trailer || '');
     const actionTrailer = document.getElementById('actionTrailer');
     const trailerMoreSection = document.getElementById('trailerMoreSection');
@@ -2034,7 +1758,6 @@
 
   function playTrailerStream(url, title) {
     isPlayingTrailer = true;
-    resetPrecastState();
     document.getElementById('overlayTitle').innerText = title;
     document.getElementById('overlaySubtitle').innerText = 'Trailer';
     loadMediaUrl(url, 0, true);
@@ -2094,20 +1817,18 @@
   nativeVid.addEventListener('canplay', () => {
     setBuffering(false);
     nativeVid.classList.remove('switching');
+    buildAudioMenu();
   });
   nativeVid.addEventListener('playing', () => {
     setBuffering(false);
     nativeVid.classList.remove('switching');
-    if (!preCastState.active || preCastState.currentStage === 'movie') updatePlayPauseUI(true);
+    updatePlayPauseUI(true);
   });
-  nativeVid.addEventListener('pause', () => {
-    if (!preCastState.active || preCastState.currentStage === 'movie') updatePlayPauseUI(false);
-  });
+  nativeVid.addEventListener('pause', () => updatePlayPauseUI(false));
   nativeVid.addEventListener('error', () => {
     setBuffering(false);
     nativeVid.classList.remove('switching');
-    const err = nativeVid.error;
-    if (err && err.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+    if (nativeVid.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
       showToast("Video format or codec not supported by this browser");
     }
   });
@@ -2115,149 +1836,40 @@
     updatePlayPauseUI(false);
     if (isPlayingTrailer && currentMovie) {
       isPlayingTrailer = false;
-      switchMovieInPlace(currentMovie.id);
+      activeStreamSignature = null;
+      loadMovieById(currentMovie.id, false);
     }
   });
 
-  nativeVid.addEventListener('durationchange', () => {
-    if (preCastState.active && preCastState.currentStage === 'movie' && isFinite(nativeVid.duration)) {
-      preCastState.movieDuration = nativeVid.duration;
-      preCastState.totalTimelineDuration = preCastState.totalIntroDuration + Math.max(0, nativeVid.duration - preCastState.startTime);
-      buildPreCastTimelineBar();
-    }
-  });
+  if (nativeVid.audioTracks && nativeVid.audioTracks.addEventListener) {
+    nativeVid.audioTracks.addEventListener('addtrack', () => buildAudioMenu());
+  }
 
   nativeVid.addEventListener('progress', () => {
     if (nativeVid.buffered.length > 0 && nativeVid.duration > 0) {
       const bufEnd = nativeVid.buffered.end(nativeVid.buffered.length - 1);
-      const pct = Math.min(100, (bufEnd / nativeVid.duration) * 100);
-      document.getElementById('timelineBuffered').style.width = `${pct}%`;
+      document.getElementById('timelineBuffered').style.width = `${Math.min(100, (bufEnd / nativeVid.duration) * 100)}%`;
     }
   });
 
   nativeVid.addEventListener('timeupdate', () => {
     const cur = nativeVid.currentTime || 0;
     updateSubtitleOverlayAt(cur);
-
     if (isScrubbing) return;
-    if (preCastState.active && preCastState.currentStage === 'intro') return;
-
-    updateTimelineUI(cur, nativeVid.duration || 0);
-  });
-
-  // Precast Events
-  precastVid.addEventListener('playing', () => {
-    setBuffering(false);
-    if (preCastState.active && preCastState.currentStage === 'intro') updatePlayPauseUI(true);
-  });
-  precastVid.addEventListener('pause', () => {
-    if (preCastState.active && preCastState.currentStage === 'intro') updatePlayPauseUI(false);
-  });
-  precastVid.addEventListener('loadedmetadata', () => {
-    if (isFinite(precastVid.duration) && preCastState.intros[preCastState.introIndex]) {
-      preCastState.intros[preCastState.introIndex].duration = precastVid.duration;
-      preCastState.totalIntroDuration = preCastState.intros.reduce((acc, it) => acc + (it.duration || 6.5), 0);
-      preCastState.totalTimelineDuration = preCastState.totalIntroDuration + Math.max(0, preCastState.movieDuration - preCastState.startTime);
-      buildPreCastTimelineBar();
-    }
-  });
-  precastVid.addEventListener('timeupdate', () => {
-    if (!isScrubbing && preCastState.active && preCastState.currentStage === 'intro') {
-      updateTimelineUI(precastVid.currentTime || 0, precastVid.duration || 6.5);
-    }
-  });
-  precastVid.addEventListener('ended', () => {
-    if (!preCastState.active || preCastState.currentStage !== 'intro') return;
-    if (preCastState.introIndex + 1 < preCastState.intros.length) {
-      preCastState.introIndex++;
-      precastVid.src = preCastState.intros[preCastState.introIndex].stream;
-      precastVid.currentTime = 0;
-      precastVid.play().catch(() => {});
-    } else {
-      transitionFromPrecastToMovie();
-    }
-  });
-
-  skipPrecastBtn.onclick = (e) => {
-    e.stopPropagation();
-    transitionFromPrecastToMovie();
-  };
-
-  function updateTimelineUI(cur, dur) {
-    const timelineFill = document.getElementById('timelineFill');
-    const thumbIndicator = document.getElementById('thumbIndicator');
-    const progressBarInput = document.getElementById('progressBarInput');
-    const timeDisplay = document.getElementById('timeDisplay');
-
-    if (preCastState.active) {
-      let globalCurrent = 0;
-      if (preCastState.currentStage === 'intro') {
-        for (let i = 0; i < preCastState.introIndex; i++) globalCurrent += (preCastState.intros[i].duration || 6.5);
-        globalCurrent += cur;
-      } else {
-        globalCurrent = preCastState.totalIntroDuration + Math.max(0, cur - preCastState.startTime);
-      }
-      const total = preCastState.totalTimelineDuration || 1;
-      const pct = Math.min(100, Math.max(0, (globalCurrent / total) * 100));
-      timelineFill.style.width = `${pct}%`;
-      thumbIndicator.style.left = `${pct}%`;
-      progressBarInput.value = pct;
-      timeDisplay.innerText = `${formatTime(globalCurrent)} / ${formatTime(total)}`;
-      saveProgressThrottled(currentDocId, globalCurrent);
-      return;
-    }
-
+    const dur = nativeVid.duration || 0;
     if (dur > 0 && isFinite(dur)) {
       const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
-      timelineFill.style.width = `${pct}%`;
-      thumbIndicator.style.left = `${pct}%`;
-      progressBarInput.value = pct;
-      timeDisplay.innerText = `${formatTime(cur)} / ${formatTime(dur)}`;
+      document.getElementById('timelineFill').style.width = `${pct}%`;
+      document.getElementById('thumbIndicator').style.left = `${pct}%`;
+      document.getElementById('progressBarInput').value = pct;
+      document.getElementById('timeDisplay').innerText = `${formatTime(cur)} / ${formatTime(dur)}`;
       saveProgressThrottled(currentDocId, cur);
     }
-  }
+  });
 
   function performSeekDelta(deltaSec) {
-    if (preCastState.active) {
-      let globalCurrent = 0;
-      if (preCastState.currentStage === 'intro') {
-        for (let i = 0; i < preCastState.introIndex; i++) globalCurrent += (preCastState.intros[i].duration || 6.5);
-        globalCurrent += (precastVid.currentTime || 0);
-      } else {
-        globalCurrent = preCastState.totalIntroDuration + Math.max(0, (nativeVid.currentTime || 0) - preCastState.startTime);
-      }
-      seekPreCastTimeline(globalCurrent + deltaSec);
-      return;
-    }
     if (nativeVid.duration && isFinite(nativeVid.duration)) {
       nativeVid.currentTime = Math.max(0, Math.min(nativeVid.duration, (nativeVid.currentTime || 0) + deltaSec));
-    }
-  }
-
-  function seekPreCastTimeline(targetGlobalSec) {
-    targetGlobalSec = Math.max(0, Math.min(preCastState.totalTimelineDuration, targetGlobalSec));
-    if (targetGlobalSec < preCastState.totalIntroDuration) {
-      let acc = 0, idx = 0, offset = targetGlobalSec;
-      for (let i = 0; i < preCastState.intros.length; i++) {
-        const d = preCastState.intros[i].duration || 6.5;
-        if (acc + d > targetGlobalSec) { idx = i; offset = targetGlobalSec - acc; break; }
-        acc += d;
-      }
-      preCastState.currentStage = 'intro';
-      preCastState.introIndex = idx;
-      precastVid.style.display = 'block';
-      precastVid.style.opacity = '1';
-      skipPrecastBtn.style.display = 'flex';
-      precastVid.src = preCastState.intros[idx].stream;
-      precastVid.currentTime = offset;
-      precastVid.play().catch(() => {});
-    } else {
-      const movieOffset = preCastState.startTime + (targetGlobalSec - preCastState.totalIntroDuration);
-      if (preCastState.currentStage === 'intro') {
-        transitionFromPrecastToMovie(movieOffset);
-      } else {
-        nativeVid.currentTime = movieOffset;
-      }
     }
   }
 
@@ -2379,10 +1991,7 @@
     };
 
     const togglePlay = () => {
-      if (preCastState.active && preCastState.currentStage === 'intro') {
-        if (precastVid.paused) { precastVid.play(); updatePlayPauseUI(true); }
-        else { precastVid.pause(); updatePlayPauseUI(false); }
-      } else if (isPlayingTrailer && ytFrameHost.style.display === 'block' && ytPlayer) {
+      if (isPlayingTrailer && ytFrameHost.style.display === 'block' && ytPlayer) {
         const st = ytPlayer.getPlayerState();
         if (st === 1) ytPlayer.pauseVideo(); else ytPlayer.playVideo();
       } else {
@@ -2400,20 +2009,19 @@
     const updateScrubUI = (pct) => {
       timelineFill.style.width = `${pct}%`;
       thumbIndicator.style.left = `${pct}%`;
-      const totalSec = preCastState.active ? preCastState.totalTimelineDuration : (nativeVid.duration || 0);
+      const totalSec = nativeVid.duration || 0;
       const curSec = (pct / 100) * totalSec;
       timeDisplay.innerText = `${formatTime(curSec)} / ${formatTime(totalSec)}`;
       tooltip.style.display = 'block';
       tooltip.style.left = `${pct}%`;
-      tooltip.innerText = preCastState.active && curSec < preCastState.totalIntroDuration ? 'Studio Intro' : formatTime(curSec);
+      tooltip.innerText = formatTime(curSec);
     };
     const commitScrub = (pct) => {
       if (!isScrubbing) return;
       isScrubbing = false;
       timelineContainer.classList.remove('dragging');
       tooltip.style.display = 'none';
-      if (preCastState.active) seekPreCastTimeline((pct / 100) * preCastState.totalTimelineDuration);
-      else if (nativeVid.duration && isFinite(nativeVid.duration)) nativeVid.currentTime = (pct / 100) * nativeVid.duration;
+      if (nativeVid.duration && isFinite(nativeVid.duration)) nativeVid.currentTime = (pct / 100) * nativeVid.duration;
       showControls();
     };
 
@@ -2426,7 +2034,7 @@
     // Tap & Double-tap Seek
     let lastTapTime = 0;
     playerContainer.addEventListener('click', (e) => {
-      if (e.target.closest('.icon-btn') || e.target.closest('.action-btn') || e.target.closest('.btn-skip-precast') || e.target.closest('input') || e.target.closest('.settings-modal') || e.target.closest('.drawer-overlay')) {
+      if (e.target.closest('.icon-btn') || e.target.closest('.action-btn') || e.target.closest('input') || e.target.closest('.settings-modal') || e.target.closest('.drawer-overlay')) {
         showControls();
         return;
       }
@@ -2457,24 +2065,11 @@
     document.getElementById('rewindBtn').onclick = (e) => { e.stopPropagation(); performSeekDelta(-10); showControls(); };
     document.getElementById('forwardBtn').onclick = (e) => { e.stopPropagation(); performSeekDelta(10); showControls(); };
 
-    // Mute button
-    document.getElementById('muteBtn').onclick = (e) => {
-      e.stopPropagation();
-      userPrefs.muted = !userPrefs.muted;
-      nativeVid.muted = userPrefs.muted;
-      precastVid.muted = userPrefs.muted;
-      document.getElementById('volIcon').innerHTML = userPrefs.muted
-        ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
-        : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
-      showControls();
-    };
-
     // Aspect Ratio Fit / Fill
     document.getElementById('aspectBtn').onclick = (e) => {
       e.stopPropagation();
       isFillScreen = !isFillScreen;
       nativeVid.classList.toggle('fill-screen', isFillScreen);
-      precastVid.classList.toggle('fill-screen', isFillScreen);
       ytFrameHost.classList.toggle('fill-screen', isFillScreen);
       showToast(isFillScreen ? 'Zoomed to Fill' : 'Fit to Screen');
       showControls();
@@ -2510,8 +2105,6 @@
 
     // Settings Modal Triggers
     document.getElementById('settingsBtn').onclick = () => document.getElementById('settingsModal').classList.add('active');
-    document.getElementById('qualityBadgeBtn').onclick = (e) => { e.stopPropagation(); switchSettingsTab('quality'); document.getElementById('settingsModal').classList.add('active'); };
-    document.getElementById('audioSubQuickBtn').onclick = (e) => { e.stopPropagation(); switchSettingsTab('audio'); document.getElementById('settingsModal').classList.add('active'); };
     document.getElementById('speedBtn').onclick = (e) => { e.stopPropagation(); switchSettingsTab('speed'); document.getElementById('settingsModal').classList.add('active'); };
     document.getElementById('closeSettingsBtn').onclick = () => document.getElementById('settingsModal').classList.remove('active');
 
@@ -2527,7 +2120,6 @@
         const spd = parseFloat(item.dataset.speed);
         userPrefs.speed = spd;
         nativeVid.playbackRate = spd;
-        precastVid.playbackRate = spd;
         document.getElementById('speedBtn').innerHTML = `<svg viewBox="0 0 24 24"><path d="M10 8v8l6-4-6-4zm9-5H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/></svg> ${spd}x`;
         showToast(`Speed: ${spd}x`);
         document.getElementById('settingsModal').classList.remove('active');
@@ -2563,7 +2155,7 @@
       startY = 0; currentY = 0;
     });
 
-    // Enterprise Keyboard Shortcuts
+    // Keyboard Shortcuts
     document.addEventListener('keydown', (e) => {
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
       switch (e.key.toLowerCase()) {
@@ -2578,8 +2170,6 @@
           e.preventDefault(); performSeekDelta(10); showControls(); break;
         case 'f':
           e.preventDefault(); document.getElementById('fullscreenToggleBtn').click(); break;
-        case 'm':
-          e.preventDefault(); document.getElementById('muteBtn').click(); break;
       }
     });
   }
