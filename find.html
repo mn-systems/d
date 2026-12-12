@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Recovery</title>
+    <link id="favicon" rel="icon" type="image/png" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-primary: #000000;
+            --text-secondary: #555555;
+            --input-border: #dddddd;
+            --input-focus: #000000;
+            --input-bg: #ffffff;
+            --btn-bg: #111111;
+            --btn-text: #ffffff;
+            --btn-hover: #333333;
+            --btn-sec-bg: #f3f3f3;
+            --btn-sec-text: #111111;
+            --badge-bg: #ffffff;
+            --badge-text: #111111;
+            --card-bg: #fafafa;
+            --card-hover: #f3f4f6;
+            --link-color: #0066cc;
+            --error-text: #d93025;
+            --success-text: #137333;
+        }
+
+        body.dark {
+            --bg-color: #000000;
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --input-border: #3a3a3a;
+            --input-focus: #ffffff;
+            --input-bg: #000000;
+            --btn-bg: #ffffff;
+            --btn-text: #000000;
+            --btn-hover: #e0e0e0;
+            --btn-sec-bg: #1c1c1c;
+            --btn-sec-text: #ffffff;
+            --badge-bg: #0a0a0a;
+            --badge-text: #ffffff;
+            --card-bg: #111111;
+            --card-hover: #191919;
+            --link-color: #4da3ff;
+            --error-text: #ff8a80;
+            --success-text: #81c995;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
+
+        .eyebrow {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        h1 { font-size: 26px; font-weight: 600; margin: 0 0 10px; color: var(--text-primary); }
+        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin: 0 0 22px; line-height: 1.5; }
+
+        /* Account Capsule */
+        .user-capsule {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--badge-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 999px;
+            padding: 8px 16px 8px 10px;
+            margin-bottom: 20px;
+        }
+        .user-capsule.visible { display: flex; }
+
+        .capsule-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .capsule-left img {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            display: none;
+        }
+
+        .capsule-email {
+            font-size: 14.5px;
+            color: var(--badge-text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .capsule-edit {
+            color: var(--link-color);
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-left: 12px;
+        }
+        .capsule-edit:hover { text-decoration: underline; }
+
+        .error-banner {
+            display: none;
+            color: var(--error-text);
+            font-size: 13.5px;
+            line-height: 1.4;
+            margin-bottom: 16px;
+            text-align: left;
+        }
+        .error-banner.visible { display: block; }
+
+        .success-text {
+            color: var(--success-text);
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 16px;
+        }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        .input-group { position: relative; margin-bottom: 16px; text-align: left; }
+        .input-group label {
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background: var(--bg-color);
+            padding: 0 5px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            box-sizing: border-box;
+            outline: none;
+            background-color: var(--input-bg);
+            color: var(--text-primary);
+            transition: border-color 0.2s, background-color 0.3s, color 0.3s;
+        }
+
+        input:focus { border-color: var(--input-focus); }
+        input.input-error { border-color: var(--error-text); }
+
+        .btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: none;
+            padding: 16px;
+            width: 100%;
+            border-radius: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 6px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .btn:hover:not(:disabled) { background: var(--btn-hover); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: var(--btn-sec-bg);
+            color: var(--btn-sec-text);
+            border: 1px solid var(--input-border);
+            margin-top: 12px;
+        }
+
+        .links {
+            margin-top: 20px;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .links a {
+            display: inline-block;
+            width: fit-content;
+            color: var(--link-color);
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .links a:hover { text-decoration: underline; }
+
+        .result-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .account-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--card-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 14px;
+            cursor: pointer;
+            text-align: left;
+            box-sizing: border-box;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .account-card:hover {
+            border-color: var(--input-focus);
+            background: var(--card-hover);
+        }
+
+        .account-card-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .account-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: var(--btn-sec-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-primary);
+            flex-shrink: 0;
+        }
+
+        .account-name {
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .account-email {
+            font-size: 13px;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="eyebrow" id="eyebrowLabel">Account Recovery</div>
+    <h1 id="pageTitle">Find Your Email</h1>
+    <p class="subtitle" id="pageSubtitle">Enter your registered mobile number to locate your account.</p>
+
+    <div class="user-capsule" id="userCapsule">
+        <div class="capsule-left">
+            <img id="capsuleAvatar" alt="Profile Picture" />
+            <span class="capsule-email" id="capsuleDisplay"></span>
+        </div>
+        <a id="capsuleEditLink" class="capsule-edit">Edit</a>
+    </div>
+
+    <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
+
+    <!-- EMAIL STEP 1: Ask Mobile Number -->
+    <div id="viewEmailMobile" class="view">
+        <div class="input-group">
+            <label for="emailMobileInput">Mobile Number</label>
+            <input type="text" id="emailMobileInput" inputmode="tel" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="emailMobileBtn">Continue</button>
+        <div class="links">
+            <a class="back-to-signin">Back to Sign in</a>
+        </div>
+    </div>
+
+    <!-- EMAIL STEP 2: Ask First Name (Required) & Last Name (Optional) -->
+    <div id="viewEmailName" class="view">
+        <div class="input-group">
+            <label for="firstNameInput">First Name *</label>
+            <input type="text" id="firstNameInput" placeholder="" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label for="lastNameInput">Last Name (Optional)</label>
+            <input type="text" id="lastNameInput" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="verifyNameBtn">Continue</button>
+        <div class="links">
+            <a id="nameTryAnotherLink">Try another way</a>
+        </div>
+    </div>
+
+    <!-- SHARED STEP: Recovery Email or Recovery Mobile Number -->
+    <div id="viewRecoveryContact" class="view">
+        <div class="input-group">
+            <label for="recoveryContactInput">Recovery Email or Mobile</label>
+            <input type="text" id="recoveryContactInput" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="verifyRecoveryContactBtn">Continue</button>
+        <div class="links">
+            <a id="recoveryTryAnotherLink">Try another way</a>
+        </div>
+    </div>
+
+    <!-- SHARED STEP: Parental Consent / Guardian Email & Password (Kids Only) -->
+    <div id="viewParentalConsent" class="view">
+        <div class="input-group">
+            <label for="parentEmailInput">Parent Email</label>
+            <input type="text" id="parentEmailInput" placeholder="" autocomplete="off">
+        </div>
+        <div class="input-group">
+            <label for="parentPassInput">Parent Password</label>
+            <input type="password" id="parentPassInput" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="verifyParentalBtn">Continue</button>
+        <div class="links">
+            <a id="parentTryAnotherLink">Try another way</a>
+        </div>
+    </div>
+
+    <!-- EMAIL FOUND RESULT -->
+    <div id="viewEmailFound" class="view">
+        <div class="result-list" id="foundAccountsList"></div>
+        <div class="links">
+            <a class="back-to-signin">Go to Sign in</a>
+        </div>
+    </div>
+
+    <!-- PWD STEP 1: Ask Email or Mobile Number (when not already in session) -->
+    <div id="viewPwdIdentify" class="view">
+        <div class="input-group">
+            <label for="pwdIdentifierInput">Email or Mobile Number</label>
+            <input type="text" id="pwdIdentifierInput" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="pwdIdentifyBtn">Continue</button>
+        <div class="links">
+            <a class="back-to-signin">Back to Sign in</a>
+        </div>
+    </div>
+
+    <!-- PWD STEP: Verify Mobile Number -->
+    <div id="viewPwdMobile" class="view">
+        <div class="input-group">
+            <label for="pwdVerifyMobileInput">Mobile Number</label>
+            <input type="text" id="pwdVerifyMobileInput" inputmode="tel" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="pwdVerifyMobileBtn">Continue</button>
+        <div class="links">
+            <a id="pwdMobileTryAnotherLink">Try another way</a>
+        </div>
+    </div>
+
+    <!-- PWD STEP: Verify Email or Recovery Email -->
+    <div id="viewPwdEmail" class="view">
+        <div class="input-group">
+            <label for="pwdVerifyEmailInput">Email Address</label>
+            <input type="text" id="pwdVerifyEmailInput" placeholder="" autocomplete="off">
+        </div>
+        <button type="button" class="btn" id="pwdVerifyEmailBtn">Continue</button>
+        <div class="links">
+            <a id="pwdEmailTryAnotherLink">Try another way</a>
+        </div>
+    </div>
+
+    <!-- PWD CHOICE: Reset Password OR Login Once -->
+    <div id="viewPwdChoice" class="view">
+        <button type="button" class="btn" id="chooseResetPwdBtn">Reset Password</button>
+        <button type="button" class="btn btn-secondary" id="chooseLoginOnceBtn">Login Once</button>
+        <div class="links">
+            <a class="back-to-signin">Back to Sign in</a>
+        </div>
+    </div>
+
+    <!-- PWD RESET FORM -->
+    <div id="viewPwdReset" class="view">
+        <div class="input-group">
+            <label for="newPasswordInput">New Password</label>
+            <input type="password" id="newPasswordInput" placeholder="" autocomplete="new-password">
+        </div>
+        <div class="input-group">
+            <label for="confirmPasswordInput">Confirm Password</label>
+            <input type="password" id="confirmPasswordInput" placeholder="" autocomplete="new-password">
+        </div>
+        <button type="button" class="btn" id="saveNewPasswordBtn">Reset Password</button>
+        <div class="links">
+            <a id="backToChoiceLink">Back</a>
+        </div>
+    </div>
+
+    <!-- PWD RESET SUCCESS -->
+    <div id="viewPwdDone" class="view">
+        <p class="success-text">Your password has been updated.</p>
+        <button type="button" class="btn" id="doneGoLoginBtn">Continue to Sign in</button>
+        <div class="links">
+            <a id="doneGoStep1Link">Go to 1.html</a>
+        </div>
+    </div>
+
+    <!-- UNABLE TO VERIFY (NO OPTIONS LEFT) -->
+    <div id="viewFailed" class="view">
+        <button type="button" class="btn" id="retryRecoveryBtn">Try Again</button>
+        <button type="button" class="btn btn-secondary" id="failedBackSignInBtn">Back to Sign in</button>
+        <div class="links">
+            <a href="https://knox-app.github.io/cloud/links/task#new-account">Create a New Account</a>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+    import { 
+        getFirestore, 
+        collection, 
+        getDocs, 
+        query, 
+        where, 
+        doc, 
+        getDoc, 
+        setDoc, 
+        updateDoc 
+    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
+        authDomain: "question-metabase.firebaseapp.com",
+        projectId: "question-metabase"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    /* ================= URL PARAMETERS ================= */
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawSession = urlParams.get('session');
+    let session = rawSession ? rawSession.trim() : '';
+    const workRaw = (urlParams.get('work') || urlParams.get('get') || 'email').trim().toLowerCase();
+    const isPwdMode = (workRaw === 'pwd' || workRaw === 'password' || workRaw === 'recover');
+    const fallbackParam = urlParams.get('fallback') || '';
+    const systemParam = urlParams.get('system') || '';
+    const provider = urlParams.get('provider') || '';
+    const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
+
+    /* ================= LIVE THEME ================= */
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme() {
+        if (theme === "dark" || theme === "d") { document.body.classList.add("dark"); return; }
+        if (theme === "light" || theme === "l") { document.body.classList.remove("dark"); return; }
+        document.body.classList.toggle("dark", mediaQuery.matches);
+    }
+    applyTheme();
+    mediaQuery.addEventListener("change", () => { if (!theme) applyTheme(); });
+
+    /* ================= STATE ================= */
+    let matchedUsers = []; // Array of { id, data } for email finder
+    let targetUser = null; // Single { id, data } for pwd recovery
+    let pwdStepsQueue = [];
+    let pwdStepIndex = 0;
+    let startedPwdVia = ''; // 'email' | 'mobile' | 'session'
+
+    /* ================= UI & ERROR HELPERS ================= */
+    const errorEl = document.getElementById('errorMessage');
+    function showError(msg, inputEl = null) {
+        errorEl.textContent = msg;
+        errorEl.classList.add('visible');
+        if (inputEl) inputEl.classList.add('input-error');
+    }
+    function clearError() {
+        errorEl.textContent = '';
+        errorEl.classList.remove('visible');
+        document.querySelectorAll('input.input-error').forEach(el => el.classList.remove('input-error'));
+    }
+
+    document.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', clearError);
+    });
+
+    function setHeader(eyebrow, title, subtitle) {
+        document.getElementById('eyebrowLabel').textContent = eyebrow;
+        document.getElementById('pageTitle').textContent = title;
+        document.getElementById('pageSubtitle').textContent = subtitle;
+    }
+
+    function showView(viewId) {
+        clearError();
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(viewId).classList.add('active');
+    }
+
+    function showCapsule(labelText, picUrl = '') {
+        const cap = document.getElementById('userCapsule');
+        const img = document.getElementById('capsuleAvatar');
+        document.getElementById('capsuleDisplay').textContent = labelText;
+        if (picUrl) {
+            img.src = picUrl;
+            img.style.display = 'block';
+        } else {
+            img.style.display = 'none';
+        }
+        cap.classList.add('visible');
+    }
+
+    function hideCapsule() {
+        document.getElementById('userCapsule').classList.remove('visible');
+    }
+
+    /* ================= USRP & SESSION HELPERS ================= */
+    function generateAlphanumeric(length) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let result = '';
+        if (window.crypto && window.crypto.getRandomValues) {
+            const arr = new Uint32Array(length);
+            window.crypto.getRandomValues(arr);
+            for (let i = 0; i < length; i++) result += chars[arr[i] % chars.length];
+        } else {
+            for (let i = 0; i < length; i++) result += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return result;
+    }
+
+    function readUsrpMap() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('usrp_map') || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch { return {}; }
+    }
+
+    function getLocalUSec(sessionId) {
+        if (!sessionId) return '';
+        const map = readUsrpMap();
+        return map[sessionId] ? String(map[sessionId]) : '';
+    }
+
+    function saveLocalUSec(sessionId, uSec) {
+        if (!sessionId || !uSec) return;
+        const map = readUsrpMap();
+        map[sessionId] = uSec;
+        localStorage.setItem('usrp_map', JSON.stringify(map));
+    }
+
+    async function ensureSession() {
+        if (!session) {
+            session = generateAlphanumeric(25);
+            const uSec = generateAlphanumeric(50);
+            saveLocalUSec(session, uSec);
+
+            try {
+                const updated = new URLSearchParams(window.location.search);
+                updated.set('session', session);
+                window.history.replaceState({}, '', `${window.location.pathname}?${updated.toString()}`);
+            } catch {}
+
+            try {
+                await setDoc(doc(db, "ASPX Keys", session), {
+                    Continue: '4.html',
+                    Created_ON: new Date(),
+                    U_sec: uSec
+                }, { merge: true });
+            } catch (e) {
+                console.warn("Failed to create session:", e);
+            }
+        }
+    }
+
+    /* ================= URL & USER LOOKUP HELPERS ================= */
+    function buildPageUrl(page) {
+        const p = new URLSearchParams();
+        if (session) p.set('session', session);
+        if (provider) p.set('provider', provider);
+        if (theme) p.set('theme', theme);
+        const qs = p.toString();
+        return qs ? `${page}?${qs}` : page;
+    }
+
+    function normalizePhone(val) {
+        return String(val || '').replace(/[\s\-()]/g, '');
+    }
+
+    function phonesMatch(a, b) {
+        const na = normalizePhone(a);
+        const nb = normalizePhone(b);
+        if (!na || !nb) return false;
+        if (na === nb) return true;
+        if (na.length >= 10 && nb.length >= 10) {
+            return na.slice(-10) === nb.slice(-10);
+        }
+        return false;
+    }
+
+    function maskEmail(email) {
+        const str = String(email || '').trim();
+        const atIdx = str.indexOf('@');
+        if (atIdx <= 1) return str;
+        return str.slice(0, 2) + '••••' + str.slice(atIdx);
+    }
+
+    function maskPhone(phone) {
+        const str = String(phone || '').trim();
+        if (str.length <= 4) return str;
+        return '•'.repeat(Math.max(4, str.length - 4)) + str.slice(-4);
+    }
+
+    function isKidsAccount(userData) {
+        return (
+            String(userData["Type"] || '').trim().toLowerCase() === "kids" ||
+            String(userData["Family"] || '').trim().toLowerCase() === "commited" ||
+            String(userData["Family"] || '').trim().toLowerCase() === "commit" ||
+            Boolean(userData["Guardian"] || userData["guardian"])
+        );
+    }
+
+    function getRecoveryContacts(userData) {
+        const emails = [
+            userData["Recovery_Email"],
+            userData["Recovery Email"],
+            userData["RecoveryEmail"]
+        ].map(v => String(v || '').trim()).filter(Boolean);
+
+        const phones = [
+            userData["Recovery_Phone"],
+            userData["Recovery Phone"],
+            userData["Recovery Mobile"],
+            userData["Recovery_Mobile"],
+            userData["Recovery Number"]
+        ].map(v => String(v || '').trim()).filter(Boolean);
+
+        return { emails, phones };
+    }
+
+    async function findUsersByPhone(rawPhone) {
+        const cleaned = normalizePhone(rawPhone);
+        const exactSnap = await getDocs(query(collection(db, "UARM"), where("Phone Number", "==", rawPhone.trim())));
+        if (!exactSnap.empty) {
+            return exactSnap.docs.map(d => ({ id: d.id, data: d.data() }));
+        }
+        if (cleaned !== rawPhone.trim()) {
+            const cleanSnap = await getDocs(query(collection(db, "UARM"), where("Phone Number", "==", cleaned)));
+            if (!cleanSnap.empty) {
+                return cleanSnap.docs.map(d => ({ id: d.id, data: d.data() }));
+            }
+        }
+        // Fallback scan for country-code differences (e.g. +91 vs 10 digits)
+        if (cleaned.length >= 10) {
+            const allSnap = await getDocs(collection(db, "UARM"));
+            const hits = [];
+            allSnap.forEach(d => {
+                const data = d.data();
+                if (phonesMatch(data["Phone Number"], cleaned)) {
+                    hits.push({ id: d.id, data });
+                }
+            });
+            return hits;
+        }
+        return [];
+    }
+
+    async function resolveUserFromIdentifierOrUarmId(val) {
+        const directSnap = await getDoc(doc(db, "UARM", val));
+        if (directSnap.exists()) return { id: directSnap.id, data: directSnap.data() };
+
+        const uarmsSnap = await getDocs(query(collection(db, "UARM"), where("UARMS ID", "==", val)));
+        if (!uarmsSnap.empty) return { id: uarmsSnap.docs[0].id, data: uarmsSnap.docs[0].data() };
+
+        if (val.includes('@')) {
+            const emailSnap = await getDocs(query(collection(db, "UARM"), where("Email", "==", val)));
+            if (!emailSnap.empty) return { id: emailSnap.docs[0].id, data: emailSnap.docs[0].data() };
+        }
+        return null;
+    }
+
+    document.querySelectorAll('.back-to-signin').forEach(el => {
+        el.addEventListener('click', () => { window.location.href = buildPageUrl('1.html'); });
+    });
+
+    document.getElementById('failedBackSignInBtn').addEventListener('click', () => {
+        window.location.href = buildPageUrl('1.html');
+    });
+
+    document.getElementById('retryRecoveryBtn').addEventListener('click', () => {
+        hideCapsule();
+        if (isPwdMode) {
+            startPwdIdentifyView();
+        } else {
+            startEmailStep1();
+        }
+    });
+
+    document.getElementById('capsuleEditLink').addEventListener('click', () => {
+        hideCapsule();
+        if (isPwdMode) {
+            targetUser = null;
+            startPwdIdentifyView();
+        } else {
+            matchedUsers = [];
+            startEmailStep1();
+        }
+    });
+
+    function showFailedView(reason = "You didn't provide enough information for us to verify this account.") {
+        setHeader(
+            isPwdMode ? "Password Recovery" : "Find Your Email",
+            "Couldn't Verify Your Identity",
+            reason
+        );
+        showView('viewFailed');
+    }
+
+    /* =====================================================================
+       USE CASE 1: EMAIL FINDER (work=email)
+    ===================================================================== */
+    function startEmailStep1() {
+        hideCapsule();
+        setHeader("Find Your Email", "Find Your Email", "Enter your registered mobile number to locate your account.");
+        document.getElementById('emailMobileInput').value = '';
+        showView('viewEmailMobile');
+        setTimeout(() => document.getElementById('emailMobileInput').focus(), 50);
+    }
+
+    function startEmailStep2Name() {
+        setHeader("Find Your Email", "Enter Your Name", "Enter the First Name and Last Name associated with this account.");
+        document.getElementById('firstNameInput').value = '';
+        document.getElementById('lastNameInput').value = '';
+        showView('viewEmailName');
+        setTimeout(() => document.getElementById('firstNameInput').focus(), 50);
+    }
+
+    function tryNextEmailRecoveryMethod(fromStep) {
+        // Order: Name -> Recovery Email/Mobile -> Parental Consent (Kids Only) -> Failed
+        if (fromStep === 'name') {
+            const hasRecovery = matchedUsers.some(u => {
+                const rc = getRecoveryContacts(u.data);
+                return rc.emails.length > 0 || rc.phones.length > 0;
+            });
+            if (hasRecovery) {
+                const hints = [];
+                for (const u of matchedUsers) {
+                    const rc = getRecoveryContacts(u.data);
+                    if (rc.emails[0]) hints.push(maskEmail(rc.emails[0]));
+                    if (rc.phones[0]) hints.push(maskPhone(rc.phones[0]));
+                    if (hints.length > 0) break;
+                }
+                setHeader(
+                    "Find Your Email",
+                    "Verify Recovery Contact",
+                    hints.length > 0
+                        ? `Enter your Recovery Email or Recovery Mobile Number (${hints.join(' or ')}).`
+                        : "Enter your Recovery Email or Recovery Mobile Number."
+                );
+                document.getElementById('recoveryContactInput').value = '';
+                showView('viewRecoveryContact');
+                setTimeout(() => document.getElementById('recoveryContactInput').focus(), 50);
+                return;
+            }
+            fromStep = 'recovery';
+        }
+
+        if (fromStep === 'recovery') {
+            const hasKidsWithGuardian = matchedUsers.some(u =>
+                isKidsAccount(u.data) && Boolean(u.data["Guardian"] || u.data["guardian"])
+            );
+            if (hasKidsWithGuardian) {
+                const firstKid = matchedUsers.find(u => isKidsAccount(u.data) && (u.data["Guardian"] || u.data["guardian"]));
+                const gEmail = String(firstKid.data["Guardian"] || firstKid.data["guardian"]).trim();
+                setHeader(
+                    "Parental Consent",
+                    "Parent Verification",
+                    `This is a Kids account. Enter Guardian (${maskEmail(gEmail)}) email and password to continue.`
+                );
+                document.getElementById('parentEmailInput').value = '';
+                document.getElementById('parentPassInput').value = '';
+                showView('viewParentalConsent');
+                setTimeout(() => document.getElementById('parentEmailInput').focus(), 50);
+                return;
+            }
+        }
+
+        showFailedView();
+    }
+
+    function showFoundEmails(verifiedList) {
+        hideCapsule();
+        setHeader(
+            "Account Found",
+            verifiedList.length > 1 ? "Select Your Account" : "Account Located",
+            "Choose your account below to proceed to sign in."
+        );
+
+        const listEl = document.getElementById('foundAccountsList');
+        listEl.innerHTML = '';
+
+        verifiedList.forEach(({ id, data }) => {
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'account-card';
+
+            const left = document.createElement('div');
+            left.className = 'account-card-left';
+
+            const pic = data["Profile_Picture"] || data["Profile Picture"];
+            const fullName = `${data["First Name"] || ''} ${data["Last Name"] || ''}`.trim() || 'Account';
+            if (pic) {
+                const img = document.createElement('img');
+                img.className = 'account-avatar';
+                img.src = pic;
+                img.alt = fullName;
+                left.appendChild(img);
+            } else {
+                const init = document.createElement('div');
+                init.className = 'account-avatar';
+                init.textContent = (fullName[0] || 'U').toUpperCase();
+                left.appendChild(init);
+            }
+
+            const textWrap = document.createElement('div');
+            textWrap.style.minWidth = '0';
+
+            const nameEl = document.createElement('div');
+            nameEl.className = 'account-name';
+            nameEl.textContent = fullName;
+
+            const emailEl = document.createElement('div');
+            emailEl.className = 'account-email';
+            emailEl.textContent = data["Email"] || '';
+
+            textWrap.appendChild(nameEl);
+            textWrap.appendChild(emailEl);
+            left.appendChild(textWrap);
+
+            const chevron = document.createElement('span');
+            chevron.style.color = 'var(--text-secondary)';
+            chevron.style.fontSize = '18px';
+            chevron.textContent = '›';
+
+            card.appendChild(left);
+            card.appendChild(chevron);
+
+            card.addEventListener('click', async () => {
+                card.disabled = true;
+                try {
+                    const uSec = getLocalUSec(session) || generateAlphanumeric(50);
+                    saveLocalUSec(session, uSec);
+                    await setDoc(doc(db, "ASPX Keys", session), {
+                        Email: id, // Store UARM ID in ASPX Keys Email field
+                        U_sec: uSec
+                    }, { merge: true });
+                    window.location.href = buildPageUrl('2.html');
+                } catch (err) {
+                    console.error("Failed to select account:", err);
+                    showError("Database connection error. Please try again.");
+                    card.disabled = false;
+                }
+            });
+
+            listEl.appendChild(card);
+        });
+
+        showView('viewEmailFound');
+    }
+
+    document.getElementById('emailMobileInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('emailMobileBtn').click(); }
+    });
+
+    document.getElementById('emailMobileBtn').addEventListener('click', async () => {
+        clearError();
+        const inputEl = document.getElementById('emailMobileInput');
+        const mobile = inputEl.value.trim();
+        if (!mobile) {
+            showError("Please enter your mobile number.", inputEl);
+            return;
+        }
+
+        const btn = document.getElementById('emailMobileBtn');
+        btn.disabled = true;
+        btn.textContent = "Checking...";
+
+        try {
+            const hits = await findUsersByPhone(mobile);
+            if (hits.length === 0) {
+                showError("No account found with this mobile number.", inputEl);
+                return;
+            }
+            matchedUsers = hits;
+            showCapsule(mobile);
+            startEmailStep2Name();
+        } catch (err) {
+            console.error("Phone lookup error:", err);
+            showError("Database connection error. Please try again.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Continue";
+        }
+    });
+
+    document.getElementById('firstNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifyNameBtn').click(); }
+    });
+    document.getElementById('lastNameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifyNameBtn').click(); }
+    });
+
+    document.getElementById('verifyNameBtn').addEventListener('click', () => {
+        clearError();
+        const firstEl = document.getElementById('firstNameInput');
+        const lastEl = document.getElementById('lastNameInput');
+        const first = firstEl.value.trim().toLowerCase();
+        const last = lastEl.value.trim().toLowerCase();
+
+        if (!first) {
+            showError("First Name is required.", firstEl);
+            return;
+        }
+
+        const verified = matchedUsers.filter(({ data }) => {
+            const dbFirst = String(data["First Name"] || '').trim().toLowerCase();
+            const dbLast = String(data["Last Name"] || '').trim().toLowerCase();
+            if (dbFirst !== first) return false;
+            if (last && dbLast !== last) return false;
+            return true;
+        });
+
+        if (verified.length === 0) {
+            showError("Name does not match our records. Try again or try another way.", firstEl);
+            return;
+        }
+
+        showFoundEmails(verified);
+    });
+
+    document.getElementById('nameTryAnotherLink').addEventListener('click', () => {
+        tryNextEmailRecoveryMethod('name');
+    });
+
+    /* =====================================================================
+       USE CASE 2: PASSWORD RECOVERY (work=pwd)
+    ===================================================================== */
+    function startPwdIdentifyView() {
+        hideCapsule();
+        setHeader("Password Recovery", "Find Your Account", "Enter your registered Email or Mobile Number to reset your password.");
+        document.getElementById('pwdIdentifierInput').value = '';
+        showView('viewPwdIdentify');
+        setTimeout(() => document.getElementById('pwdIdentifierInput').focus(), 50);
+    }
+
+    function buildPwdStepsQueue() {
+        const data = targetUser.data;
+        const steps = [];
+
+        const hasMobile = Boolean(data["Phone Number"] || getRecoveryContacts(data).phones.length > 0);
+        const hasEmail = Boolean(data["Email"] || getRecoveryContacts(data).emails.length > 0);
+        const isKidsWithGuardian = isKidsAccount(data) && Boolean(data["Guardian"] || data["guardian"]);
+
+        if (startedPwdVia !== 'mobile' && hasMobile) steps.push('mobile');
+        if (startedPwdVia !== 'email' && hasEmail) steps.push('email');
+        if (isKidsWithGuardian) steps.push('parent');
+
+        // Ensure at least one fallback if user started via email/mobile and no other contact exists
+        if (steps.length === 0 && hasMobile) steps.push('mobile');
+        if (steps.length === 0 && hasEmail) steps.push('email');
+
+        pwdStepsQueue = steps;
+        pwdStepIndex = 0;
+    }
+
+    function showCurrentPwdStep() {
+        if (pwdStepIndex >= pwdStepsQueue.length) {
+            showFailedView();
+            return;
+        }
+
+        const step = pwdStepsQueue[pwdStepIndex];
+        const data = targetUser.data;
+
+        if (step === 'mobile') {
+            const phone = data["Phone Number"] || getRecoveryContacts(data).phones[0] || "";
+            setHeader(
+                "Password Recovery",
+                "Verify Mobile Number",
+                phone ? `Enter the mobile number linked to your account (${maskPhone(phone)}).` : "Enter your registered mobile number."
+            );
+            document.getElementById('pwdVerifyMobileInput').value = '';
+            showView('viewPwdMobile');
+            setTimeout(() => document.getElementById('pwdVerifyMobileInput').focus(), 50);
+        } else if (step === 'email') {
+            const emailHint = data["Email"] || getRecoveryContacts(data).emails[0] || "";
+            setHeader(
+                "Password Recovery",
+                "Verify Email Address",
+                emailHint ? `Enter your registered or recovery email (${maskEmail(emailHint)}).` : "Enter your registered or recovery email."
+            );
+            document.getElementById('pwdVerifyEmailInput').value = '';
+            showView('viewPwdEmail');
+            setTimeout(() => document.getElementById('pwdVerifyEmailInput').focus(), 50);
+        } else if (step === 'parent') {
+            const gEmail = String(data["Guardian"] || data["guardian"] || "").trim();
+            setHeader(
+                "Parental Consent",
+                "Parent Verification",
+                `Enter your Parent/Guardian Email (${maskEmail(gEmail)}) and Password to reset password or log in once.`
+            );
+            document.getElementById('parentEmailInput').value = '';
+            document.getElementById('parentPassInput').value = '';
+            showView('viewParentalConsent');
+            setTimeout(() => document.getElementById('parentEmailInput').focus(), 50);
+        }
+    }
+
+    function showPwdSuccessChoice() {
+        setHeader("Verified", "Choose an Option", "You can reset your password or log in once right away.");
+        showView('viewPwdChoice');
+    }
+
+    document.getElementById('pwdIdentifierInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('pwdIdentifyBtn').click(); }
+    });
+
+    document.getElementById('pwdIdentifyBtn').addEventListener('click', async () => {
+        clearError();
+        const inputEl = document.getElementById('pwdIdentifierInput');
+        let val = inputEl.value.trim();
+        if (!val) {
+            showError("Please enter your Email or Mobile Number.", inputEl);
+            return;
+        }
+
+        const btn = document.getElementById('pwdIdentifyBtn');
+        btn.disabled = true;
+        btn.textContent = "Checking...";
+
+        try {
+            const isMobile = /^\+?[\d\s\-()]+$/.test(val) && !val.includes('@');
+            if (isMobile) {
+                const hits = await findUsersByPhone(val);
+                if (hits.length === 0) {
+                    showError("No account found with this mobile number.", inputEl);
+                    return;
+                }
+                if (hits.length > 1) {
+                    showError("Multiple accounts use this number. Please enter your Email instead.", inputEl);
+                    return;
+                }
+                targetUser = hits[0];
+                startedPwdVia = 'mobile';
+            } else {
+                if (!val.includes('@')) val += '@perplexity.com';
+                const snap = await getDocs(query(collection(db, "UARM"), where("Email", "==", val)));
+                if (snap.empty) {
+                    showError("No account found with this email.", inputEl);
+                    return;
+                }
+                targetUser = { id: snap.docs[0].id, data: snap.docs[0].data() };
+                startedPwdVia = 'email';
+            }
+
+            const pic = targetUser.data["Profile_Picture"] || targetUser.data["Profile Picture"];
+            showCapsule(targetUser.data["Email"] || val, pic);
+            buildPwdStepsQueue();
+            showCurrentPwdStep();
+        } catch (err) {
+            console.error("Identify error:", err);
+            showError("Database connection error. Please try again.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Continue";
+        }
+    });
+
+    document.getElementById('pwdVerifyMobileInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('pwdVerifyMobileBtn').click(); }
+    });
+
+    document.getElementById('pwdVerifyMobileBtn').addEventListener('click', () => {
+        clearError();
+        const inputEl = document.getElementById('pwdVerifyMobileInput');
+        const entered = inputEl.value.trim();
+        if (!entered) {
+            showError("Please enter your mobile number.", inputEl);
+            return;
+        }
+
+        const candidates = [
+            targetUser.data["Phone Number"],
+            ...getRecoveryContacts(targetUser.data).phones
+        ].filter(Boolean);
+
+        if (!candidates.some(c => phonesMatch(c, entered))) {
+            showError("Mobile number does not match this account.", inputEl);
+            return;
+        }
+
+        showPwdSuccessChoice();
+    });
+
+    document.getElementById('pwdMobileTryAnotherLink').addEventListener('click', () => {
+        pwdStepIndex++;
+        showCurrentPwdStep();
+    });
+
+    document.getElementById('pwdVerifyEmailInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('pwdVerifyEmailBtn').click(); }
+    });
+
+    document.getElementById('pwdVerifyEmailBtn').addEventListener('click', () => {
+        clearError();
+        const inputEl = document.getElementById('pwdVerifyEmailInput');
+        const entered = inputEl.value.trim().toLowerCase();
+        if (!entered) {
+            showError("Please enter your email address.", inputEl);
+            return;
+        }
+
+        const candidates = [
+            targetUser.data["Email"],
+            ...getRecoveryContacts(targetUser.data).emails
+        ].map(v => String(v || '').trim().toLowerCase()).filter(Boolean);
+
+        if (!candidates.includes(entered)) {
+            showError("Email does not match this account.", inputEl);
+            return;
+        }
+
+        showPwdSuccessChoice();
+    });
+
+    document.getElementById('pwdEmailTryAnotherLink').addEventListener('click', () => {
+        pwdStepIndex++;
+        showCurrentPwdStep();
+    });
+
+    /* ================= SHARED: RECOVERY CONTACT VERIFY (EMAIL MODE) ================= */
+    document.getElementById('recoveryContactInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifyRecoveryContactBtn').click(); }
+    });
+
+    document.getElementById('verifyRecoveryContactBtn').addEventListener('click', () => {
+        clearError();
+        const inputEl = document.getElementById('recoveryContactInput');
+        const entered = inputEl.value.trim();
+        if (!entered) {
+            showError("Please enter your Recovery Email or Recovery Mobile Number.", inputEl);
+            return;
+        }
+
+        const enteredLower = entered.toLowerCase();
+        const verified = matchedUsers.filter(({ data }) => {
+            const rc = getRecoveryContacts(data);
+            const emailMatch = rc.emails.some(e => e.toLowerCase() === enteredLower);
+            const phoneMatch = rc.phones.some(p => phonesMatch(p, entered));
+            return emailMatch || phoneMatch;
+        });
+
+        if (verified.length === 0) {
+            showError("Recovery Email or Mobile Number does not match.", inputEl);
+            return;
+        }
+
+        showFoundEmails(verified);
+    });
+
+    document.getElementById('recoveryTryAnotherLink').addEventListener('click', () => {
+        tryNextEmailRecoveryMethod('recovery');
+    });
+
+    /* ================= SHARED: PARENTAL CONSENT (EMAIL + PWD MODES) ================= */
+    document.getElementById('parentEmailInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifyParentalBtn').click(); }
+    });
+    document.getElementById('parentPassInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('verifyParentalBtn').click(); }
+    });
+
+    document.getElementById('verifyParentalBtn').addEventListener('click', async () => {
+        clearError();
+        const emailEl = document.getElementById('parentEmailInput');
+        const passEl = document.getElementById('parentPassInput');
+        const enteredEmail = emailEl.value.trim().toLowerCase();
+        const enteredPass = passEl.value;
+
+        if (!enteredEmail) {
+            showError("Please enter your Parent Email.", emailEl);
+            return;
+        }
+        if (!enteredPass) {
+            showError("Please enter your Parent Password.", passEl);
+            return;
+        }
+
+        const btn = document.getElementById('verifyParentalBtn');
+        btn.disabled = true;
+        btn.textContent = "Verifying...";
+
+        try {
+            const pool = isPwdMode ? [targetUser] : matchedUsers;
+            const candidateAccounts = pool.filter(({ data }) => {
+                if (!isKidsAccount(data)) return false;
+                const gEmail = String(data["Guardian"] || data["guardian"] || "").trim().toLowerCase();
+                return gEmail === enteredEmail;
+            });
+
+            if (candidateAccounts.length === 0) {
+                showError("Parent Email does not match the linked Guardian.", emailEl);
+                return;
+            }
+
+            const gSnap = await getDocs(query(collection(db, "UARM"), where("Email", "==", enteredEmail)));
+            if (gSnap.empty) {
+                showError("Parent account not found.", emailEl);
+                return;
+            }
+
+            const guardianData = gSnap.docs[0].data();
+            if (guardianData["Password"] !== enteredPass) {
+                showError("Incorrect Parent Password.", passEl);
+                return;
+            }
+
+            if (isPwdMode) {
+                showPwdSuccessChoice();
+            } else {
+                showFoundEmails(candidateAccounts);
+            }
+        } catch (err) {
+            console.error("Parental verification error:", err);
+            showError("Database connection error. Please try again.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Continue";
+        }
+    });
+
+    document.getElementById('parentTryAnotherLink').addEventListener('click', () => {
+        if (isPwdMode) {
+            pwdStepIndex++;
+            showCurrentPwdStep();
+        } else {
+            showFailedView();
+        }
+    });
+
+    /* ================= PWD ACTIONS: RESET PASSWORD OR LOGIN ONCE ================= */
+    document.getElementById('chooseResetPwdBtn').addEventListener('click', () => {
+        setHeader("Reset Password", "Create New Password", "Enter a new password for your account.");
+        document.getElementById('newPasswordInput').value = '';
+        document.getElementById('confirmPasswordInput').value = '';
+        showView('viewPwdReset');
+        setTimeout(() => document.getElementById('newPasswordInput').focus(), 50);
+    });
+
+    document.getElementById('backToChoiceLink').addEventListener('click', () => {
+        showPwdSuccessChoice();
+    });
+
+    document.getElementById('chooseLoginOnceBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('chooseLoginOnceBtn');
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+
+        try {
+            let lotusToken = targetUser.data["Lotus"] ? String(targetUser.data["Lotus"]).trim() : "";
+            if (!lotusToken) {
+                lotusToken = generateAlphanumeric(20);
+                await updateDoc(doc(db, "UARM", targetUser.id), { "Lotus": lotusToken });
+            }
+
+            const uSec = getLocalUSec(session) || generateAlphanumeric(50);
+            saveLocalUSec(session, uSec);
+
+            await setDoc(doc(db, "ASPX Keys", session), {
+                Email: targetUser.id,
+                Lotus: lotusToken,
+                U_sec: uSec
+            }, { merge: true });
+
+            window.location.href = buildPageUrl('2.html');
+        } catch (err) {
+            console.error("Login once failed:", err);
+            showError("Unable to complete one-time login. Please try again.");
+            btn.disabled = false;
+            btn.textContent = "Login Once";
+        }
+    });
+
+    document.getElementById('confirmPasswordInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('saveNewPasswordBtn').click(); }
+    });
+
+    document.getElementById('saveNewPasswordBtn').addEventListener('click', async () => {
+        clearError();
+        const newEl = document.getElementById('newPasswordInput');
+        const confEl = document.getElementById('confirmPasswordInput');
+        const newPass = newEl.value;
+        const confPass = confEl.value;
+
+        if (!newPass) {
+            showError("Please enter a new password.", newEl);
+            return;
+        }
+        if (newPass !== confPass) {
+            showError("Passwords do not match.", confEl);
+            return;
+        }
+
+        const btn = document.getElementById('saveNewPasswordBtn');
+        btn.disabled = true;
+        btn.textContent = "Updating...";
+
+        try {
+            await updateDoc(doc(db, "UARM", targetUser.id), {
+                "Password": newPass,
+                "lastUpdated": new Date().toISOString()
+            });
+
+            const uSec = getLocalUSec(session) || generateAlphanumeric(50);
+            saveLocalUSec(session, uSec);
+
+            await setDoc(doc(db, "ASPX Keys", session), {
+                Email: targetUser.id,
+                Lotus: "",
+                U_sec: uSec
+            }, { merge: true });
+
+            setHeader("Password Reset", "Password Updated", "You can now sign in with your new password.");
+            showView('viewPwdDone');
+        } catch (err) {
+            console.error("Reset password error:", err);
+            showError("Failed to update password. Please try again.");
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Reset Password";
+        }
+    });
+
+    document.getElementById('doneGoLoginBtn').addEventListener('click', () => {
+        window.location.href = buildPageUrl('2.html');
+    });
+
+    document.getElementById('doneGoStep1Link').addEventListener('click', () => {
+        window.location.href = buildPageUrl('1.html');
+    });
+
+    /* ================= INITIALIZE FIND.HTML ================= */
+    async function initFind() {
+        await ensureSession();
+
+        if (!isPwdMode) {
+            startEmailStep1();
+            return;
+        }
+
+        // Password recovery mode: check if ASPX Keys/<session> already identifies the user
+        try {
+            const sessionSnap = await getDoc(doc(db, "ASPX Keys", session));
+            if (sessionSnap.exists()) {
+                const sessionData = sessionSnap.data();
+
+                // USRP Check if U_sec exists
+                const serverUSec = sessionData["U_sec"] ? String(sessionData["U_sec"]).trim() : "";
+                if (serverUSec) {
+                    const localUSec = getLocalUSec(session);
+                    if (!localUSec || localUSec !== serverUSec) {
+                        setHeader("Security Error", "Unauthorized Session", "This session could not be verified on this device.");
+                        showError("Security verification failed: Unauthorized device for this session.");
+                        showView('viewFailed');
+                        return;
+                    }
+                }
+
+                const aspxIdOrEmail = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
+                if (aspxIdOrEmail) {
+                    const resolved = await resolveUserFromIdentifierOrUarmId(aspxIdOrEmail);
+                    if (resolved) {
+                        targetUser = resolved;
+                        startedPwdVia = 'session';
+                        const pic = targetUser.data["Profile_Picture"] || targetUser.data["Profile Picture"];
+                        showCapsule(targetUser.data["Email"] || targetUser.data["Phone Number"] || "", pic);
+                        buildPwdStepsQueue();
+                        showCurrentPwdStep();
+                        return;
+                    }
+                }
+            }
+        } catch (err) {
+            console.warn("Session pre-load error:", err);
+        }
+
+        startPwdIdentifyView();
+    }
+
+    initFind();
+</script>
+</body>
+</html>
