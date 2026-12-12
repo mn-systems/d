@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hi</title>
+    <title>Password</title>
     <link id="favicon" rel="icon" type="image/png" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
     <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/knox-app/cloud/d235b91b67a58037117f8f0c2d1391ffd209a463/logo/ca81fecf-2d54-4aea-8de0-f189a43e1002.png">
     <style>
@@ -19,10 +19,8 @@
             --btn-hover: #333333;
             --btn-sec-bg: #f3f3f3;
             --btn-sec-text: #111111;
-            --badge-bg: #f0f0f0;
-            --badge-text: #333333;
-            --capsule-bg: #fafafa;
-            --capsule-hover: #f2f2f2;
+            --capsule-bg: #ffffff;
+            --capsule-hover: #f7f7f8;
             --link-color: #0066cc;
             --modal-bg: #ffffff;
             --overlay-bg: rgba(0, 0, 0, 0.5);
@@ -44,9 +42,7 @@
             --btn-hover: #e0e0e0;
             --btn-sec-bg: #1c1c1c;
             --btn-sec-text: #ffffff;
-            --badge-bg: #222222;
-            --badge-text: #dddddd;
-            --capsule-bg: #080808;
+            --capsule-bg: #000000;
             --capsule-hover: #141414;
             --link-color: #4da3ff;
             --modal-bg: #212121;
@@ -70,103 +66,85 @@
         }
 
         .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
-        h1 { font-size: 26px; font-weight: 600; margin: 0 0 10px; color: var(--text-primary); line-height: 1.25; }
+
+        .eyebrow {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        h1 { font-size: 28px; font-weight: 600; margin: 0 0 10px; color: var(--text-primary); line-height: 1.25; }
 
         p.subtitle {
             color: var(--text-secondary);
             font-size: 14.5px;
-            margin: 0 0 20px;
+            margin: 0 0 22px;
             line-height: 1.5;
         }
 
-        /* Account Capsule matching provided design */
-        .account-capsule {
+        /* Outlined User Capsule (with Avatar, Email, & Edit action) */
+        .user-capsule {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 10px;
             width: 100%;
-            padding: 9px 16px 9px 10px;
-            margin-bottom: 22px;
-            border: 1px solid var(--input-border);
-            border-radius: 999px;
-            background-color: var(--capsule-bg);
             box-sizing: border-box;
-            cursor: pointer;
-            text-align: left;
-            transition: background-color 0.2s, border-color 0.2s;
+            background: var(--capsule-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 9999px;
+            padding: 10px 16px;
+            margin-bottom: 20px;
+            transition: border-color 0.2s, background-color 0.2s;
         }
 
-        .account-capsule:hover {
-            background-color: var(--capsule-hover);
-            border-color: var(--text-secondary);
+        .user-capsule:hover {
+            background: var(--capsule-hover);
         }
 
         .capsule-left {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
             min-width: 0;
         }
 
-        .capsule-avatar {
-            width: 38px;
-            height: 38px;
+        .capsule-left img {
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
-            background-color: var(--badge-bg);
-            color: var(--text-secondary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            overflow: hidden;
-        }
-
-        .capsule-avatar img {
-            width: 100%;
-            height: 100%;
             object-fit: cover;
             display: none;
-        }
-
-        .capsule-avatar svg {
-            width: 20px;
-            height: 20px;
-        }
-
-        .capsule-text {
-            display: flex;
-            flex-direction: column;
-            min-width: 0;
+            flex-shrink: 0;
         }
 
         .capsule-email {
             font-size: 14.5px;
-            font-weight: 600;
+            font-weight: 500;
             color: var(--text-primary);
-            white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            line-height: 1.3;
+            white-space: nowrap;
         }
 
-        .capsule-type {
-            font-size: 12.5px;
-            color: var(--text-secondary);
-            line-height: 1.3;
-        }
-
-        .capsule-chevron {
-            color: var(--text-secondary);
-            display: flex;
-            align-items: center;
-            justify-content: center;
+        .capsule-edit {
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--link-color);
+            text-decoration: none;
+            cursor: pointer;
             flex-shrink: 0;
+            background: none;
+            border: none;
+            padding: 0;
+            font-family: inherit;
         }
 
-        .capsule-chevron svg {
-            width: 16px;
-            height: 16px;
+        .capsule-edit:hover {
+            text-decoration: underline;
         }
 
         .blocked-banner {
@@ -221,6 +199,7 @@
 
         input[type="password"]:focus { border-color: var(--input-focus); }
         input[type="password"].input-error { border-color: var(--error-text); }
+        input[type="password"]:disabled { opacity: 0.6; cursor: not-allowed; }
 
         .forgot-row {
             text-align: left;
@@ -262,7 +241,7 @@
         }
 
         .btn-secondary:hover:not(:disabled) {
-            background: var(--badge-bg);
+            background: var(--capsule-hover);
         }
 
         .links {
@@ -350,29 +329,17 @@
 <body>
 
 <div class="container">
-    <h1 id="greetingHeading">Welcome</h1>
+    <div class="eyebrow">Password</div>
+    <h1 id="greetingHeading">Good Day</h1>
     <p class="subtitle">Enter your password to verify your identity and access your account.</p>
 
-    <button type="button" class="account-capsule" id="accountCapsuleBtn" title="Switch account">
-        <span class="capsule-left">
-            <span class="capsule-avatar">
-                <img id="userAvatar" alt="Profile Picture" />
-                <svg id="defaultAvatarIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                    <circle cx="12" cy="7" r="4"/>
-                </svg>
-            </span>
-            <span class="capsule-text">
-                <span class="capsule-email" id="userEmailDisplay">Loading...</span>
-                <span class="capsule-type" id="accountTypeDisplay">Personal account</span>
-            </span>
-        </span>
-        <span class="capsule-chevron" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="6 9 12 15 18 9"/>
-            </svg>
-        </span>
-    </button>
+    <div class="user-capsule" id="userCapsule">
+        <div class="capsule-left">
+            <img id="userAvatar" alt="Profile Picture" />
+            <span class="capsule-email" id="userEmailDisplay">Loading...</span>
+        </div>
+        <button type="button" class="capsule-edit" id="editAccountBtn">Edit</button>
+    </div>
 
     <div class="blocked-banner" id="blockedBanner"></div>
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
@@ -386,7 +353,7 @@
         <a id="forgotPasswordLink" href="find?session=&get=password">Forgot Password</a>
     </div>
 
-    <button class="btn" id="loginBtn">Login</button>
+    <button class="btn" id="loginBtn">Continue</button>
 
     <button class="btn btn-secondary" id="passkeyLoginBtn" style="display: none;">Sign in with Passkey</button>
 
@@ -405,7 +372,7 @@
         <div class="modal-err" id="passkeyPinErr"></div>
         <div class="modal-actions">
             <button type="button" class="modal-btn cancel" id="cancelPinBtn">Cancel</button>
-            <button type="button" class="modal-btn confirm" id="confirmPinLoginBtn">Verify &amp; Login</button>
+            <button type="button" class="modal-btn confirm" id="confirmPinLoginBtn">Verify &amp; Continue</button>
         </div>
     </div>
 </div>
@@ -437,28 +404,17 @@
     const session = rawSession ? rawSession.trim() : '';
     const provider = urlParams.get('provider') || '';
     const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
-    
+    let continueUrl = '4.html';
+
     let currentUserDocId = null;
     let currentUserData = null;
     let matchedDevicePasskey = null;
-    let usrpBlocked = false;
-
-    /* ================= USRP VERIFICATION ================= */
-    function readUsrpMap() {
-        try {
-            const parsed = JSON.parse(localStorage.getItem('usrp_sessions') || '{}');
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch { return {}; }
-    }
-
-    function getLocalUsrp(sessionId) {
-        const map = readUsrpMap();
-        return map[sessionId] ? String(map[sessionId]).trim() : '';
-    }
+    let usrpValid = false;
 
     /* ================= INLINE ERROR HELPERS ================= */
     const errorEl = document.getElementById('errorMessage');
     const passwordInput = document.getElementById('password');
+    const loginBtn = document.getElementById('loginBtn');
 
     function showError(message) {
         if (errorEl) {
@@ -484,55 +440,114 @@
         passwordInput.addEventListener('input', clearError);
     }
 
-    /* ================= LIVE THEME ================= */
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-    function applyTheme() {
-        if (theme === "dark" || theme === "d") { document.body.classList.add("dark"); return; }
-        if (theme === "light" || theme === "l") { document.body.classList.remove("dark"); return; }
-        document.body.classList.toggle("dark", mediaQuery.matches);
+    /* ================= USRP HELPERS ================= */
+    function getLocalUSec(sessionId) {
+        if (sessionId) {
+            const perSession = localStorage.getItem(`U_sec_${sessionId}`);
+            if (perSession) return perSession;
+        }
+        return localStorage.getItem('U_sec') || '';
     }
 
-    applyTheme();
-    mediaQuery.addEventListener("change", () => { if (!theme) applyTheme(); });
+    function clearLocalUSec(sessionId) {
+        if (sessionId) {
+            localStorage.removeItem(`U_sec_${sessionId}`);
+        }
+        localStorage.removeItem('U_sec');
+    }
+
+    function lockForUnauthorizedDevice() {
+        usrpValid = false;
+        document.getElementById('userEmailDisplay').textContent = "Unverified Device";
+        document.getElementById('userAvatar').style.display = 'none';
+        passwordInput.disabled = true;
+        loginBtn.disabled = true;
+        document.getElementById('passkeyLoginBtn').style.display = 'none';
+        showError("Security verification failed (USRP). This session is not authorized on this device.");
+    }
 
     /* ================= GREETING & BIRTHDAY HELPER ================= */
     function isBirthdayToday(dobRaw) {
-        const dob = String(dobRaw || '').trim();
-        if (!dob) return false;
+        const str = String(dobRaw || '').trim();
+        if (!str) return false;
 
         const now = new Date();
         const todayDay = now.getDate();
         const todayMonth = now.getMonth() + 1;
 
-        // Supports DD/MM/YYYY or DD-MM-YYYY (e.g., "17/12/2001")
-        const dmyMatch = dob.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-        if (dmyMatch) {
-            const first = parseInt(dmyMatch[1], 10);
-            const second = parseInt(dmyMatch[2], 10);
-            if (first === todayDay && second === todayMonth) return true;
+        // Supports DD/MM/YYYY, DD-MM-YYYY, or YYYY-MM-DD
+        const parts = str.split(/[\/\-]/).map(p => parseInt(p, 10));
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return false;
+
+        let day, month;
+        if (String(str).split(/[\/\-]/)[0].length === 4) {
+            month = parts[1];
+            day = parts[2];
+        } else {
+            day = parts[0];
+            month = parts[1];
         }
 
-        // Supports YYYY-MM-DD
-        const ymdMatch = dob.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-        if (ymdMatch) {
-            const month = parseInt(ymdMatch[2], 10);
-            const day = parseInt(ymdMatch[3], 10);
-            if (day === todayDay && month === todayMonth) return true;
-        }
-
-        return false;
+        return day === todayDay && month === todayMonth;
     }
 
-    function getGreetingText(firstName, dobRaw) {
-        const namePart = firstName ? `, ${firstName}` : '';
-        if (isBirthdayToday(dobRaw)) {
-            return `Happy Birthday${namePart}`;
+    function buildGreeting(userData) {
+        const firstName = (userData && (userData["First Name"] || userData["Name"]) || "").trim();
+        const dob = userData ? (userData["Date of Birth"] || userData["DOB"] || "") : "";
+
+        let prefix;
+        if (dob && isBirthdayToday(dob)) {
+            prefix = "Happy Birthday";
+        } else {
+            const hour = new Date().getHours();
+            if (hour >= 5 && hour < 12) prefix = "Good Morning";
+            else if (hour >= 12 && hour < 17) prefix = "Good Afternoon";
+            else prefix = "Good Evening";
         }
-        const hour = new Date().getHours();
-        if (hour >= 5 && hour < 12) return `Good Morning${namePart}`;
-        if (hour >= 12 && hour < 17) return `Good Afternoon${namePart}`;
-        return `Good Evening${namePart}`;
+
+        return firstName ? `${prefix}, ${firstName}` : prefix;
+    }
+
+    document.getElementById('greetingHeading').textContent = buildGreeting(null);
+
+    /* ================= LIVE THEME ================= */
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function applyTheme() {
+        if (theme === "dark" || theme === "d") {
+            document.body.classList.add("dark");
+            return;
+        }
+        if (theme === "light" || theme === "l") {
+            document.body.classList.remove("dark");
+            return;
+        }
+        if (mediaQuery.matches) {
+            document.body.classList.add("dark");
+        } else {
+            document.body.classList.remove("dark");
+        }
+    }
+
+    applyTheme();
+
+    mediaQuery.addEventListener("change", () => {
+        if (!theme) {
+            applyTheme();
+        }
+    });
+
+    /* ================= SAFE REDIRECT URL VALIDATION ================= */
+    function sanitizeContinueUrl(rawUrl) {
+        const candidate = String(rawUrl || '').trim();
+        if (!candidate) return '4.html';
+        try {
+            const parsed = new URL(candidate, window.location.href);
+            if (parsed.protocol === 'https:' || parsed.origin === window.location.origin) {
+                return candidate;
+            }
+        } catch {}
+        return '4.html';
     }
 
     /* ================= DMID UNAUTHORIZED DEVICE CHECK ================= */
@@ -619,16 +634,17 @@
         }
     }
 
-    /* ================= URL BUILDERS (NO continue= IN URL) ================= */
-    function buildStep1Url() {
+    /* ================= URL BUILDERS ================= */
+    function buildStep1Url(includeSession = true) {
         const p = new URLSearchParams();
-        if (session) p.set('session', session);
+        if (includeSession && session) p.set('session', session);
         if (provider) p.set('provider', provider);
         if (theme) p.set('theme', theme);
         const qs = p.toString();
         return qs ? `1.html?${qs}` : '1.html';
     }
 
+    // Do NOT send continue= or Lotus in verify.html URL (Continue is stored in ASPX Keys)
     function buildVerifyUrl() {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
@@ -654,7 +670,6 @@
     forgotPasswordLink.href = buildFindUrl('password');
     forgotPasswordLink.addEventListener('click', (e) => {
         e.preventDefault();
-        if (usrpBlocked) return;
         window.location.href = buildFindUrl('password');
     });
 
@@ -662,18 +677,19 @@
     anotherWaysLink.href = buildFindUrl('recover', { from: 'p' });
     anotherWaysLink.addEventListener('click', (e) => {
         e.preventDefault();
-        if (usrpBlocked) return;
         window.location.href = buildFindUrl('recover', { from: 'p' });
     });
 
-    // Clicking capsule lets user switch back to 1.html
-    document.getElementById('accountCapsuleBtn').addEventListener('click', async () => {
-        if (session && !usrpBlocked) {
+    // Edit button in capsule: clears Email from ASPX Keys and returns to 1.html
+    document.getElementById('editAccountBtn').addEventListener('click', async () => {
+        if (session && usrpValid) {
             try {
                 await setDoc(doc(db, "ASPX Keys", session), { "Email": "" }, { merge: true });
-            } catch {}
+            } catch (e) {}
+            window.location.href = buildStep1Url(true);
+        } else {
+            window.location.href = buildStep1Url(false);
         }
-        window.location.href = buildStep1Url();
     });
 
     /* ================= SHA-256 HELPER ================= */
@@ -758,28 +774,33 @@
 
     function applyUserUi(userData) {
         const firstName = (userData["First Name"] || userData["Name"] || "").trim();
-        const dob = userData["Date of Birth"] || "";
+        document.title = firstName ? `Hi, ${firstName}` : "Password";
 
-        document.title = firstName ? `Hi, ${firstName}` : "Hi";
-        document.getElementById('greetingHeading').textContent = getGreetingText(firstName, dob);
-
+        document.getElementById('greetingHeading').textContent = buildGreeting(userData);
         document.getElementById('userEmailDisplay').textContent = userData["Email"] || userData["Phone Number"] || "";
-
-        const isKids =
-            String(userData["Type"] || '').trim().toLowerCase() === "kids" ||
-            String(userData["Family"] || '').trim().toLowerCase() === "commited" ||
-            String(userData["Family"] || '').trim().toLowerCase() === "commit" ||
-            Boolean(userData["Guardian"] || userData["guardian"]);
-        document.getElementById('accountTypeDisplay').textContent = isKids ? "Kids account" : "Personal account";
 
         const profilePicUrl = userData["Profile_Picture"] || userData["Profile Picture"];
         if (profilePicUrl) {
             const avatar = document.getElementById('userAvatar');
-            const defaultIcon = document.getElementById('defaultAvatarIcon');
             avatar.src = profilePicUrl;
-            avatar.style.display = "block";
-            if (defaultIcon) defaultIcon.style.display = "none";
+            avatar.style.display = "inline-block";
         }
+    }
+
+    async function resolveUserFromStoredIdentifier(storedId) {
+        // 1. Primary lookup: UARM Document ID stored in ASPX Keys Email field
+        const directSnap = await getDoc(doc(db, "UARM", storedId));
+        if (directSnap.exists()) {
+            return { docId: directSnap.id, data: directSnap.data() };
+        }
+
+        // 2. Fallback lookup: if an Email address was stored (e.g. from find)
+        const byEmailSnap = await getDocs(query(collection(db, "UARM"), where("Email", "==", storedId)));
+        if (!byEmailSnap.empty) {
+            return { docId: byEmailSnap.docs[0].id, data: byEmailSnap.docs[0].data() };
+        }
+
+        return null;
     }
 
     async function fetchUser() {
@@ -787,7 +808,7 @@
 
         try {
             if (!session) {
-                window.location.href = buildStep1Url();
+                window.location.href = buildStep1Url(false);
                 return;
             }
 
@@ -795,61 +816,55 @@
             const sessionSnap = await getDoc(sessionRef);
 
             if (!sessionSnap.exists()) {
-                window.location.href = buildStep1Url();
+                window.location.href = buildStep1Url(false);
                 return;
             }
 
             const sessionData = sessionSnap.data();
 
-            // USRP Check: Validate U_sec against localStorage
+            // USRP Verification: match U_sec in Firestore against local device storage
             const serverUSec = sessionData["U_sec"] ? String(sessionData["U_sec"]).trim() : "";
-            const localUSec = getLocalUsrp(session);
+            const localUSec = getLocalUSec(session);
 
-            if (serverUSec && (!localUSec || localUSec !== serverUSec)) {
-                usrpBlocked = true;
-                document.getElementById('loginBtn').disabled = true;
-                document.getElementById('password').disabled = true;
-                document.getElementById('userEmailDisplay').textContent = "Session Blocked";
-                showError("Security verification failed: unrecognized device session.");
+            if (!serverUSec || !localUSec || serverUSec !== localUSec) {
+                lockForUnauthorizedDevice();
                 return;
             }
+            usrpValid = true;
 
-            // ASPX Keys["Email"] now stores UARM Document ID
+            if (sessionData["Continue"]) {
+                continueUrl = sanitizeContinueUrl(sessionData["Continue"]);
+            }
+
             const storedIdentifier = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
             const phoneFromAspx = sessionData["Phone Number"]
                 ? String(sessionData["Phone Number"]).trim()
                 : (sessionData["Phone"] ? String(sessionData["Phone"]).trim() : "");
 
+            let resolvedUser = null;
+
             if (storedIdentifier) {
-                // First look up directly by UARM Document ID
-                const uarmDocSnap = await getDoc(doc(db, "UARM", storedIdentifier));
-                if (uarmDocSnap.exists()) {
-                    currentUserDocId = uarmDocSnap.id;
-                    currentUserData = uarmDocSnap.data();
-                } else {
-                    // Fallback query in case storedIdentifier is an Email
-                    const qSnap = await getDocs(query(collection(db, "UARM"), where("Email", "==", storedIdentifier)));
-                    if (!qSnap.empty) {
-                        currentUserDocId = qSnap.docs[0].id;
-                        currentUserData = qSnap.docs[0].data();
-                    }
-                }
+                resolvedUser = await resolveUserFromStoredIdentifier(storedIdentifier);
             } else if (phoneFromAspx) {
-                const qSnap = await getDocs(query(collection(db, "UARM"), where("Phone Number", "==", phoneFromAspx)));
-                if (qSnap.size > 1) {
+                const q = query(collection(db, "UARM"), where("Phone Number", "==", phoneFromAspx));
+                const phoneSnap = await getDocs(q);
+                if (phoneSnap.size > 1) {
                     window.location.href = buildFindUrl('email');
                     return;
                 }
-                if (!qSnap.empty) {
-                    currentUserDocId = qSnap.docs[0].id;
-                    currentUserData = qSnap.docs[0].data();
+                if (!phoneSnap.empty) {
+                    resolvedUser = { docId: phoneSnap.docs[0].id, data: phoneSnap.docs[0].data() };
                 }
             } else {
-                window.location.href = buildStep1Url();
+                window.location.href = buildStep1Url(true);
                 return;
             }
 
-            if (currentUserData) {
+            if (resolvedUser) {
+                currentUserDocId = resolvedUser.docId;
+                currentUserData = resolvedUser.data;
+
+                // Purge local session if DMID for this account was revoked from Device Manager
                 const userEmail = currentUserData["Email"] || "";
                 const localDmid = getLocalDmidForEmail(userEmail);
                 if (localDmid && !isDmidValidInUserDoc(localDmid, currentUserData)) {
@@ -909,9 +924,24 @@
         return "Device";
     }
 
+    async function getApproximateLocation() {
+        try {
+            const res = await fetch("https://ipapi.co/json/");
+            if (res.ok) {
+                const data = await res.json();
+                if (data.city && data.country_name) {
+                    return `${data.city}, ${data.country_name}`;
+                }
+            }
+        } catch (e) { /* fallback */ }
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown Region";
+        return tz.replace("_", " ");
+    }
+
     /* ================= BLOCKED ACCOUNT COMPROMISE HANDLER ================= */
     async function handleBlockedAccountAttempt(methodLabel = "password") {
         const device = detectDeviceType();
+        const location = await getApproximateLocation();
         const firstName = currentUserData["First Name"] || "Child";
         const userEmail = currentUserData["Email"] || "";
 
@@ -924,6 +954,7 @@
                     childEmail: userEmail,
                     method: methodLabel,
                     device: device,
+                    location: location,
                     detectedAt: new Date().toISOString()
                 }
             });
@@ -937,8 +968,12 @@
     }
 
     async function completeAuthenticatedLogin(methodLabel = "password", extraUserUpdates = {}) {
-        if (usrpBlocked) return false;
+        if (!usrpValid) {
+            lockForUnauthorizedDevice();
+            return false;
+        }
 
+        // BLOCK CHECK: Stop login & alert Guardian if account is blocked
         const isBlocked = Boolean(currentUserData["Blocked"]) || currentUserData["Account_Status"] === "blocked";
         if (isBlocked) {
             await handleBlockedAccountAttempt(methodLabel);
@@ -950,28 +985,37 @@
             Object.assign(currentUserData, extraUserUpdates);
         }
 
-        // Store UARM ID in ASPX Keys["Email"], mark Auth_Verified, and redirect to verify.html (NO continue= in URL)
+        // Store UARM Document ID in Email field, Continue, and Auth_Verified in ASPX Keys
         await setDoc(doc(db, "ASPX Keys", session), {
             "Email": currentUserDocId,
-            "Auth_Verified": "True"
+            "Continue": continueUrl,
+            "Auth_Verified": "True",
+            "USRP_Verified": "True"
         }, { merge: true });
+
+        // Delete U_sec locally once user is verified/logged in on this step
+        clearLocalUSec(session);
 
         window.location.href = buildVerifyUrl();
         return true;
     }
 
     /* ================= PASSWORD LOGIN ================= */
-    document.getElementById('password').addEventListener('keydown', (e) => {
+    passwordInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            document.getElementById('loginBtn').click();
+            loginBtn.click();
         }
     });
 
-    document.getElementById('loginBtn').addEventListener('click', async () => {
-        if (usrpBlocked) return;
+    loginBtn.addEventListener('click', async () => {
         clearError();
-        const pass = document.getElementById('password').value;
+        if (!usrpValid) {
+            lockForUnauthorizedDevice();
+            return;
+        }
+
+        const pass = passwordInput.value;
         if (!pass) {
             showError("Please enter your password.");
             return;
@@ -981,7 +1025,6 @@
             return;
         }
 
-        const loginBtn = document.getElementById('loginBtn');
         loginBtn.innerText = "Verifying...";
         loginBtn.disabled = true;
 
@@ -989,18 +1032,18 @@
             if (currentUserData["Password"] === pass) {
                 const ok = await completeAuthenticatedLogin("password");
                 if (!ok) {
-                    loginBtn.innerText = "Login";
+                    loginBtn.innerText = "Continue";
                     loginBtn.disabled = false;
                 }
             } else {
                 showError("Incorrect password");
-                loginBtn.innerText = "Login";
+                loginBtn.innerText = "Continue";
                 loginBtn.disabled = false;
             }
         } catch (error) {
             console.error("Login verification failed:", error);
             showError("Error verifying password. Please try again.");
-            loginBtn.innerText = "Login";
+            loginBtn.innerText = "Continue";
             loginBtn.disabled = false;
         }
     });
@@ -1034,9 +1077,8 @@
     }
 
     document.getElementById('passkeyLoginBtn').addEventListener('click', async () => {
-        if (usrpBlocked) return;
         clearError();
-        if (!matchedDevicePasskey) return;
+        if (!usrpValid || !matchedDevicePasskey) return;
         const { serverPk } = matchedDevicePasskey;
 
         if (serverPk.hasPin) {
@@ -1098,7 +1140,7 @@
             errEl.textContent = "Database connection error.";
         } finally {
             btn.disabled = false;
-            btn.textContent = "Verify & Login";
+            btn.textContent = "Verify & Continue";
         }
     });
 </script>
