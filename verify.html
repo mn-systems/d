@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,8 +19,9 @@
             --btn-hover: #333333;
             --btn-sec-bg: #f3f3f3;
             --btn-sec-text: #111111;
-            --badge-bg: #f0f0f0;
-            --badge-text: #333333;
+            --badge-bg: #ffffff;
+            --badge-text: #111111;
+            --pill-bg: #f0f0f0;
             --link-color: #0066cc;
             --error-text: #d93025;
             --modal-bg: #ffffff;
@@ -42,8 +42,9 @@
             --btn-hover: #e0e0e0;
             --btn-sec-bg: #1c1c1c;
             --btn-sec-text: #ffffff;
-            --badge-bg: #222222;
-            --badge-text: #dddddd;
+            --badge-bg: #0a0a0a;
+            --badge-text: #ffffff;
+            --pill-bg: #1c1c1c;
             --link-color: #4da3ff;
             --error-text: #ff8a80;
             --modal-bg: #212121;
@@ -65,30 +66,68 @@
         }
 
         .container { text-align: center; max-width: 420px; width: 90%; padding: 22px 16px; }
-        h1 { font-size: 26px; font-weight: 600; margin-bottom: 12px; color: var(--text-primary); }
-        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 20px; line-height: 1.5; }
 
-        .user-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            background: var(--badge-bg);
-            padding: 4px 14px 4px 6px;
-            border-radius: 20px;
-            font-size: 14px;
-            color: var(--badge-text);
-            margin-bottom: 20px;
-            font-weight: 500;
+        .eyebrow {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
         }
 
-        .user-badge img {
-            width: 24px;
-            height: 24px;
+        h1 { font-size: 26px; font-weight: 600; margin: 0 0 10px; color: var(--text-primary); }
+        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin: 0 0 20px; line-height: 1.5; }
+
+        /* Account Capsule matching 2.html */
+        .user-capsule {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--badge-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 999px;
+            padding: 8px 16px 8px 10px;
+            margin-bottom: 22px;
+        }
+
+        .capsule-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .capsule-left img {
+            width: 28px;
+            height: 28px;
             border-radius: 50%;
             object-fit: cover;
+            flex-shrink: 0;
             display: none;
         }
+
+        .capsule-email {
+            font-size: 14.5px;
+            color: var(--badge-text);
+            font-weight: 400;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .capsule-edit {
+            color: var(--link-color);
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-left: 12px;
+        }
+
+        .capsule-edit:hover { text-decoration: underline; }
 
         .error-banner {
             display: none;
@@ -132,11 +171,33 @@
             background: var(--card-hover);
         }
 
-        .method-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-        .method-text { display: flex; flex-direction: column; gap: 3px; }
-        .method-title { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
-        .method-desc { font-size: 12.5px; color: var(--text-secondary); }
-        .method-chevron { font-size: 18px; color: var(--text-secondary); flex-shrink: 0; }
+        .method-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .method-text {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .method-title {
+            font-size: 14.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .method-desc {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        .method-chevron {
+            font-size: 18px;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
 
         .input-group { position: relative; margin-bottom: 12px; text-align: left; }
         .input-group label {
@@ -238,7 +299,11 @@
             65% { transform: translateY(0); }
         }
 
-        .waiting-title { font-size: 18px; font-weight: 600; margin: 0; }
+        .waiting-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
 
         .number-pill {
             display: inline-flex;
@@ -248,7 +313,7 @@
             height: 72px;
             padding: 0 20px;
             border-radius: 18px;
-            background: var(--badge-bg);
+            background: var(--pill-bg);
             border: 1px solid var(--input-border);
             font-size: 32px;
             font-weight: 700;
@@ -311,16 +376,21 @@
 <body>
 
 <div class="container">
-    <h1 id="pageHeading">Verification</h1>
+    <div class="eyebrow" id="eyebrowLabel">Verification</div>
+    <h1 id="greetingHeading">Verify Your Identity</h1>
+    <p class="subtitle" id="pageSubtitle">Verify your account to continue securely.</p>
 
-    <div class="user-badge">
-        <img id="userAvatar" alt="Profile Picture" />
-        <span id="userEmailDisplay">Loading...</span>
+    <div class="user-capsule">
+        <div class="capsule-left">
+            <img id="userAvatar" alt="Profile Picture" />
+            <span class="capsule-email" id="userEmailDisplay">Loading...</span>
+        </div>
+        <a id="editAccountLink" class="capsule-edit" href="1.html">Edit</a>
     </div>
 
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
-    <!-- VIEW 0: Securing Device -->
+    <!-- VIEW 0: Completing / Securing Device (shown while loading or when 2SV is OFF) -->
     <div id="viewSecuring" class="view active">
         <div class="lock-stage">
             <div class="lock-ring">
@@ -337,8 +407,8 @@
 
     <!-- VIEW 1: Choose Verification Method -->
     <div id="viewMethods" class="view">
-        <p class="subtitle">Choose how you want to verify your sign-in:</p>
         <div class="method-list">
+            <!-- 1. Trusted Device -->
             <button type="button" class="method-btn" id="methodTrustedBtn">
                 <div class="method-text">
                     <span class="method-title">Trusted Device</span>
@@ -347,6 +417,7 @@
                 <span class="method-chevron">›</span>
             </button>
 
+            <!-- 2. Recovery Email / Phone Number -->
             <button type="button" class="method-btn" id="methodRecoveryContactBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title">Recovery Email / Phone Number</span>
@@ -355,6 +426,7 @@
                 <span class="method-chevron">›</span>
             </button>
 
+            <!-- 3. Security Codes (TSC) -->
             <button type="button" class="method-btn" id="methodTscBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title">Security Codes</span>
@@ -363,6 +435,7 @@
                 <span class="method-chevron">›</span>
             </button>
 
+            <!-- 4. Parent Account Password (Only for Kids Account) -->
             <button type="button" class="method-btn" id="methodParentPasswordBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title">Parent Account Password</span>
@@ -371,6 +444,7 @@
                 <span class="method-chevron">›</span>
             </button>
 
+            <!-- 5. Two Step Verification Email or Phone (2SV_Email / 2SV_Phone) -->
             <button type="button" class="method-btn" id="method2SVContactBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title">2-Step Verification Email or Phone</span>
@@ -379,6 +453,7 @@
                 <span class="method-chevron">›</span>
             </button>
 
+            <!-- Optional Passkey if available on this device -->
             <button type="button" class="method-btn" id="methodPasskeyBtn" style="display: none;">
                 <div class="method-text">
                     <span class="method-title" id="passkeyMethodTitle">Device Passkey</span>
@@ -389,7 +464,7 @@
         </div>
     </div>
 
-    <!-- VIEW 2: Protected Waiting Screen -->
+    <!-- VIEW 2: Protected Waiting Screen (Lock Animation SVG + Waiting For Response) -->
     <div id="viewWaiting" class="view">
         <div class="lock-stage">
             <div class="lock-ring">
@@ -409,14 +484,14 @@
         </div>
     </div>
 
-    <!-- VIEW 3: 6-Digit Code Verification -->
+    <!-- VIEW 3: 6-Digit Code Verification (After Trusted Device sets Final=True) -->
     <div id="viewSixDigitCode" class="view">
         <p class="subtitle">Enter the 6-digit verification code shown on your Trusted Device.</p>
         <div class="input-group">
             <label for="sixDigitInput">6-Digit Code</label>
             <input type="text" id="sixDigitInput" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
         </div>
-        <button type="button" class="btn" id="verifySixDigitBtn">Verify &amp; Login</button>
+        <button type="button" class="btn" id="verifySixDigitBtn">Continue</button>
         <div class="links">
             <a id="backFromCodeLink">Try another way</a>
         </div>
@@ -429,7 +504,7 @@
             <label for="recoveryContactInput">Recovery Email or Phone Number</label>
             <input type="text" id="recoveryContactInput" placeholder="" autocomplete="off">
         </div>
-        <button type="button" class="btn" id="verifyRecoveryContactBtn">Verify &amp; Login</button>
+        <button type="button" class="btn" id="verifyRecoveryContactBtn">Continue</button>
         <div class="links">
             <a class="back-to-methods">Back to verification methods</a>
         </div>
@@ -442,7 +517,7 @@
             <label for="tscInput">Security Code</label>
             <input type="text" id="tscInput" placeholder="e.g. 2289-4458-77..." autocomplete="off">
         </div>
-        <button type="button" class="btn" id="verifyTscBtn">Verify &amp; Login</button>
+        <button type="button" class="btn" id="verifyTscBtn">Continue</button>
         <div class="links">
             <a class="back-to-methods">Back to verification methods</a>
         </div>
@@ -455,20 +530,20 @@
             <label for="parentPasswordInput">Parent Account Password</label>
             <input type="password" id="parentPasswordInput" placeholder="" autocomplete="off">
         </div>
-        <button type="button" class="btn" id="verifyParentPasswordBtn">Verify &amp; Login</button>
+        <button type="button" class="btn" id="verifyParentPasswordBtn">Continue</button>
         <div class="links">
             <a class="back-to-methods">Back to verification methods</a>
         </div>
     </div>
 
-    <!-- VIEW 7: 2-Step Verification Email / Phone -->
+    <!-- VIEW 7: 2-Step Verification Email / Phone (2SV_Email / 2SV_Phone) -->
     <div id="view2SVContact" class="view">
         <p class="subtitle" id="twoSvPromptDesc">Enter your 2-Step Verification Email or Phone Number.</p>
         <div class="input-group">
             <label for="twoSvContactInput">2SV Email or Phone Number</label>
             <input type="text" id="twoSvContactInput" placeholder="" autocomplete="off">
         </div>
-        <button type="button" class="btn" id="verify2SVContactBtn">Verify &amp; Login</button>
+        <button type="button" class="btn" id="verify2SVContactBtn">Continue</button>
         <div class="links">
             <a class="back-to-methods">Back to verification methods</a>
         </div>
@@ -484,7 +559,7 @@
         <div class="modal-err" id="passkeyPinErr"></div>
         <div class="modal-actions">
             <button type="button" class="modal-btn cancel" id="cancelPinBtn">Cancel</button>
-            <button type="button" class="modal-btn confirm" id="confirmPinLoginBtn">Verify &amp; Login</button>
+            <button type="button" class="modal-btn confirm" id="confirmPinLoginBtn">Verify &amp; Continue</button>
         </div>
     </div>
 </div>
@@ -524,29 +599,41 @@
     let matchedDevicePasskey = null;
     let unsubscribeSession = null;
     let currentSixDigitCode = '';
+    let isSessionBlockedByUsrp = false;
 
-    /* ================= USRP HELPERS ================= */
-    function readUsrpMap() {
-        try {
-            const parsed = JSON.parse(localStorage.getItem('usrp_sessions') || '{}');
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch { return {}; }
+    /* ================= GREETING & BIRTHDAY HELPER ================= */
+    function isTodayBirthday(dobRaw) {
+        const str = String(dobRaw || '').trim();
+        if (!str) return false;
+        const today = new Date();
+        const tDay = today.getDate();
+        const tMonth = today.getMonth() + 1;
+
+        let m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+        if (m) {
+            const p1 = parseInt(m[1], 10);
+            const p2 = parseInt(m[2], 10);
+            const day = p2 <= 12 ? p1 : p2;
+            const month = p2 <= 12 ? p2 : p1;
+            return day === tDay && month === tMonth;
+        }
+
+        m = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+        if (m) {
+            return parseInt(m[3], 10) === tDay && parseInt(m[2], 10) === tMonth;
+        }
+        return false;
     }
 
-    function getLocalUsrp(sessionId) {
-        const map = readUsrpMap();
-        return map[sessionId] ? String(map[sessionId]).trim() : '';
-    }
-
-    function clearLocalSession(sessionId) {
-        const map = readUsrpMap();
-        if (map[sessionId]) {
-            delete map[sessionId];
-            localStorage.setItem('usrp_sessions', JSON.stringify(map));
+    function getGreetingPrefix(userData = null) {
+        if (userData) {
+            const dob = userData["Date of Birth"] || userData["DOB"] || userData["dob"] || "";
+            if (isTodayBirthday(dob)) return "Happy Birthday";
         }
-        if (localStorage.getItem('active_session_id') === sessionId) {
-            localStorage.removeItem('active_session_id');
-        }
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 12) return "Good Morning";
+        if (hour >= 12 && hour < 17) return "Good Afternoon";
+        return "Good Evening";
     }
 
     /* ================= LIVE THEME ================= */
@@ -581,6 +668,19 @@
         link.addEventListener('click', () => showView('viewMethods'));
     });
 
+    /* ================= URL & REDIRECT SAFETY ================= */
+    function getSafeContinueUrl(rawUrl) {
+        const candidate = String(rawUrl || '').trim();
+        if (!candidate) return '4.html';
+        try {
+            const parsed = new URL(candidate, window.location.href);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                return candidate;
+            }
+        } catch {}
+        return '4.html';
+    }
+
     function buildStep1Url() {
         const p = new URLSearchParams();
         if (session) p.set('session', session);
@@ -598,6 +698,49 @@
         return `2.html?${p.toString()}`;
     }
 
+    const editAccountLink = document.getElementById('editAccountLink');
+    editAccountLink.href = buildStep1Url();
+    editAccountLink.addEventListener('click', async (e) => {
+        e.preventDefault();
+        stopListening();
+        if (session) {
+            try {
+                await updateDoc(doc(db, "ASPX Keys", session), {
+                    "Email": "",
+                    "Auth_Verified": "False",
+                    "User_Active": "False"
+                });
+            } catch (err) {
+                console.warn("Unable to clear Email on edit:", err);
+            }
+        }
+        window.location.href = buildStep1Url();
+    });
+
+    /* ================= USRP (U_sec) HELPERS ================= */
+    function readUsrpMap() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem('usrp_map') || '{}');
+            return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch { return {}; }
+    }
+
+    function getLocalUSec(sessionId) {
+        if (!sessionId) return '';
+        const map = readUsrpMap();
+        return map[sessionId] ? String(map[sessionId]) : '';
+    }
+
+    function deleteLocalUSec(sessionId) {
+        if (!sessionId) return;
+        const map = readUsrpMap();
+        if (map[sessionId]) {
+            delete map[sessionId];
+            localStorage.setItem('usrp_map', JSON.stringify(map));
+        }
+    }
+
+    /* ================= CRYPTO & DMID HELPERS ================= */
     function generateNewLotus() {
         return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
     }
@@ -670,9 +813,12 @@
     }
 
     async function sha256Hex(message) {
-        const msgUint8 = new TextEncoder().encode(message);
-        const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
-        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+        if (window.crypto && window.crypto.subtle) {
+            const msgUint8 = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+            return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+        return '';
     }
 
     function maskEmail(email) {
@@ -699,7 +845,33 @@
         }
     }
 
+    async function resolveUserFromIdentifierOrUarmId(identifierValue) {
+        const directSnap = await getDoc(doc(db, "UARM", identifierValue));
+        if (directSnap.exists()) {
+            return { id: directSnap.id, data: directSnap.data() };
+        }
+
+        const uarmsFieldSnap = await getDocs(query(collection(db, "UARM"), where("UARMS ID", "==", identifierValue)));
+        if (!uarmsFieldSnap.empty) {
+            return { id: uarmsFieldSnap.docs[0].id, data: uarmsFieldSnap.docs[0].data() };
+        }
+
+        if (identifierValue.includes('@')) {
+            const emailSnap = await getDocs(query(collection(db, "UARM"), where("Email", "==", identifierValue)));
+            if (!emailSnap.empty) {
+                return { id: emailSnap.docs[0].id, data: emailSnap.docs[0].data() };
+            }
+        }
+
+        return null;
+    }
+
     async function finalizeLogin(extraUserUpdates = {}) {
+        if (isSessionBlockedByUsrp) {
+            showError("Security verification failed: Unauthorized device for this session.");
+            return;
+        }
+
         stopListening();
 
         const userEmail = String(currentUserData["Email"] || "").trim();
@@ -708,6 +880,7 @@
         const newDmid = generateDMID50();
         const previousLocalDmid = getExistingLocalDmid(userEmail);
 
+        // Build DMID array entry matching Firestore schema: ID, LoggedinSince, Name, OS
         const existingDmids = Array.isArray(currentUserData["DMID"]) ? currentUserData["DMID"] : [];
         const filteredDmids = previousLocalDmid
             ? existingDmids.filter(item => item && String(item["ID"] || '').trim() !== previousLocalDmid)
@@ -734,7 +907,10 @@
         currentUserData["localDmid"] = newDmid;
         Object.assign(currentUserData, extraUserUpdates);
 
-        // Save DMID & user info locally
+        // Store DMID & user info locally (without persisting raw Password unnecessarily)
+        const safeLocalUser = { ...currentUserData };
+        delete safeLocalUser["Password"];
+
         const dmidMap = readDmidMap();
         if (emailKey) {
             dmidMap[emailKey] = newDmid;
@@ -752,11 +928,13 @@
             dmid: newDmid
         });
         localStorage.setItem('saved_accounts', JSON.stringify(accounts));
-        localStorage.setItem('active_user', JSON.stringify(currentUserData));
+        localStorage.setItem('active_user', JSON.stringify(safeLocalUser));
 
-        // Delete ASPX Keys session in Firestore AND delete session + U_sec locally
+        // Delete U_sec locally once user is successfully logged in
+        deleteLocalUSec(session);
+
+        // Delete ASPX Keys session document
         if (session) {
-            clearLocalSession(session);
             try {
                 await deleteDoc(doc(db, "ASPX Keys", session));
             } catch (err) {
@@ -764,7 +942,7 @@
             }
         }
 
-        window.location.href = continueUrl;
+        window.location.href = getSafeContinueUrl(continueUrl);
     }
 
     function getRecoveryContacts(userData) {
@@ -796,6 +974,7 @@
     }
 
     function setupAvailableMethods() {
+        // 2. Recovery Email / Phone Number
         const { emails: recEmails, phones: recPhones } = getRecoveryContacts(currentUserData);
         if (recEmails.length > 0 || recPhones.length > 0) {
             const hints = [];
@@ -806,6 +985,7 @@
             document.getElementById('methodRecoveryContactBtn').style.display = 'flex';
         }
 
+        // 3. Temporary Security Codes (TSC)
         const tscList = Array.isArray(currentUserData["TSC"])
             ? currentUserData["TSC"].map(c => String(c || '').trim()).filter(Boolean)
             : [];
@@ -813,6 +993,7 @@
             document.getElementById('methodTscBtn').style.display = 'flex';
         }
 
+        // 4. Parent Account Password (Only for Kids Account)
         const guardianEmail = (currentUserData["Guardian"] || currentUserData["guardian"] || "").trim();
         if (isKidsAccount(currentUserData) && guardianEmail) {
             const maskedGuardian = maskEmail(guardianEmail);
@@ -821,6 +1002,7 @@
             document.getElementById('methodParentPasswordBtn').style.display = 'flex';
         }
 
+        // 5. Two Step Verification Email or Phone (2SV_Email / 2SV_Phone)
         const twoSvEmail = String(currentUserData["2SV_Email"] || "").trim();
         const twoSvPhone = String(currentUserData["2SV_Phone"] || "").trim();
         if (twoSvEmail || twoSvPhone) {
@@ -832,6 +1014,7 @@
             document.getElementById('method2SVContactBtn').style.display = 'flex';
         }
 
+        // Optional Passkey if available on this device
         const serverPasskeys = Array.isArray(currentUserData["Passkeys"]) ? currentUserData["Passkeys"] : [];
         let localPasskeys = [];
         try { localPasskeys = JSON.parse(localStorage.getItem('custom_passkeys') || '[]'); } catch { localPasskeys = []; }
@@ -864,64 +1047,62 @@
 
             const sessionData = sessionSnap.data();
 
-            // USRP Check: validate U_sec against localStorage
+            // USRP Verification: check local U_sec matches Firestore U_sec
             const serverUSec = sessionData["U_sec"] ? String(sessionData["U_sec"]).trim() : "";
-            const localUSec = getLocalUsrp(session);
-
-            if (serverUSec && (!localUSec || localUSec !== serverUSec)) {
-                document.getElementById('securingTitle').textContent = "Session Blocked";
-                document.getElementById('userEmailDisplay').textContent = "Untrusted Device";
-                showError("Security verification failed: unrecognized device session.");
-                return;
+            if (serverUSec) {
+                const localUSec = getLocalUSec(session);
+                if (!localUSec || localUSec !== serverUSec) {
+                    isSessionBlockedByUsrp = true;
+                    document.getElementById('userEmailDisplay').textContent = "Unverified Session";
+                    document.getElementById('securingTitle').textContent = "Verification Blocked";
+                    showError("Security verification failed: Unauthorized device for this session.");
+                    return;
+                }
             }
 
+            // Read Continue from ASPX Keys (never from URL)
             if (sessionData["Continue"]) {
                 continueUrl = sessionData["Continue"];
             }
 
-            // ASPX Keys["Email"] holds the UARM Document ID
-            const storedIdOrEmail = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
+            const aspxEmailOrUarmId = sessionData["Email"] ? String(sessionData["Email"]).trim() : "";
             const hasInternalLotus = Boolean(sessionData["Lotus"] && String(sessionData["Lotus"]).trim() !== "");
             const isAuthVerified = String(sessionData["Auth_Verified"] || "").toLowerCase() === "true";
 
-            if (!storedIdOrEmail && !hasInternalLotus) {
+            if (!aspxEmailOrUarmId && !hasInternalLotus) {
                 window.location.href = buildStep1Url();
                 return;
             }
 
+            // Ensure user passed step 2 (password/passkey/internal lotus) before verifying
             if (!isAuthVerified && !hasInternalLotus) {
                 window.location.href = buildStep2Url();
                 return;
             }
 
-            if (storedIdOrEmail) {
-                const uarmSnap = await getDoc(doc(db, "UARM", storedIdOrEmail));
-                if (uarmSnap.exists()) {
-                    currentUserDocId = uarmSnap.id;
-                    currentUserData = uarmSnap.data();
-                } else {
-                    const qSnap = await getDocs(query(collection(db, "UARM"), where("Email", "==", storedIdOrEmail)));
-                    if (!qSnap.empty) {
-                        currentUserDocId = qSnap.docs[0].id;
-                        currentUserData = qSnap.docs[0].data();
-                    }
-                }
-            } else if (hasInternalLotus) {
-                const qSnap = await getDocs(query(collection(db, "UARM"), where("Lotus", "==", String(sessionData["Lotus"]).trim())));
-                if (!qSnap.empty) {
-                    currentUserDocId = qSnap.docs[0].id;
-                    currentUserData = qSnap.docs[0].data();
+            let resolved = null;
+            if (aspxEmailOrUarmId) {
+                resolved = await resolveUserFromIdentifierOrUarmId(aspxEmailOrUarmId);
+            } else {
+                const lotusSnap = await getDocs(query(collection(db, "UARM"), where("Lotus", "==", String(sessionData["Lotus"]).trim())));
+                if (!lotusSnap.empty) {
+                    resolved = { id: lotusSnap.docs[0].id, data: lotusSnap.docs[0].data() };
                 }
             }
 
-            if (!currentUserData) {
+            if (!resolved) {
                 showError("No user found from this Credentials");
                 return;
             }
 
+            currentUserDocId = resolved.id;
+            currentUserData = resolved.data;
+
             const firstName = (currentUserData["First Name"] || currentUserData["Name"] || "").trim();
+            const greeting = getGreetingPrefix(currentUserData);
+            document.getElementById('greetingHeading').textContent = firstName ? `${greeting}, ${firstName}` : greeting;
             document.title = firstName ? `Hi, ${firstName}` : "Verification";
-            document.getElementById('userEmailDisplay').textContent = currentUserData["Email"] || "";
+            document.getElementById('userEmailDisplay').textContent = currentUserData["Email"] || currentUserData["Phone Number"] || "";
 
             const profilePicUrl = currentUserData["Profile_Picture"] || currentUserData["Profile Picture"];
             if (profilePicUrl) {
@@ -934,13 +1115,16 @@
                 String(currentUserData["2SV"] || "").trim().toLowerCase() === "true" ||
                 currentUserData["2SV"] === true;
 
+            // If 2SV is OFF (or internal Lotus login), store DMID key immediately & complete login
             if (!is2SVEnabled || hasInternalLotus) {
                 document.getElementById('securingTitle').textContent = "Securing your device...";
                 await finalizeLogin();
                 return;
             }
 
-            document.getElementById('pageHeading').textContent = "2-Step Verification";
+            // 2SV is ON: show verification methods
+            document.getElementById('eyebrowLabel').textContent = "2-Step Verification";
+            document.getElementById('pageSubtitle').textContent = "Choose a verification method to protect your account.";
             setupAvailableMethods();
 
             if (String(sessionData["User_Active"]).toLowerCase() === "true") {
@@ -992,6 +1176,7 @@
     }
 
     document.getElementById('methodTrustedBtn').addEventListener('click', async () => {
+        if (isSessionBlockedByUsrp) return;
         clearError();
         if (!currentUserData) return;
 
@@ -1043,6 +1228,7 @@
     });
 
     document.getElementById('verifySixDigitBtn').addEventListener('click', async () => {
+        if (isSessionBlockedByUsrp) return;
         clearError();
         const inputEl = document.getElementById('sixDigitInput');
         const entered = inputEl.value.trim();
@@ -1067,13 +1253,13 @@
                 inputEl.classList.add('input-error');
                 showError("Incorrect 6-digit code. Please check your Trusted Device.");
                 btn.disabled = false;
-                btn.textContent = "Verify & Login";
+                btn.textContent = "Continue";
             }
         } catch (err) {
             console.error("6-digit verification error:", err);
             showError("Verification failed. Please try again.");
             btn.disabled = false;
-            btn.textContent = "Verify & Login";
+            btn.textContent = "Continue";
         }
     });
 
@@ -1090,6 +1276,7 @@
     });
 
     document.getElementById('verifyRecoveryContactBtn').addEventListener('click', async () => {
+        if (isSessionBlockedByUsrp) return;
         clearError();
         const inputEl = document.getElementById('recoveryContactInput');
         const entered = inputEl.value.trim();
@@ -1117,13 +1304,13 @@
 
         const btn = document.getElementById('verifyRecoveryContactBtn');
         btn.disabled = true;
-        btn.textContent = "Signing in...";
+        btn.textContent = "Verifying...";
         try {
             await finalizeLogin();
         } catch (err) {
             showError("Failed to complete login. Please try again.");
             btn.disabled = false;
-            btn.textContent = "Verify & Login";
+            btn.textContent = "Continue";
         }
     });
 
@@ -1140,6 +1327,7 @@
     });
 
     document.getElementById('verifyTscBtn').addEventListener('click', async () => {
+        if (isSessionBlockedByUsrp) return;
         clearError();
         const inputEl = document.getElementById('tscInput');
         const enteredRaw = inputEl.value.trim();
@@ -1171,7 +1359,7 @@
             console.error("TSC verification failed:", err);
             showError("Verification failed. Please try again.");
             btn.disabled = false;
-            btn.textContent = "Verify & Login";
+            btn.textContent = "Continue";
         }
     });
 
@@ -1188,6 +1376,7 @@
     });
 
     document.getElementById('verifyParentPasswordBtn').addEventListener('click', async () => {
+        if (isSessionBlockedByUsrp) return;
         clearError();
         const inputEl = document.getElementById('parentPasswordInput');
         const enteredPass = inputEl.value;
@@ -1214,7 +1403,7 @@
             if (guardianSnap.empty) {
                 showError("Parent/Guardian account not found.");
                 btn.disabled = false;
-                btn.textContent = "Verify & Login";
+                btn.textContent = "Continue";
                 return;
             }
 
@@ -1225,13 +1414,13 @@
                 inputEl.classList.add('input-error');
                 showError("Incorrect Parent/Guardian password.");
                 btn.disabled = false;
-                btn.textContent = "Verify & Login";
+                btn.textContent = "Continue";
             }
         } catch (err) {
             console.error("Parent password check error:", err);
             showError("Database connection error. Please try again.");
             btn.disabled = false;
-            btn.textContent = "Verify & Login";
+            btn.textContent = "Continue";
         }
     });
 
@@ -1248,6 +1437,7 @@
     });
 
     document.getElementById('verify2SVContactBtn').addEventListener('click', async () => {
+        if (isSessionBlockedByUsrp) return;
         clearError();
         const inputEl = document.getElementById('twoSvContactInput');
         const entered = inputEl.value.trim();
@@ -1276,13 +1466,13 @@
 
         const btn = document.getElementById('verify2SVContactBtn');
         btn.disabled = true;
-        btn.textContent = "Signing in...";
+        btn.textContent = "Verifying...";
         try {
             await finalizeLogin();
         } catch (err) {
             showError("Failed to complete login. Please try again.");
             btn.disabled = false;
-            btn.textContent = "Verify & Login";
+            btn.textContent = "Continue";
         }
     });
 
@@ -1308,6 +1498,7 @@
     }
 
     document.getElementById('methodPasskeyBtn').addEventListener('click', async () => {
+        if (isSessionBlockedByUsrp) return;
         clearError();
         if (!matchedDevicePasskey) return;
         const { serverPk } = matchedDevicePasskey;
@@ -1354,7 +1545,7 @@
             errEl.textContent = "Database connection error.";
         } finally {
             btn.disabled = false;
-            btn.textContent = "Verify & Login";
+            btn.textContent = "Verify & Continue";
         }
     });
 
