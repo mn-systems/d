@@ -50,18 +50,18 @@
 
         .container { text-align: center; max-width: 400px; width: 90%; padding: 20px; }
 
-        .top-signin {
-            font-size: 13.5px;
+        .eyebrow {
+            font-size: 13px;
             font-weight: 600;
-            letter-spacing: 0.4px;
-            text-transform: uppercase;
             color: var(--text-secondary);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
             margin-bottom: 8px;
         }
-        
-        h1 { font-size: 28px; font-weight: 600; margin: 0 0 10px; color: var(--text-primary); line-height: 1.25; }
-        
-        p.subtitle { color: var(--text-secondary); font-size: 14.5px; margin-bottom: 24px; line-height: 1.5; }
+
+        h1 { font-size: 30px; font-weight: 600; margin: 0 0 10px; color: var(--text-primary); }
+
+        p.subtitle { color: var(--text-secondary); font-size: 15px; margin: 0 0 26px; line-height: 1.5; }
 
         .error-banner {
             display: none;
@@ -75,9 +75,9 @@
         .error-banner.visible {
             display: block;
         }
-        
+
         .input-group { position: relative; margin-bottom: 10px; text-align: left; }
-        
+
         .input-group label {
             position: absolute;
             top: -10px;
@@ -159,9 +159,9 @@
 <body>
 
 <div class="container">
-    <div class="top-signin">Sign in</div>
+    <div class="eyebrow">Sign in</div>
     <h1>Good to Have You Here</h1>
-    <p class="subtitle">Continue with your email or Phone Number to access our Product &amp; Services</p>
+    <p class="subtitle">Continue with your Email or Phone Number to access our Product &amp; Services</p>
 
     <div id="errorMessage" class="error-banner" role="alert" aria-live="polite"></div>
 
@@ -175,7 +175,7 @@
     </div>
 
     <button class="btn" id="continueBtn">Continue</button>
-    
+
     <div class="links">
         <a href="https://knox-app.github.io/cloud/links/task#new-account">Create a New Account</a>
         <a id="accountChooserLink" href="3.html" style="display: none;">Choose an existing account</a>
@@ -198,57 +198,6 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
-
-    /* ================= CRYPTO ALPHANUMERIC GENERATOR ================= */
-    function generateAlphanumeric(length) {
-        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-        let result = '';
-        if (window.crypto && window.crypto.getRandomValues) {
-            const arr = new Uint32Array(length);
-            window.crypto.getRandomValues(arr);
-            for (let i = 0; i < length; i++) {
-                result += chars[arr[i] % chars.length];
-            }
-        } else {
-            for (let i = 0; i < length; i++) {
-                result += chars[Math.floor(Math.random() * chars.length)];
-            }
-        }
-        return result;
-    }
-
-    /* ================= USRP (UNWANTED SCREEN READER PROTECTOR) ================= */
-    function readUsrpMap() {
-        try {
-            const parsed = JSON.parse(localStorage.getItem('usrp_sessions') || '{}');
-            return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch {
-            return {};
-        }
-    }
-
-    function saveLocalUsrp(sessionId, uSec) {
-        const map = readUsrpMap();
-        map[sessionId] = uSec;
-        localStorage.setItem('usrp_sessions', JSON.stringify(map));
-        localStorage.setItem('active_session_id', sessionId);
-    }
-
-    function getLocalUsrp(sessionId) {
-        const map = readUsrpMap();
-        return map[sessionId] ? String(map[sessionId]).trim() : '';
-    }
-
-    function removeLocalUsrp(sessionId) {
-        const map = readUsrpMap();
-        if (map[sessionId]) {
-            delete map[sessionId];
-            localStorage.setItem('usrp_sessions', JSON.stringify(map));
-        }
-        if (localStorage.getItem('active_session_id') === sessionId) {
-            localStorage.removeItem('active_session_id');
-        }
-    }
 
     /* ================= INLINE ERROR HELPERS ================= */
     const errorEl = document.getElementById('errorMessage');
@@ -284,32 +233,100 @@
         });
     }
 
+    /* ================= CRYPTOGRAPHIC RANDOM ALPHANUMERIC HELPERS ================= */
+    function generateAlnumCode(length) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let result = '';
+        if (window.crypto && window.crypto.getRandomValues) {
+            const arr = new Uint32Array(length);
+            window.crypto.getRandomValues(arr);
+            for (let i = 0; i < length; i++) {
+                result += chars[arr[i] % chars.length];
+            }
+        } else {
+            for (let i = 0; i < length; i++) {
+                result += chars[Math.floor(Math.random() * chars.length)];
+            }
+        }
+        return result;
+    }
+
+    /* ================= USRP (UNWANTED SCREEN READER PROTECTOR) ================= */
+    function getLocalUSec(sessionId) {
+        if (sessionId) {
+            const perSession = localStorage.getItem(`U_sec_${sessionId}`);
+            if (perSession) return perSession;
+        }
+        return localStorage.getItem('U_sec') || '';
+    }
+
+    function saveLocalUSec(sessionId, uSec) {
+        if (!uSec) return;
+        localStorage.setItem('U_sec', uSec);
+        if (sessionId) {
+            localStorage.setItem(`U_sec_${sessionId}`, uSec);
+        }
+    }
+
+    function ensureLocalUSec(sessionId) {
+        let code = getLocalUSec(sessionId);
+        if (!code || code.length !== 50) {
+            code = generateAlnumCode(50);
+        }
+        saveLocalUSec(sessionId, code);
+        return code;
+    }
+
+    /* ================= SAFE REDIRECT URL VALIDATION ================= */
+    function sanitizeContinueUrl(rawUrl) {
+        const candidate = String(rawUrl || '').trim();
+        if (!candidate) return '4.html';
+        try {
+            const parsed = new URL(candidate, window.location.href);
+            if (parsed.protocol === 'https:' || parsed.origin === window.location.origin) {
+                return candidate;
+            }
+        } catch {}
+        return '4.html';
+    }
+
     /* ================= DMID & LOCAL ACCOUNT HELPERS ================= */
     function readSavedAccounts() {
         try {
             const parsed = JSON.parse(localStorage.getItem('saved_accounts') || '[]');
             return Array.isArray(parsed) ? parsed : [];
-        } catch { return []; }
+        } catch {
+            return [];
+        }
     }
 
     function readActiveUser() {
-        try { return JSON.parse(localStorage.getItem('active_user') || 'null'); } catch { return null; }
+        try {
+            return JSON.parse(localStorage.getItem('active_user') || 'null');
+        } catch {
+            return null;
+        }
     }
 
     function readDmidMap() {
         try {
             const parsed = JSON.parse(localStorage.getItem('dmid_map') || '{}');
             return parsed && typeof parsed === 'object' ? parsed : {};
-        } catch { return {}; }
+        } catch {
+            return {};
+        }
     }
 
     function getLocalDmidForEmail(email) {
         const key = String(email || '').trim().toLowerCase();
         if (!key) return '';
+
         const map = readDmidMap();
         if (map[key]) return String(map[key]);
+
         const saved = readSavedAccounts().find(acc => String(acc.email || '').trim().toLowerCase() === key);
         if (saved && saved.dmid) return String(saved.dmid);
+
         const active = readActiveUser();
         if (active && String(active["Email"] || '').trim().toLowerCase() === key) {
             return String(active["localDmid"] || localStorage.getItem('active_dmid') || '');
@@ -320,6 +337,7 @@
     function purgeLocalAccount(email) {
         const key = String(email || '').trim().toLowerCase();
         if (!key) return false;
+
         let wasActive = false;
 
         const saved = readSavedAccounts().filter(acc => String(acc.email || '').trim().toLowerCase() !== key);
@@ -345,9 +363,11 @@
     function isAccountLoggedInOnDevice(email) {
         const key = String(email || '').trim().toLowerCase();
         if (!key) return false;
+
         const inSaved = readSavedAccounts().some(acc => String(acc.email || '').trim().toLowerCase() === key);
         const active = readActiveUser();
         const isActive = Boolean(active && String(active["Email"] || '').trim().toLowerCase() === key);
+
         return inSaved || isActive;
     }
 
@@ -372,8 +392,12 @@
             const active = readActiveUser();
             const emailsToCheck = new Set();
 
-            accounts.forEach(acc => { if (acc && acc.email) emailsToCheck.add(String(acc.email).trim()); });
-            if (active && active["Email"]) emailsToCheck.add(String(active["Email"]).trim());
+            accounts.forEach(acc => {
+                if (acc && acc.email) emailsToCheck.add(String(acc.email).trim());
+            });
+            if (active && active["Email"]) {
+                emailsToCheck.add(String(active["Email"]).trim());
+            }
 
             let activeWasRevoked = false;
 
@@ -405,13 +429,14 @@
     const rawSession = urlParams.get('session');
     let session = rawSession ? rawSession.trim() : "";
     const hasContinueParam = urlParams.has('continue') && urlParams.get('continue').trim() !== "";
-    let continueUrl = hasContinueParam ? urlParams.get('continue') : '4.html';
+    let continueUrl = hasContinueParam ? sanitizeContinueUrl(urlParams.get('continue')) : '4.html';
     const provider = urlParams.get('provider');
     let hasResolvedProviderRedirect = false;
     const theme = urlParams.get("theme") ? urlParams.get("theme").toLowerCase() : null;
-    let usrpBlocked = false;
+    let currentUSec = '';
 
-    /* ================= URL BUILDERS (NO continue= SENT TO 2.html) ================= */
+    /* ================= URL BUILDERS ================= */
+    // Do NOT send continue= or Lotus in 2.html URL (Continue is stored in ASPX Keys)
     function buildStep2Url() {
         let redirectUrl = `2.html?session=${encodeURIComponent(session)}`;
         if (provider) {
@@ -442,7 +467,6 @@
 
     document.getElementById('forgotEmailLink').addEventListener('click', (e) => {
         e.preventDefault();
-        if (usrpBlocked) return;
         window.location.href = buildFindUrl();
     });
 
@@ -450,13 +474,28 @@
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
     function applyTheme() {
-        if (theme === "dark" || theme === "d") { document.body.classList.add("dark"); return; }
-        if (theme === "light" || theme === "l") { document.body.classList.remove("dark"); return; }
-        document.body.classList.toggle("dark", mediaQuery.matches);
+        if (theme === "dark" || theme === "d") {
+            document.body.classList.add("dark");
+            return;
+        }
+        if (theme === "light" || theme === "l") {
+            document.body.classList.remove("dark");
+            return;
+        }
+        if (mediaQuery.matches) {
+            document.body.classList.add("dark");
+        } else {
+            document.body.classList.remove("dark");
+        }
     }
 
     applyTheme();
-    mediaQuery.addEventListener("change", () => { if (!theme) applyTheme(); });
+
+    mediaQuery.addEventListener("change", () => {
+        if (!theme) {
+            applyTheme();
+        }
+    });
 
     /* ================= 24-HOUR SESSION CLEANUP ================= */
     function parseDocTimestampMs(data) {
@@ -479,7 +518,6 @@
                 if (docSnap.id === session) return;
                 const createdMs = parseDocTimestampMs(docSnap.data());
                 if (createdMs !== null && createdMs <= cutoffMs) {
-                    removeLocalUsrp(docSnap.id);
                     deletions.push(deleteDoc(docSnap.ref));
                 }
             });
@@ -501,7 +539,7 @@
                 if (!querySnapshot.empty) {
                     const providerData = querySnapshot.docs[0].data();
                     if (providerData["Redirect"]) {
-                        continueUrl = providerData["Redirect"];
+                        continueUrl = sanitizeContinueUrl(providerData["Redirect"]);
                         hasResolvedProviderRedirect = true;
                     }
                 }
@@ -511,21 +549,24 @@
         }
     }
 
-    // 2. Session Generation (25-char Alphanumeric) + USRP (50-char U_sec)
+    // 2. Session Generation (25-char Alphanumeric when session= is missing/empty) & USRP (50-char U_sec)
     async function initSession() {
         const cleanupPromise = cleanupExpiredSessions();
         const dmidSyncPromise = syncLocalSessionsWithDMID();
 
         if (!session) {
-            session = generateAlphanumeric(25);
-            const uSec = generateAlphanumeric(50);
-            saveLocalUsrp(session, uSec);
+            session = generateAlnumCode(25);
+            currentUSec = ensureLocalUSec(session);
             updateForgotEmailHref();
 
             try {
                 const updatedParams = new URLSearchParams(window.location.search);
                 updatedParams.set('session', session);
-                updatedParams.delete('continue'); // Continue is stored in ASPX Keys
+                updatedParams.delete('env');
+                updatedParams.delete('e');
+                updatedParams.delete('p');
+                updatedParams.delete('lotus');
+                updatedParams.delete('Lotus');
                 const newUrl = `${window.location.pathname}?${updatedParams.toString()}${window.location.hash}`;
                 window.history.replaceState({}, '', newUrl);
             } catch (err) {
@@ -535,15 +576,14 @@
             try {
                 await setDoc(doc(db, "ASPX Keys", session), {
                     Continue: continueUrl,
-                    Created_ON: new Date(),
-                    U_sec: uSec
+                    U_sec: currentUSec,
+                    Created_ON: new Date()
                 }, { merge: true });
             } catch (err) {
                 console.error("Session database write failed:", err);
             }
 
             await dmidSyncPromise;
-            return false;
         } else {
             updateForgotEmailHref();
             try {
@@ -553,44 +593,43 @@
                 if (sessionSnap.exists()) {
                     const sessionData = sessionSnap.data();
 
-                    // USRP Verification: match U_sec from Firestore with local U_sec
+                    // USRP Check: if Firestore session already has U_sec, verify it matches local device
                     const serverUSec = sessionData["U_sec"] ? String(sessionData["U_sec"]).trim() : "";
-                    const localUSec = getLocalUsrp(session);
+                    const localUSec = getLocalUSec(session);
 
-                    if (serverUSec && (!localUSec || localUSec !== serverUSec)) {
-                        usrpBlocked = true;
-                        document.getElementById('continueBtn').disabled = true;
-                        showError("Security verification failed: unrecognized device session.");
-                        await dmidSyncPromise;
-                        return true;
+                    if (serverUSec) {
+                        if (!localUSec || serverUSec !== localUSec) {
+                            showError("Security verification failed (USRP). Please start a new sign-in session.");
+                            document.getElementById('continueBtn').disabled = true;
+                            await dmidSyncPromise;
+                            return;
+                        }
+                        currentUSec = serverUSec;
+                        saveLocalUSec(session, currentUSec);
+                    } else {
+                        currentUSec = ensureLocalUSec(session);
+                        await setDoc(sessionRef, { U_sec: currentUSec }, { merge: true });
                     }
 
-                    // If session existed without U_sec yet, bind one now
-                    if (!serverUSec) {
-                        const newUSec = localUSec || generateAlphanumeric(50);
-                        saveLocalUsrp(session, newUSec);
-                        await setDoc(sessionRef, { U_sec: newUSec }, { merge: true });
-                    }
-
+                    // Save Continue in Firestore
                     if (!hasContinueParam && !hasResolvedProviderRedirect && sessionData["Continue"]) {
-                        continueUrl = sessionData["Continue"];
+                        continueUrl = sanitizeContinueUrl(sessionData["Continue"]);
                     } else if (hasContinueParam || hasResolvedProviderRedirect) {
                         await setDoc(sessionRef, { Continue: continueUrl }, { merge: true });
                     }
 
-                    // If UARM ID (stored in Email field) is already present in ASPX Keys, redirect directly to 2.html
+                    // If UARM ID / Email is already present in ASPX Keys, redirect directly to 2.html
                     if (sessionData["Email"] && String(sessionData["Email"]).trim() !== "") {
                         await Promise.all([cleanupPromise, dmidSyncPromise]);
                         window.location.href = buildStep2Url();
-                        return true;
+                        return;
                     }
                 } else {
-                    const uSec = getLocalUsrp(session) || generateAlphanumeric(50);
-                    saveLocalUsrp(session, uSec);
+                    currentUSec = ensureLocalUSec(session);
                     await setDoc(sessionRef, {
                         Continue: continueUrl,
-                        Created_ON: new Date(),
-                        U_sec: uSec
+                        U_sec: currentUSec,
+                        Created_ON: new Date()
                     }, { merge: true });
                 }
             } catch (err) {
@@ -598,18 +637,15 @@
             }
 
             await dmidSyncPromise;
-            return false;
         }
     }
 
-    // Initialize in sequence: Provider -> Session (USRP + cleanup + DMID sync)
+    // Initialize in sequence: Provider -> Session (with USRP, cleanup, & DMID sync)
     resolveProvider().then(initSession);
 
     // 3. Handle Manual Form Submit
     document.getElementById('continueBtn').addEventListener('click', async () => {
-        if (usrpBlocked) return;
         clearError();
-
         let identifier = document.getElementById('identifier').value.trim();
         if (!identifier) {
             showError("Please enter your Email ID or Phone Number.");
@@ -624,16 +660,13 @@
         const continueBtn = document.getElementById('continueBtn');
         continueBtn.innerText = "Checking...";
         continueBtn.disabled = true;
-        
+
         try {
             if (!session) {
-                session = generateAlphanumeric(25);
+                session = generateAlnumCode(25);
             }
-
-            let localUSec = getLocalUsrp(session);
-            if (!localUSec) {
-                localUSec = generateAlphanumeric(50);
-                saveLocalUsrp(session, localUSec);
+            if (!currentUSec) {
+                currentUSec = ensureLocalUSec(session);
             }
 
             let q;
@@ -644,7 +677,7 @@
             }
 
             const querySnapshot = await getDocs(q);
-            
+
             if (querySnapshot.empty) {
                 showError("No user found from this Credentials");
                 continueBtn.innerText = "Continue";
@@ -657,8 +690,8 @@
                 await setDoc(doc(db, "ASPX Keys", session), {
                     "Phone Number": identifier,
                     Continue: continueUrl,
-                    Created_ON: new Date(),
-                    U_sec: localUSec
+                    U_sec: currentUSec,
+                    Created_ON: new Date()
                 }, { merge: true });
 
                 window.location.href = buildFindUrl();
@@ -685,12 +718,12 @@
                 return;
             }
 
-            // Store UARM ID inside ASPX Keys["Email"] (not raw email) + Continue + U_sec, then redirect to 2.html without continue=
+            // Store UARM ID (NOT raw email) in Email field, plus Continue and U_sec in ASPX Keys
             await setDoc(doc(db, "ASPX Keys", session), {
                 Email: uarmId,
                 Continue: continueUrl,
-                Created_ON: new Date(),
-                U_sec: localUSec
+                U_sec: currentUSec,
+                Created_ON: new Date()
             }, { merge: true });
 
             window.location.href = buildStep2Url();
