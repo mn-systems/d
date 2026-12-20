@@ -3,109 +3,465 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Digital Feed — Live TV</title>
+  <title>Digital Feed — Live TV Channel</title>
   <style>
-    :root { --bg:#0b0d14; --panel:#141824; --p2:#1c2233; --txt:#f3f5f9; --mut:#98a2b3; --acc:#e11d48; --blue:#3b82f6; --bd:rgba(255,255,255,.08); }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; }
-    .topbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 24px; background:rgba(20,24,36,.92); border-bottom:1px solid var(--bd); position:sticky; top:0; z-index:20; backdrop-filter:blur(10px); }
-    .brand { display:flex; align-items:center; gap:12px; }
-    .live-pill { display:inline-flex; align-items:center; gap:6px; background:var(--acc); color:#fff; font-size:11px; font-weight:700; letter-spacing:.08em; padding:4px 10px; border-radius:999px; text-transform:uppercase; }
-    .live-dot { width:7px; height:7px; border-radius:50%; background:#fff; animation:pulse 1.4s infinite; }
-    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
-    .channel-name { font-size:18px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
-    .topbar-right { display:flex; flex-wrap:wrap; align-items:center; gap:14px; margin-left:auto; }
-    .meta-badges { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:12px; color:var(--mut); }
-    .brand-top-logo { height:38px; width:auto; object-fit:contain; display:block; }
-    .badge { background:var(--p2); border:1px solid var(--bd); padding:4px 10px; border-radius:6px; }
-    .layout { display:grid; grid-template-columns:1fr 380px; gap:20px; max-width:1480px; margin:0 auto; padding:20px 24px; }
-    @media(max-width:1024px){ .layout { grid-template-columns:1fr; } }
-    .player-card { background:var(--panel); border:1px solid var(--bd); border-radius:14px; overflow:hidden; }
-    .video-wrap { position:relative; background:#000; aspect-ratio:16/9; width:100%; overflow:hidden; }
-    .video-deck,.yt-fallback { position:absolute; inset:0; width:100%; height:100%; background:#000; object-fit:contain; opacity:0; z-index:0; pointer-events:none; border:none; }
-    .video-deck.is-active,.yt-fallback.is-active { opacity:1; z-index:1; }
-    .video-overlay { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:20px 26px; pointer-events:none; z-index:4; }
-    .overlay-top { display:flex; justify-content:space-between; align-items:center; gap:16px; opacity:.65; mix-blend-mode:screen; pointer-events:none; user-select:none; }
-    .overlay-movie-name { font-size:clamp(11px,1.15vw,15px); font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.85); text-shadow:0 1px 2px rgba(0,0,0,.55); max-width:58%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .channel-watermark { height:clamp(28px,3.6vw,44px); width:auto; object-fit:contain; filter:drop-shadow(0 1px 2px rgba(0,0,0,.55)); margin-left:auto; }
-    .overlay-bottom { display:flex; flex-direction:column; gap:8px; padding:28px 26px 14px; margin:0 -26px -20px; background:linear-gradient(to top,rgba(0,0,0,.84) 0%,rgba(0,0,0,.35) 60%,transparent 100%); opacity:0; transition:opacity .3s ease; }
-    .video-wrap:hover .overlay-bottom,.video-wrap.show-controls .overlay-bottom { opacity:1; }
-    .overlay-controls { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; pointer-events:auto; }
-    button { cursor:pointer; border:none; font:600 12px inherit; border-radius:8px; transition:opacity .15s,transform .1s; }
-    button:hover { opacity:.9; } button:active { transform:scale(.98); }
-    .btn-ctl { background:rgba(20,24,36,.85); color:#fff; border:1px solid rgba(255,255,255,.2); padding:7px 13px; backdrop-filter:blur(6px); }
-    .btn-acc { background:var(--acc); color:#fff; padding:7px 13px; }
-    .btn-sec { background:var(--p2); color:var(--txt); border:1px solid var(--bd); padding:6px 12px; }
-    .prog-bg { width:100%; height:5px; background:rgba(255,255,255,.22); border-radius:999px; overflow:hidden; }
-    .prog-fill { height:100%; width:0%; background:var(--acc); transition:width .4s linear; }
-    .time-row { display:flex; justify-content:space-between; font-size:12px; color:#e2e8f0; text-shadow:0 1px 3px rgba(0,0,0,.9); }
-    .now-info { padding:18px 20px; }
-    .now-header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
-    .now-title { font-size:21px; font-weight:700; }
-    .now-tags { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; font-size:12px; }
-    .tag-chip { background:var(--p2); padding:3px 9px; border-radius:5px; border:1px solid var(--bd); color:#d0d7e3; }
-    .now-desc { color:var(--mut); font-size:14px; line-height:1.55; }
-    .sched-card { background:var(--panel); border:1px solid var(--bd); border-radius:14px; display:flex; flex-direction:column; max-height:calc(100vh - 105px); }
-    .sched-head { padding:16px 18px; border-bottom:1px solid var(--bd); display:flex; justify-content:space-between; align-items:center; }
-    .sched-head h2 { font-size:15px; font-weight:700; letter-spacing:.03em; }
-    .sched-list { overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }
-    .sched-item { display:grid; grid-template-columns:108px 1fr; gap:12px; padding:10px; border-radius:10px; background:var(--p2); border:1px solid transparent; }
-    .sched-item.is-live { border-color:var(--acc); background:rgba(225,29,72,.1); }
-    .thumb { width:108px; height:62px; border-radius:6px; object-fit:cover; background:#0d101a; }
-    .item-meta { display:flex; flex-direction:column; justify-content:center; min-width:0; }
-    .item-time { font-size:11px; font-weight:700; color:var(--blue); margin-bottom:3px; }
-    .sched-item.is-live .item-time { color:#fb7185; }
-    .item-title { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .item-sub { font-size:11px; color:var(--mut); margin-top:3px; }
-    .status-bar { padding:10px 16px; background:rgba(59,130,246,.12); border-bottom:1px solid var(--bd); font-size:12px; color:#bfdbfe; }
-    .loading-screen { position:absolute; inset:0; background:rgba(11,13,20,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; z-index:6; text-align:center; padding:20px; font-size:15px; }
-    .hidden { display:none !important; }
+    :root {
+      --bg: #0b0d14;
+      --panel: #141824;
+      --panel-2: #1c2233;
+      --text: #f3f5f9;
+      --muted: #98a2b3;
+      --accent: #e11d48;
+      --accent-2: #3b82f6;
+      --ok: #10b981;
+      --filler: #f59e0b;
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(20, 24, 36, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .channel-name {
+      font-size: 18px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin-left: auto;
+    }
+
+    .meta-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .brand-top-logo {
+      height: 38px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .badge {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      gap: 20px;
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 20px 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .player-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .video-wrap {
+      position: relative;
+      background: #000;
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Dual A/B video decks for 0ms preloaded transitions */
+    .video-deck,
+    .yt-fallback-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      object-fit: contain;
+      opacity: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .video-deck.is-active,
+    .yt-fallback-frame.is-active {
+      opacity: 1;
+      z-index: 1;
+    }
+
+    .yt-fallback-frame { border: none; }
+
+    .video-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 26px;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Burned-in stream watermark (Name + Logo) */
+    .overlay-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      opacity: 0.65;
+      mix-blend-mode: screen;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .overlay-movie-name {
+      font-size: clamp(11px, 1.15vw, 15px);
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.85);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+      max-width: 58%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .channel-watermark {
+      height: clamp(28px, 3.6vw, 44px);
+      width: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+      margin-left: auto;
+    }
+
+    /* Bottom controls auto-hide when idle */
+    .overlay-bottom {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 28px 26px 14px;
+      margin: 0 -26px -20px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.35) 60%, transparent 100%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .video-wrap:hover .overlay-bottom,
+    .video-wrap.show-controls .overlay-bottom {
+      opacity: 1;
+    }
+
+    .overlay-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      font-weight: 600;
+      border-radius: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:hover { opacity: 0.9; }
+    button:active { transform: scale(0.98); }
+
+    .btn-control {
+      background: rgba(20, 24, 36, 0.85);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 7px 13px;
+      font-size: 12px;
+      backdrop-filter: blur(6px);
+    }
+
+    .btn-primary { background: var(--accent); color: #fff; padding: 7px 13px; font-size: 12px; }
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.4s linear;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #e2e8f0;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    .now-info { padding: 18px 20px; }
+
+    .now-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .now-title { font-size: 20px; font-weight: 700; }
+
+    .now-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 6px;
+      font-size: 12px;
+    }
+
+    .tag-chip {
+      background: var(--panel-2);
+      padding: 3px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      color: #d0d7e3;
+    }
+    .tag-fresh { border-color: rgba(225, 29, 72, 0.45); color: #fda4af; }
+    .tag-repeat { border-color: rgba(59, 130, 246, 0.45); color: #93c5fd; }
+    .tag-archive { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
+    .tag-filler { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+
+    .now-sub { color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    .schedule-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 105px);
+    }
+
+    .schedule-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .schedule-header h2 { font-size: 15px; font-weight: 700; letter-spacing: 0.03em; }
+
+    .schedule-list {
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .schedule-item {
+      display: grid;
+      grid-template-columns: 102px 1fr;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      border: 1px solid transparent;
+    }
+
+    .schedule-item.is-live {
+      border-color: var(--accent);
+      background: rgba(225, 29, 72, 0.1);
+    }
+
+    .schedule-item.is-filler {
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .thumb {
+      width: 102px;
+      height: 58px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #0d101a;
+    }
+
+    .item-meta { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .item-time { font-size: 11px; font-weight: 700; color: var(--accent-2); margin-bottom: 3px; }
+    .schedule-item.is-live .item-time { color: #fb7185; }
+    .schedule-item.is-filler .item-time { color: #fbbf24; }
+    .item-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .status-banner {
+      padding: 10px 16px;
+      background: rgba(59, 130, 246, 0.12);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: #bfdbfe;
+    }
+
+    .loading-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 13, 20, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 6;
+      text-align: center;
+      padding: 20px;
+      font-size: 15px;
+    }
+
+    .hidden { display: none !important; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="live-pill"><span class="live-dot"></span> LIVE TV</span>
+      <span class="live-pill"><span class="live-dot"></span> LIVE FEED</span>
       <span class="channel-name" id="channelTitle">Loading...</span>
     </div>
     <div class="topbar-right">
       <div class="meta-badges">
-        <span class="badge" id="infoBadge">Source: --</span>
+        <span class="badge" id="slotBadge">Slot: --</span>
         <span class="badge" id="engineBadge">Engine: Ready</span>
-        <button class="btn-sec hidden" id="reshuffleBtn">Regenerate Schedule</button>
-        <a id="adminLink" href="admin.html" style="text-decoration:none;"><button class="btn-sec" type="button">Admin</button></a>
+        <a id="adminLink" href="admin.html" style="text-decoration:none;">
+          <button class="btn-secondary" type="button">Edit Schedule</button>
+        </a>
       </div>
-      <img id="topBrandLogo" src="https://58fb72yp7t.ucarecd.net/32e79398-f1c3-4121-9470-1a1527bfb301/ocoredigitalfeedlogov5.svg" alt="Logo" class="brand-top-logo" />
+      <img
+        id="topBrandLogo"
+        src="https://58fb72yp7t.ucarecd.net/32e79398-f1c3-4121-9470-1a1527bfb301/ocoredigitalfeedlogov5.svg"
+        alt="Channel Logo"
+        class="brand-top-logo"
+      />
     </div>
   </header>
 
   <main class="layout">
+    <!-- Main Video Player -->
     <section class="player-card">
       <div class="video-wrap show-controls" id="videoWrap">
-        <video id="deckA" class="video-deck is-active" playsinline muted autoplay></video>
-        <video id="deckB" class="video-deck" playsinline muted></video>
-        <div id="ytFallback" class="yt-fallback"></div>
+        <video id="videoDeckA" class="video-deck is-active" playsinline muted autoplay></video>
+        <video id="videoDeckB" class="video-deck" playsinline muted></video>
+        <div id="ytFallbackContainer" class="yt-fallback-frame"></div>
 
-        <div class="loading-screen" id="loadingOverlay"><div id="loadingText">Connecting to Live TV...</div></div>
+        <div class="loading-screen" id="loadingOverlay">
+          <div id="loadingText">Connecting to Digital Feed...</div>
+        </div>
 
         <div class="video-overlay">
+          <!-- Burned-in stream Name (top-left) and Logo (top-right) -->
           <div class="overlay-top">
-            <div id="overlayName" class="overlay-movie-name">Loading...</div>
-            <img id="watermarkLogo" src="https://58fb72yp7t.ucarecd.net/32e79398-f1c3-4121-9470-1a1527bfb301/ocoredigitalfeedlogov5.svg" alt="Logo" class="channel-watermark" />
+            <div id="overlayMovieName" class="overlay-movie-name">Loading...</div>
+            <img
+              id="watermarkLogo"
+              src="https://58fb72yp7t.ucarecd.net/32e79398-f1c3-4121-9470-1a1527bfb301/ocoredigitalfeedlogov5.svg"
+              alt="Channel Logo"
+              class="channel-watermark"
+            />
           </div>
 
           <div class="overlay-bottom">
             <div class="overlay-controls">
-              <button class="btn-acc" id="muteBtn">Unmute Audio</button>
-              <button class="btn-ctl" id="syncBtn">Sync to Live</button>
-              <button class="btn-ctl" id="fsBtn">Fullscreen</button>
+              <button class="btn-primary" id="muteBtn">Unmute Audio</button>
+              <button class="btn-control" id="syncBtn">Sync to Live</button>
+              <button class="btn-control" id="fullscreenBtn">Fullscreen</button>
             </div>
-            <div class="prog-bg"><div class="prog-fill" id="progFill"></div></div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progressFill"></div>
+            </div>
             <div class="time-row">
-              <span id="elapsedLbl">00:00:00</span>
-              <span id="windowLbl">--:-- - --:--</span>
-              <span id="durLbl">00:00:00</span>
+              <span id="elapsedLabel">00:00:00</span>
+              <span id="broadcastWindowLabel">--:-- - --:--</span>
+              <span id="durationLabel">00:00:00</span>
             </div>
           </div>
         </div>
@@ -117,26 +473,28 @@
           <span class="badge" id="nowClock">--:--:--</span>
         </div>
         <div class="now-tags" id="nowTags"></div>
-        <p class="now-desc" id="nowDesc"></p>
+        <p class="now-sub" id="nowSub">Loading broadcast guide...</p>
       </div>
     </section>
 
-    <aside class="sched-card">
-      <div class="sched-head"><h2>TV GUIDE / UP NEXT</h2><span class="badge" id="queueCount">0 items</span></div>
-      <div class="status-bar"><span id="statusText">Synchronizing broadcast clock...</span></div>
-      <div class="sched-list" id="schedList"></div>
+    <!-- Up Next TV Guide -->
+    <aside class="schedule-card">
+      <div class="schedule-header">
+        <h2>24H TV GUIDE</h2>
+        <span class="badge" id="queueCount">0 items</span>
+      </div>
+      <div class="status-banner">
+        <span id="statusText">Synchronizing broadcast clock...</span>
+      </div>
+      <div class="schedule-list" id="scheduleList"></div>
     </aside>
   </main>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, collection, doc, getDoc, getDocs, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    const YT_KEY = "AIzaSyD7JDCs5jfuy7f5_74gpjxGoqoAbUmKHVM";
-    const DEF_LOGO = "https://58fb72yp7t.ucarecd.net/32e79398-f1c3-4121-9470-1a1527bfb301/ocoredigitalfeedlogov5.svg";
-    const FALLBACK_DUR = 7200;
-
-    const app = initializeApp({
+    const firebaseConfig = {
       apiKey: "AIzaSyBjeUSAmhtANyIPMTK2j-x-APGOYD3D-6g",
       authDomain: "internal-systems-46728.firebaseapp.com",
       projectId: "internal-systems-46728",
@@ -144,637 +502,735 @@
       messagingSenderId: "172177452674",
       appId: "1:172177452674:web:155a2417da5531dd7ece9b",
       measurementId: "G-Y87B8VRQ1N"
-    });
+    };
+
+    const DEFAULT_LOGO = "https://58fb72yp7t.ucarecd.net/32e79398-f1c3-4121-9470-1a1527bfb301/ocoredigitalfeedlogov5.svg";
+    const DEFAULT_PROXIES = ["https://pipedapi.kavin.rocks", "https://inv.nadeko.net", "https://invidious.nerdvpn.de"];
+    const PRELOAD_LEAD_MS = 15000;
+
+    const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    const $ = (id) => document.getElementById(id);
-    const params = new URLSearchParams(location.search);
-    const CHANNEL_ID = params.get("c") || params.get("channel") || "star-gold-thrills";
-    $("adminLink").href = `admin.html?c=${encodeURIComponent(CHANNEL_ID)}`;
+    const urlParams = new URLSearchParams(window.location.search);
+    const CHANNEL_ID = urlParams.get("c") || urlParams.get("channel") || "sony-sab";
 
-    let channelData = null, sourceType = "movies-filter", activeSchedule = [], currentSlot = null;
-    let activeDeck = $("deckA"), standbyDeck = $("deckB"), hlsA = null, hlsB = null;
-    let isMuted = true, preloadedSlotId = null, preloadedRes = null, isPreloading = false, isExtending = false;
-    let ytApiReady = false, ytPlayer = null, usingFallback = false, tickTimer = null, hideTimer = null;
-    const ytStreamCache = new Map();
+    // DOM refs
+    const videoWrap = document.getElementById("videoWrap");
+    const deckA = document.getElementById("videoDeckA");
+    const deckB = document.getElementById("videoDeckB");
+    const ytFallbackContainer = document.getElementById("ytFallbackContainer");
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const loadingText = document.getElementById("loadingText");
+    const channelTitle = document.getElementById("channelTitle");
+    const topBrandLogo = document.getElementById("topBrandLogo");
+    const watermarkLogo = document.getElementById("watermarkLogo");
+    const slotBadge = document.getElementById("slotBadge");
+    const engineBadge = document.getElementById("engineBadge");
+    const adminLink = document.getElementById("adminLink");
+    const overlayMovieName = document.getElementById("overlayMovieName");
+    const nowTitle = document.getElementById("nowTitle");
+    const nowTags = document.getElementById("nowTags");
+    const nowSub = document.getElementById("nowSub");
+    const nowClock = document.getElementById("nowClock");
+    const statusText = document.getElementById("statusText");
+    const scheduleList = document.getElementById("scheduleList");
+    const queueCount = document.getElementById("queueCount");
+    const progressFill = document.getElementById("progressFill");
+    const elapsedLabel = document.getElementById("elapsedLabel");
+    const durationLabel = document.getElementById("durationLabel");
+    const broadcastWindowLabel = document.getElementById("broadcastWindowLabel");
+    const muteBtn = document.getElementById("muteBtn");
+    const syncBtn = document.getElementById("syncBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
 
-    // Auto-hide controls while keeping burned-in Name + Logo visible
-    const revealControls = () => {
-      $("videoWrap").classList.add("show-controls");
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => $("videoWrap").classList.remove("show-controls"), 3000);
-    };
-    ["mousemove", "touchstart", "mouseenter"].forEach((ev) => $("videoWrap").addEventListener(ev, revealControls, { passive: true }));
-    revealControls();
+    adminLink.href = `admin.html?c=${encodeURIComponent(CHANNEL_ID)}`;
+
+    // State
+    let channelData = null;
+    let timeline = [];
+    let currentItem = null;
+    let activeDeck = deckA;
+    let standbyDeck = deckB;
+    let hlsA = null;
+    let hlsB = null;
+    let isMuted = true;
+    let preloadedItemId = null;
+    let preloadedResolved = null;
+    let isPreloading = false;
+    let ytApiReady = false;
+    let ytPlayer = null;
+    let usingFallbackPlayer = false;
+    let tickInterval = null;
+    let controlsHideTimer = null;
+
+    const streamCache = new Map();
+
+    // ---------- Controls Auto-Hide ----------
+    function revealControlsTemporarily() {
+      videoWrap.classList.add("show-controls");
+      clearTimeout(controlsHideTimer);
+      controlsHideTimer = setTimeout(() => videoWrap.classList.remove("show-controls"), 3000);
+    }
+    ["mousemove", "touchstart", "mouseenter"].forEach((evt) => {
+      videoWrap.addEventListener(evt, revealControlsTemporarily, { passive: true });
+    });
+    revealControlsTemporarily();
 
     // ---------- Helpers ----------
-    const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
-    const hms = (sec) => { const s = Math.max(0, Math.floor(sec)); return [s/3600, (s%3600)/60, s%60].map((v) => String(Math.floor(v)).padStart(2, "0")).join(":"); };
-    const clk = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const relTime = (st, now) => { const m = Math.max(0, Math.round((st - now) / 60000)); return m < 1 ? "Starting soon" : m < 60 ? `In ${m}m` : `In ${Math.floor(m/60)}h ${m%60}m`; };
-    const toMin = (t) => { const [h, m] = String(t || "00:00").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
-    const toTokens = (v) => !v ? [] : (Array.isArray(v) ? v : String(v).split(",")).map((x) => String(x).trim().toLowerCase()).filter(Boolean);
-
-    function hashStr(str) {
-      let h = 2166136261 >>> 0;
-      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-      return h >>> 0;
-    }
-    function seededShuffle(arr, seed) {
-      const copy = [...arr];
-      let a = hashStr(seed);
-      const rng = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-      for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
-      return copy;
+    function formatHMS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
     }
 
-    function detectSourceType(ch) {
-      if (["tv-shows-slots", "youtube-playlists", "movies-filter"].includes(ch.SourceType)) return ch.SourceType;
-      if (Array.isArray(ch.TimeSlots) && ch.TimeSlots.length) return "tv-shows-slots";
-      if (Array.isArray(ch.PlaylistBlocks) && ch.PlaylistBlocks.some((b) => b.videos?.length)) return "youtube-playlists";
-      return "movies-filter";
+    function formatClock(ms) {
+      return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function formatRelativeStart(startMs, nowMs) {
+      const diffMin = Math.max(0, Math.round((startMs - nowMs) / 60000));
+      if (diffMin < 1) return "Starting soon";
+      if (diffMin < 60) return `Starts in ${diffMin}m`;
+      return `Starts in ${Math.floor(diffMin / 60)}h ${diffMin % 60}m`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function toMin(hhmm) {
+      const [h, m] = (hhmm || "00:00").split(":").map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function parseLocalDate(yyyyMMdd) {
+      if (!yyyyMMdd) {
+        const d = new Date();
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      }
+      const [y, m, d] = yyyyMMdd.split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
     }
 
     // =========================================================================
-    // 1. TV SHOWS TIME SLOTS TIMELINE (From -> To, Fixed/Random, Continue Last, Next Playlist)
+    // 24H SHOWS SCHEDULE + SMART GAP FILLER + FRESH/REPEAT/ARCHIVE ENGINE
     // =========================================================================
-    async function ensureTvShowCacheForRandomSlots(slots, showCache) {
-      const needsDb = slots.some((s) => s.dataType === "random");
-      if (!needsDb) return { showCache, tvShowsMeta: {} };
-
-      // Load TV Shows DB if any random slot exists
-      const snap = await getDocs(collection(db, "TV Shows"));
-      const tvShowsMeta = {};
-      snap.forEach((d) => {
-        const v = d.data(), pls = v.Playlists || {};
-        tvShowsMeta[d.id] = {
-          id: d.id, name: v.Name || d.id, genres: v.Genres || "",
-          playlists: Object.keys(pls).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })).map((k) => ({ key: k, url: pls[k] }))
-        };
-      });
-      return { showCache, tvShowsMeta };
+    function getOrderedEpisodes(slot) {
+      const eps = Array.isArray(slot.episodes) ? slot.episodes : [];
+      if (eps.length === 0) return [];
+      const startIdx = Math.min(Math.max(0, Number(slot.startIndex || 0)), eps.length - 1);
+      // Both oldest-first and newest-top start at user's chosen startIndex and walk continuously (Ep 199 -> Ep 200)
+      return [...eps.slice(startIdx), ...eps.slice(0, startIdx)];
     }
 
-    function buildTvSlotsTimeline(slots, showCache, tvShowsMeta, nowMs) {
-      const sorted = [...slots].sort((a, b) => toMin(a.fromTime) - toMin(b.fromTime));
-      if (!sorted.length) return [];
+    // Simulates a Fresh or Archive slot day-by-day from Day 0 up to targetDayIndex
+    // Returns Map(dayIndex -> { episodes: [...], slotDurationSec })
+    function simulateTrackHistory(slot, maxDayIndex, graceSec) {
+      const ordered = getOrderedEpisodes(slot);
+      const history = new Map();
+      if (ordered.length === 0) return history;
 
-      const baseDate = new Date(nowMs);
-      baseDate.setHours(0, 0, 0, 0);
-      const timeline = [];
+      const stMin = toMin(slot.startTime);
+      let enMin = toMin(slot.endTime);
+      if (enMin <= stMin) enMin += 1440;
+      const slotDurationSec = (enMin - stMin) * 60;
 
-      // Simulate today & tomorrow
-      for (let dayOffset = 0; dayOffset <= 1; dayOffset++) {
-        const dt = new Date(baseDate);
-        dt.setDate(dt.getDate() + dayOffset);
-        const dayMs = dt.getTime();
-        const dayKey = `${dt.getFullYear()}-${dt.getMonth() + 1}-${dt.getDate()}`;
-        const showCursors = {}; // { [showId]: { plIdx, epIdx, offsetSec } }
+      let epCursor = 0;
+      const minSimDay = Math.min(0, maxDayIndex);
 
-        for (const slot of sorted) {
-          const fromM = toMin(slot.fromTime), toM = toMin(slot.toTime);
-          if (toM <= fromM) continue;
+      for (let d = 0; d <= maxDayIndex; d++) {
+        let usedSec = 0;
+        const dayEpisodes = [];
+        let safety = 0;
 
-          const slotStartMs = dayMs + fromM * 60000;
-          const slotEndMs = dayMs + toM * 60000;
+        while (safety < ordered.length + 5) {
+          safety++;
+          const ep = ordered[epCursor % ordered.length];
+          const initialOffset = d === 0 && dayEpisodes.length === 0
+            ? Math.min(Number(slot.startOffsetSec || 0), Math.max(0, ep.durationSec - 1))
+            : 0;
+          const playDur = Math.max(1, ep.durationSec - initialOffset);
+          const remaining = slotDurationSec - usedSec;
 
-          // Resolve which show & mode this slot uses
-          let targetShowId = slot.showId;
-          let targetPlKey = slot.playlistKey;
-          let playMode = slot.playMode || "continuous";
-          let continueFromLast = Boolean(slot.continueFromLast);
-          let continueNextPlaylist = slot.continueNextPlaylist !== false;
-          let startIndex = Number(slot.startIndex || 0);
-          let startOffsetSec = Number(slot.startOffsetSec || 0);
+          if (remaining <= 0) break;
 
-          if (slot.dataType === "random") {
-            // Pick deterministically from cached shows matching allowed IDs / genre
-            const cachedIds = Object.keys(showCache).filter((sid) =>
-              Object.values(showCache[sid]?.playlists || {}).some((p) => p.videos?.length)
-            );
-            const allowed = Array.isArray(slot.randomAllowedShowIds) && slot.randomAllowedShowIds.length
-              ? cachedIds.filter((id) => slot.randomAllowedShowIds.includes(id))
-              : cachedIds;
-            const genreF = (slot.randomGenreFilter || "").trim().toLowerCase();
-            const filtered = genreF
-              ? allowed.filter((id) => (tvShowsMeta[id]?.genres || "").toLowerCase().includes(genreF))
-              : allowed;
-            const pool = filtered.length ? filtered : allowed;
-            if (!pool.length) continue;
-
-            targetShowId = seededShuffle(pool, `${dayKey}_${CHANNEL_ID}_${slot.slotId}_randshow`)[0];
-            const pls = Object.keys(showCache[targetShowId]?.playlists || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
-            targetPlKey = pls[0];
-            playMode = slot.randomPlayMode === "continuous" ? "continuous" : "random";
-            continueFromLast = false;
-            startIndex = 0;
-            startOffsetSec = 0;
+          // Smart Gap Filler Rule: play episode if it fits OR is within 1-2 min extra grace!
+          if (playDur <= remaining + graceSec) {
+            dayEpisodes.push({ ...ep, initialOffset, playDurationSec: playDur });
+            usedSec += playDur;
+            epCursor++;
+          } else {
+            break;
           }
+        }
 
-          const showEntry = showCache[targetShowId];
-          if (!showEntry?.playlists) continue;
+        // Fallback: if slot was smaller than even 1 episode + grace, air at least 1 if nothing fit
+        if (dayEpisodes.length === 0 && ordered.length > 0) {
+          const ep = ordered[epCursor % ordered.length];
+          const initialOffset = d === 0 ? Math.min(Number(slot.startOffsetSec || 0), Math.max(0, ep.durationSec - 1)) : 0;
+          dayEpisodes.push({ ...ep, initialOffset, playDurationSec: Math.min(slotDurationSec, ep.durationSec - initialOffset) });
+          epCursor++;
+        }
 
-          const plKeys = Object.keys(showEntry.playlists).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
-          if (!plKeys.length) continue;
+        history.set(d, { episodes: dayEpisodes, slotDurationSec });
+      }
 
-          let plIdx = Math.max(0, plKeys.indexOf(targetPlKey));
-          let epIdx = Math.max(0, startIndex);
-          let offsetSec = Math.max(0, startOffsetSec);
+      if (minSimDay < 0 && !history.has(minSimDay)) {
+        history.set(minSimDay, history.get(0));
+      }
 
-          if (playMode === "continuous" && continueFromLast && showCursors[targetShowId]) {
-            ({ plIdx, epIdx, offsetSec } = showCursors[targetShowId]);
+      return history;
+    }
+
+    function packFillersIntoGap(gapStartMs, gapEndMs, fillers, fillerSeedIdx, programLabel) {
+      const items = [];
+      if (gapEndMs - gapStartMs <= 2000 || !fillers || fillers.length === 0) return { items, nextFillerIdx: fillerSeedIdx };
+
+      let cursor = gapStartMs;
+      let idx = fillerSeedIdx;
+      let guard = 0;
+
+      while (cursor < gapEndMs - 1000 && guard < 100) {
+        guard++;
+        const f = fillers[idx % fillers.length];
+        const fDurMs = Math.max(5, Number(f.durationSec || 60)) * 1000;
+        const end = Math.min(cursor + fDurMs, gapEndMs);
+
+        items.push({
+          itemId: `filler_${cursor}_${idx}`,
+          slotType: "filler",
+          showName: programLabel || "Break / Promo",
+          title: f.title || "Channel Promo",
+          season: "Minisode / Promo",
+          videoId: f.videoId || "",
+          stream: f.stream || "",
+          thumbnail: f.thumbnail || "",
+          durationSec: Math.round((end - cursor) / 1000),
+          initialOffset: 0,
+          startTime: cursor,
+          endTime: end
+        });
+
+        cursor = end;
+        idx++;
+      }
+
+      return { items, nextFillerIdx: idx };
+    }
+
+    function build24hShowsTimeline(nowMs) {
+      const slots = (channelData.ScheduleGrid24h || []).slice().sort((a, b) => toMin(a.startTime) - toMin(b.startTime));
+      if (slots.length === 0) return [];
+
+      const anchorDate = parseLocalDate(channelData.AnchorDate);
+      const graceSec = Number(channelData.SmartGapFiller?.graceMinutes ?? 2) * 60;
+      const fillers = Array.isArray(channelData.SmartGapFiller?.fillers) ? channelData.SmartGapFiller.fillers : [];
+
+      const todayMidnight = new Date(nowMs);
+      todayMidnight.setHours(0, 0, 0, 0);
+      const todayDayIdx = Math.max(0, Math.round((todayMidnight.getTime() - anchorDate.getTime()) / 86400000));
+
+      // Pre-compute Fresh & Archive track histories up to tomorrow (todayDayIdx + 1)
+      const trackHistories = new Map();
+      for (const s of slots) {
+        if (s.slotType !== "repeat") {
+          trackHistories.set(s.slotId, simulateTrackHistory(s, todayDayIdx + 1, graceSec));
+        }
+      }
+
+      const rawTimeline = [];
+      let fillerIdx = todayDayIdx * 3; // rotate fillers daily
+
+      // Build yesterday, today, and tomorrow windows so midnight & overnight slots stay seamless
+      for (let dayOffset = -1; dayOffset <= 1; dayOffset++) {
+        const dayIdx = Math.max(0, todayDayIdx + dayOffset);
+        const dayDate = new Date(todayMidnight);
+        dayDate.setDate(dayDate.getDate() + dayOffset);
+
+        for (let sIdx = 0; sIdx < slots.length; sIdx++) {
+          const s = slots[sIdx];
+          const stMin = toMin(s.startTime);
+          let enMin = toMin(s.endTime);
+          if (enMin <= stMin) enMin += 1440;
+
+          const slotStartMs = dayDate.getTime() + stMin * 60000;
+          const slotScheduledEndMs = dayDate.getTime() + enMin * 60000;
+
+          // Determine which episodes air in this slot
+          let dayData = null;
+          let displayShowName = s.showName || "Show";
+
+          if (s.slotType === "repeat") {
+            const freshSlot = slots.find((f) => f.slotId === s.repeatOfSlotId);
+            if (freshSlot) {
+              displayShowName = freshSlot.showName || s.repeatSourceTitle || "Repeat";
+              // Morning repeat (before Fresh startTime) replays yesterday's Fresh; late-night repeat replays tonight's Fresh
+              const targetFreshDay = toMin(s.startTime) < toMin(freshSlot.startTime) ? Math.max(0, dayIdx - 1) : dayIdx;
+              dayData = trackHistories.get(freshSlot.slotId)?.get(targetFreshDay);
+            }
+          } else {
+            dayData = trackHistories.get(s.slotId)?.get(dayIdx);
           }
 
           let cursor = slotStartMs;
-
-          if (playMode === "random") {
-            let cycle = 0;
-            const baseVids = showEntry.playlists[plKeys[plIdx]]?.videos || [];
-            if (!baseVids.length) continue;
-
-            while (cursor < slotEndMs) {
-              const shuffled = seededShuffle(baseVids, `${dayKey}_${CHANNEL_ID}_${slot.slotId}_r_${cycle++}`);
-              for (const v of shuffled) {
-                const naturalEnd = cursor + v.durationSec * 1000;
-                const actualEnd = Math.min(naturalEnd, slotEndMs);
-                if (actualEnd > nowMs) {
-                  timeline.push({
-                    slotId: `${slot.slotId}_${v.videoId}_${cursor}`,
-                    blockTitle: `${showEntry.name || targetShowId} • ${plKeys[plIdx]}`,
-                    videoId: v.videoId,
-                    title: v.title,
-                    thumbnail: v.thumbnail,
-                    durationSec: v.durationSec,
-                    initialOffset: 0,
-                    startTime: cursor,
-                    endTime: actualEnd
-                  });
-                }
-                cursor = actualEnd;
-                if (cursor >= slotEndMs) break;
-              }
-            }
-            continue;
+          // Prevent overlapping if previous slot used its 1-2 min grace overrun
+          if (rawTimeline.length > 0 && rawTimeline[rawTimeline.length - 1].endTime > cursor) {
+            cursor = rawTimeline[rawTimeline.length - 1].endTime;
           }
 
-          // Continuous episode-by-episode playback with Continue Next Playlist & Continue from Last
-          let safety = 0;
-          while (cursor < slotEndMs && safety++ < 500) {
-            let vids = showEntry.playlists[plKeys[plIdx]]?.videos || [];
-            if (!vids.length) break;
+          if (dayData && dayData.episodes.length > 0) {
+            for (let eIdx = 0; eIdx < dayData.episodes.length; eIdx++) {
+              const ep = dayData.episodes[eIdx];
+              const epStart = cursor;
+              const epEnd = epStart + ep.playDurationSec * 1000;
 
-            if (epIdx >= vids.length) {
-              if (continueNextPlaylist && plIdx + 1 < plKeys.length && (showEntry.playlists[plKeys[plIdx + 1]]?.videos || []).length) {
-                plIdx++;
-                epIdx = 0;
-                offsetSec = 0;
-                vids = showEntry.playlists[plKeys[plIdx]].videos;
-              } else {
-                epIdx = 0;
-                offsetSec = 0;
-              }
-            }
-
-            const v = vids[epIdx];
-            const availSec = Math.max(1, v.durationSec - offsetSec);
-            const naturalEnd = cursor + availSec * 1000;
-            const actualEnd = Math.min(naturalEnd, slotEndMs);
-
-            if (actualEnd > nowMs) {
-              timeline.push({
-                slotId: `${slot.slotId}_${plKeys[plIdx]}_${v.videoId}_${cursor}`,
-                blockTitle: `${showEntry.name || targetShowId} • ${plKeys[plIdx]} (Ep #${epIdx + 1})`,
-                videoId: v.videoId,
-                title: v.title,
-                thumbnail: v.thumbnail,
-                durationSec: v.durationSec,
-                initialOffset: offsetSec,
-                startTime: cursor,
-                endTime: actualEnd
+              rawTimeline.push({
+                itemId: `${s.slotId}_${dayIdx}_${eIdx}_${epStart}`,
+                slotType: s.slotType,
+                showName: displayShowName,
+                title: ep.title,
+                season: ep.season || "",
+                videoId: ep.videoId || "",
+                stream: ep.stream || "",
+                thumbnail: ep.thumbnail || "",
+                durationSec: ep.durationSec,
+                initialOffset: ep.initialOffset || 0,
+                startTime: epStart,
+                endTime: epEnd
               });
+              cursor = epEnd;
             }
-
-            if (actualEnd < naturalEnd) {
-              // Slot time ended mid-episode: record exact offset for next slot's "Continue from Last"
-              offsetSec += Math.floor((actualEnd - cursor) / 1000);
-            } else {
-              epIdx++;
-              offsetSec = 0;
-            }
-            cursor = actualEnd;
           }
 
-          showCursors[targetShowId] = { plIdx, epIdx, offsetSec };
-        }
-      }
-
-      return timeline.filter((s) => s.endTime > nowMs);
-    }
-
-    // =========================================================================
-    // 2. YOUTUBE SCHEDULED PLAYLISTS
-    // =========================================================================
-    function buildYouTubeTimeline(nowMs) {
-      const blocks = (channelData?.PlaylistBlocks || []).filter((b) => b.videos?.length);
-      if (!blocks.length) return [];
-
-      const orderVids = (blk, key) => {
-        const si = Math.min(Math.max(0, +blk.startIndex || 0), blk.videos.length - 1);
-        const rot = [...blk.videos.slice(si), ...blk.videos.slice(0, si)];
-        return blk.orderMode === "shuffle" && rot.length > 1 ? [rot[0], ...seededShuffle(rot.slice(1), key)] : rot;
-      };
-
-      if (channelData?.ScheduleMode === "anchor") {
-        const anchor = +(channelData.AnchorStartTime || nowMs), items = [];
-        for (const b of blocks) {
-          orderVids(b, `anc_${CHANNEL_ID}_${b.blockId}`).forEach((v, idx) => {
-            const off = idx === 0 ? Math.min(+b.startOffsetSec || 0, Math.max(0, v.durationSec - 1)) : 0;
-            items.push({ blockId: b.blockId, blockTitle: b.title || b.playlistTitle, ...v, initialOffset: off, playDur: Math.max(1, v.durationSec - off) });
-          });
-        }
-        const cycMs = items.reduce((a, x) => a + x.playDur * 1000, 0);
-        if (!cycMs) return [];
-        const safeA = anchor <= nowMs ? anchor : nowMs;
-        let cur = safeA + Math.floor((nowMs - safeA) / cycMs) * cycMs;
-        const out = [], hor = nowMs + 12 * 3600000;
-        while (cur < hor) {
-          for (const it of items) {
-            const end = cur + it.playDur * 1000;
-            if (end > nowMs) out.push({ ...it, slotId: `${it.blockId}_${it.videoId}_${cur}`, startTime: cur, endTime: end });
-            cur = end;
-            if (cur >= hor) break;
+          // Fill any remaining gap before next slot or slotScheduledEndMs using Smart Gap Fillers
+          if (cursor < slotScheduledEndMs - 2000 && fillers.length > 0) {
+            const packed = packFillersIntoGap(cursor, slotScheduledEndMs, fillers, fillerIdx, displayShowName);
+            rawTimeline.push(...packed.items);
+            fillerIdx = packed.nextFillerIdx;
           }
         }
-        return out;
       }
 
-      const sorted = [...blocks].sort((a, b) => (a.startTime || "00:00").localeCompare(b.startTime || "00:00"));
-      const base = new Date(nowMs); base.setHours(0, 0, 0, 0);
-      const wins = [];
-      for (let d = -1; d <= 1; d++) {
-        const dt = new Date(base); dt.setDate(dt.getDate() + d);
-        const dk = `${dt.getFullYear()}-${dt.getMonth()+1}-${dt.getDate()}`;
-        sorted.forEach((b) => { const [hh, mm] = (b.startTime || "00:00").split(":").map(Number); wins.push({ b, dk, startMs: new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), hh||0, mm||0, 0, 0).getTime() }); });
-      }
-      wins.sort((a, b) => a.startMs - b.startMs);
-
-      const out = [], hor = nowMs + 12 * 3600000;
-      for (let w = 0; w < wins.length; w++) {
-        const wn = wins[w], nextS = w < wins.length - 1 ? wins[w + 1].startMs : wn.startMs + 86400000;
-        if (nextS <= nowMs - 3600000 || wn.startMs > hor) continue;
-        let cur = wn.startMs, cyc = 0;
-        while (cur < nextS && cur < hor) {
-          const ord = cyc === 0 ? orderVids(wn.b, `${wn.dk}_${CHANNEL_ID}_${wn.b.blockId}_0`) : seededShuffle(wn.b.videos, `${wn.dk}_${CHANNEL_ID}_${wn.b.blockId}_${cyc}`);
-          for (let i = 0; i < ord.length; i++) {
-            const v = ord[i], off = cyc === 0 && i === 0 ? Math.min(+wn.b.startOffsetSec || 0, Math.max(0, v.durationSec - 1)) : 0;
-            const natEnd = cur + Math.max(1, v.durationSec - off) * 1000, end = Math.min(natEnd, nextS);
-            if (end > cur && end > nowMs) out.push({ slotId: `${wn.b.blockId}_${v.videoId}_${cur}`, blockTitle: wn.b.title || wn.b.playlistTitle, ...v, initialOffset: off, startTime: cur, endTime: end });
-            cur = natEnd; if (cur >= nextS || cur >= hor) break;
+      // Fill any unassigned empty hours between scheduled slots using Gap Fillers
+      rawTimeline.sort((a, b) => a.startTime - b.startTime);
+      const completedTimeline = [];
+      for (let i = 0; i < rawTimeline.length; i++) {
+        const item = rawTimeline[i];
+        if (completedTimeline.length > 0) {
+          const prev = completedTimeline[completedTimeline.length - 1];
+          if (item.startTime - prev.endTime > 3000 && fillers.length > 0) {
+            const packed = packFillersIntoGap(prev.endTime, item.startTime, fillers, fillerIdx, "Channel Break");
+            completedTimeline.push(...packed.items);
+            fillerIdx = packed.nextFillerIdx;
           }
-          cyc++; if (wn.b.loop === false) break;
         }
+        completedTimeline.push(item);
       }
-      return out;
+
+      return completedTimeline.filter((item) => item.endTime > nowMs && item.startTime < nowMs + 12 * 3600 * 1000);
     }
 
-    // =========================================================================
-    // 3. FIRESTORE MOVIES FILTER (Older System)
-    // =========================================================================
-    const parseAge = (r) => { const s = String(r ?? "").trim().toLowerCase(), n = s.match(/\d+/); return !s ? null : n ? +n[0] : /\b(u\/a|ua)\b/.test(s) ? 12 : /\b(u|g|all)\b/.test(s) ? 0 : /\bpg\b/.test(s) ? 7 : /\b(a|r|adult)\b/.test(s) ? 18 : null; };
-    function matchMovie(m, f, mode = "OR") {
-      if (!(m.Stream || m.stream)) return false;
-      const minA = parseAge(f.Age_Rating ?? f.AgeRating), mA = parseAge(m.Age_Rating ?? m.AgeRating);
-      if (minA !== null && (mA === null || mA < minA)) return false;
-      const chk = [
-        [toTokens(f.Francise || f.Franchise), toTokens(m.Franchise || m.Francise)],
-        [toTokens(f.Studio), toTokens(m.Studio)],
-        [toTokens(f.Genres), toTokens(m.Genres)]
-      ].filter(([ft]) => ft.length).map(([ft, mt]) => mt.length && ft.some((x) => mt.some((y) => y.includes(x) || x.includes(y))));
-      return !chk.length ? true : mode === "AND" ? chk.every(Boolean) : chk.some(Boolean);
-    }
-
-    function shuffleDissimilar(items, prevIds = []) {
-      const shuf = (a) => { const c = [...a]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
-      if (items.length <= 1 || !prevIds.length) return shuf(items);
-      const prev = prevIds.slice(-items.length), pIdx = new Map(prev.map((id, i) => [id, i])), pairs = new Set();
-      for (let i = 0; i < prev.length - 1; i++) pairs.add(`${prev[i]}->${prev[i+1]}`);
-      const tail = new Set(prev.slice(-Math.min(2, items.length - 1)));
-      let best = shuf(items), bestS = Infinity;
-      for (let k = 0; k < 40; k++) {
-        const cand = shuf(items); let s = tail.has(cand[0].movieId) ? (cand[0].movieId === prev[prev.length-1] ? 1000 : 250) : 0;
-        for (let i = 0; i < cand.length; i++) { if (pIdx.get(cand[i].movieId) === i) s += 40; if (i < cand.length - 1 && pairs.has(`${cand[i].movieId}->${cand[i+1].movieId}`)) s += 100; }
-        if (s < bestS) { bestS = s; best = cand; if (s === 0) break; }
+    // ---------- Ad-Free Stream Resolver (Direct MP4/HLS + YouTube Proxy + NoCookie Fallback) ----------
+    async function fetchWithTimeout(url, timeoutMs = 4500) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(t);
       }
-      return best;
     }
 
-    function probeDur(url) {
-      return new Promise((res) => {
-        if (!url) return res(FALLBACK_DUR);
-        const v = document.createElement("video"); v.preload = "metadata"; v.muted = true; let h = null, done = false;
-        const fin = (d) => { if (done) return; done = true; clearTimeout(t); h?.destroy(); v.removeAttribute("src"); v.load(); res(Number.isFinite(d) && d > 5 ? Math.round(d) : FALLBACK_DUR); };
-        const t = setTimeout(() => fin(FALLBACK_DUR), 8000);
-        v.addEventListener("loadedmetadata", () => fin(v.duration), { once: true });
-        v.addEventListener("error", () => fin(FALLBACK_DUR), { once: true });
-        if (url.includes(".m3u8") && window.Hls && Hls.isSupported()) { h = new Hls({ autoStartLoad: false }); h.loadSource(url); h.attachMedia(v); h.on(Hls.Events.LEVEL_LOADED, (_, d) => d?.details?.totalduration && fin(d.details.totalduration)); }
-        else v.src = url;
-      });
-    }
-
-    async function fetchMovies(f) {
-      const snap = await getDocs(collection(db, "Movies")), all = [];
-      snap.forEach((d) => all.push({ id: d.id, data: d.data() }));
-      let m = f.Mode ? all.filter((x) => matchMovie(x.data, f, f.Mode.toUpperCase())) : all.filter((x) => matchMovie(x.data, f, "AND"));
-      if (!f.Mode && m.length <= 1) m = all.filter((x) => matchMovie(x.data, f, "OR"));
-      const sS = new Set(), sN = new Set(), out = [];
-      for (const { id, data } of m) {
-        const stream = (data.Stream || data.stream || "").trim(), name = (data.Name || id).trim();
-        if (!stream || sS.has(stream) || sN.has(name.toLowerCase())) continue;
-        sS.add(stream); sN.add(name.toLowerCase());
-        out.push({ movieId: id, name, stream, thumbnail: data["Poster.h"] || data.Poster?.h || data.Banner || "", description: data.Description || "", rating: data.Rating || "", ageRating: data.Age_Rating || "", genres: data.Genres || "", duration: typeof data.Duration === "number" ? data.Duration : null });
+    async function resolveItemStream(item) {
+      if (item.stream) {
+        return {
+          url: item.stream,
+          type: item.stream.includes(".m3u8") ? "hls" : "mp4",
+          sourceLabel: "Direct Stream"
+        };
       }
-      return out;
-    }
 
-    async function buildMoviesSchedule(movies, startMs, prevIds = []) {
-      $("statusText").textContent = `Probing ${movies.length} movie streams...`;
-      const withD = await Promise.all(movies.map(async (m) => m.duration > 5 ? m : { ...m, duration: await probeDur(m.stream) }));
-      const targetEnd = startMs + 4 * 3600000, blocks = [];
-      let cur = startMs, prev = [...prevIds];
-      do {
-        const ord = shuffleDissimilar(withD, prev); prev = ord.map((m) => m.movieId);
-        for (const m of ord) {
-          const end = cur + m.duration * 1000;
-          blocks.push({ slotId: `${m.movieId}_${cur}`, movieId: m.movieId, title: m.name, stream: m.stream, thumbnail: m.thumbnail, description: m.description, rating: m.rating, ageRating: m.ageRating, genres: m.genres, durationSec: m.duration, initialOffset: 0, startTime: cur, endTime: end });
-          cur = end;
-        }
-      } while (cur < targetEnd && withD.length);
-      return blocks;
-    }
+      const videoId = item.videoId;
+      if (!videoId) return null;
+      if (streamCache.has(videoId)) return streamCache.get(videoId);
 
-    // =========================================================================
-    // STREAM PROXY, DUAL-DECK PLAYBACK & FALLBACK
-    // =========================================================================
-    async function fetchJson(url, ms = 4500) {
-      const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-      try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); }
-      finally { clearTimeout(t); }
-    }
+      const proxies = channelData?.ProxyConfig?.proxies?.length ? channelData.ProxyConfig.proxies : DEFAULT_PROXIES;
 
-    async function resolveStream(slot) {
-      if (slot.stream) return { url: slot.stream, type: slot.stream.includes(".m3u8") ? "hls" : "mp4", label: "Direct Stream" };
-      if (ytStreamCache.has(slot.videoId)) return ytStreamCache.get(slot.videoId);
-      const px = channelData?.ProxyConfig || {};
-      if (px.mode === "nocookie") return null;
-      const bases = px.proxies?.length ? px.proxies : ["https://pipedapi.kavin.rocks", "https://inv.nadeko.net", "https://invidious.nerdvpn.de"];
-      for (const raw of bases) {
-        const base = raw.replace(/\/+$/, "");
+      for (const rawBase of proxies) {
+        const base = rawBase.replace(/\/+$/, "");
         try {
-          const d = await fetchJson(`${base}/streams/${encodeURIComponent(slot.videoId)}`);
-          if (d?.hls) { const r = { url: d.hls, type: "hls", label: new URL(base).hostname }; ytStreamCache.set(slot.videoId, r); return r; }
-          const mp4 = (d?.videoStreams || []).filter((s) => s.videoOnly === false && s.url).sort((a, b) => parseInt(b.quality||0,10) - parseInt(a.quality||0,10))[0];
-          if (mp4) { const r = { url: mp4.url, type: "mp4", label: new URL(base).hostname }; ytStreamCache.set(slot.videoId, r); return r; }
+          const data = await fetchWithTimeout(`${base}/streams/${encodeURIComponent(videoId)}`, 4500);
+          if (data?.hls) {
+            const r = { url: data.hls, type: "hls", sourceLabel: new URL(base).hostname };
+            streamCache.set(videoId, r);
+            return r;
+          }
+          if (Array.isArray(data?.videoStreams)) {
+            const muxed = data.videoStreams
+              .filter((s) => s.videoOnly === false && s.url)
+              .sort((a, b) => parseInt(b.quality || "0", 10) - parseInt(a.quality || "0", 10));
+            if (muxed.length > 0) {
+              const r = { url: muxed[0].url, type: "mp4", sourceLabel: new URL(base).hostname };
+              streamCache.set(videoId, r);
+              return r;
+            }
+          }
         } catch (_) {}
+
         try {
-          const d = await fetchJson(`${base}/api/v1/videos/${encodeURIComponent(slot.videoId)}`);
-          if (d?.hlsUrl) { const r = { url: d.hlsUrl, type: "hls", label: new URL(base).hostname }; ytStreamCache.set(slot.videoId, r); return r; }
-          const mp4 = (d?.formatStreams || []).filter((s) => s.url && (!s.type || s.type.includes("mp4"))).sort((a, b) => parseInt(b.resolution||0,10) - parseInt(a.resolution||0,10))[0];
-          if (mp4) { const r = { url: mp4.url, type: "mp4", label: new URL(base).hostname }; ytStreamCache.set(slot.videoId, r); return r; }
+          const data = await fetchWithTimeout(`${base}/api/v1/videos/${encodeURIComponent(videoId)}`, 4500);
+          if (data?.hlsUrl) {
+            const r = { url: data.hlsUrl, type: "hls", sourceLabel: new URL(base).hostname };
+            streamCache.set(videoId, r);
+            return r;
+          }
+          if (Array.isArray(data?.formatStreams)) {
+            const mp4s = data.formatStreams
+              .filter((s) => s.url && (!s.type || s.type.includes("mp4")))
+              .sort((a, b) => parseInt(b.resolution || "0", 10) - parseInt(a.resolution || "0", 10));
+            if (mp4s.length > 0) {
+              const r = { url: mp4s[0].url, type: "mp4", sourceLabel: new URL(base).hostname };
+              streamCache.set(videoId, r);
+              return r;
+            }
+          }
         } catch (_) {}
       }
+
       return null;
     }
 
-    const destroyHls = (deck) => { if (deck === $("deckA")) { hlsA?.destroy(); hlsA = null; } else { hlsB?.destroy(); hlsB = null; } };
-
-    function loadDeck(deck, res, seekSec, autoPlay) {
-      return new Promise((resolve) => {
-        destroyHls(deck);
-        deck.muted = autoPlay ? isMuted : true;
-        deck.addEventListener("loadedmetadata", () => {
-          if (seekSec > 0 && (!Number.isFinite(deck.duration) || seekSec < deck.duration)) deck.currentTime = seekSec;
-          if (autoPlay) deck.play().catch(() => { isMuted = true; deck.muted = true; $("muteBtn").textContent = "Unmute Audio"; deck.play().catch(() => {}); });
-          resolve();
-        }, { once: true });
-        if (res.type === "hls" && window.Hls && Hls.isSupported()) {
-          const h = new Hls({ maxBufferLength: 20 });
-          if (deck === $("deckA")) hlsA = h; else hlsB = h;
-          h.loadSource(res.url); h.attachMedia(deck);
-        } else { deck.src = res.url; deck.load(); }
-      });
+    // ---------- Dual A/B Deck Playback ----------
+    function getHlsForDeck(deck) { return deck === deckA ? hlsA : hlsB; }
+    function setHlsForDeck(deck, inst) { if (deck === deckA) hlsA = inst; else hlsB = inst; }
+    function destroyDeckHls(deck) {
+      const h = getHlsForDeck(deck);
+      if (h) { h.destroy(); setHlsForDeck(deck, null); }
     }
 
-    function playFallbackYT(videoId, seekSec) {
+    function loadStreamIntoDeck(deck, resolved, seekSec, autoPlay) {
       return new Promise((resolve) => {
-        usingFallback = true;
-        $("deckA").classList.remove("is-active"); $("deckB").classList.remove("is-active");
-        $("deckA").pause(); $("deckB").pause();
-        $("ytFallback").classList.add("is-active");
-        $("engineBadge").textContent = "Engine: NoCookie Fallback";
-        const start = () => {
-          const st = Math.floor(seekSec);
-          if (ytPlayer?.loadVideoById) { ytPlayer.loadVideoById({ videoId, startSeconds: st }); isMuted ? ytPlayer.mute() : ytPlayer.unMute(); }
-          else {
-            $("ytFallback").innerHTML = `<div id="ytMount" style="width:100%;height:100%;"></div>`;
-            ytPlayer = new YT.Player("ytMount", {
-              host: "https://www.youtube-nocookie.com", videoId,
-              playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, start: st },
-              events: { onReady: (e) => { if (isMuted) e.target.mute(); e.target.playVideo(); } }
+        destroyDeckHls(deck);
+        deck.muted = autoPlay ? isMuted : true;
+
+        const onReady = () => {
+          if (Number.isFinite(deck.duration) && seekSec < deck.duration) deck.currentTime = seekSec;
+          else if (seekSec > 0) deck.currentTime = seekSec;
+
+          if (autoPlay) {
+            deck.play().catch(() => {
+              isMuted = true;
+              deck.muted = true;
+              muteBtn.textContent = "Unmute Audio";
+              deck.play().catch(() => {});
             });
           }
-          $("loadingOverlay").classList.add("hidden");
           resolve();
         };
-        if (ytApiReady && window.YT?.Player) start();
-        else {
-          window.onYouTubeIframeAPIReady = () => { ytApiReady = true; start(); };
-          if (!document.getElementById("yt-api-js")) { const s = document.createElement("script"); s.id = "yt-api-js"; s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); }
+
+        deck.addEventListener("loadedmetadata", onReady, { once: true });
+
+        if (resolved.type === "hls" && window.Hls && Hls.isSupported()) {
+          const hls = new Hls({ maxBufferLength: 20 });
+          setHlsForDeck(deck, hls);
+          hls.loadSource(resolved.url);
+          hls.attachMedia(deck);
+        } else {
+          deck.src = resolved.url;
+          deck.load();
         }
       });
     }
 
-    // ---------- UI & Playback Loop ----------
-    function renderUI(slot) {
-      $("overlayName").textContent = slot.title;
-      $("nowTitle").textContent = slot.title;
-      $("durLbl").textContent = hms(slot.durationSec);
-      $("windowLbl").textContent = `${clk(slot.startTime)} - ${clk(slot.endTime)}`;
-      $("nowTags").innerHTML = [slot.blockTitle, slot.ageRating, slot.rating ? `★ ${slot.rating}` : "", slot.genres].filter(Boolean).map((t) => `<span class="tag-chip">${esc(t)}</span>`).join("");
-      $("nowDesc").textContent = slot.description || (slot.blockTitle ? `Streaming ${slot.blockTitle}` : "Live Digital Feed");
-
-      const now = Date.now(), vis = activeSchedule.filter((s) => s.endTime > now);
-      $("queueCount").textContent = `${vis.length} queued`;
-      $("schedList").innerHTML = vis.slice(0, 25).map((s) => {
-        const live = s.startTime <= now && now < s.endTime;
-        return `<div class="sched-item ${live?"is-live":""}"><img class="thumb" src="${esc(s.thumbnail)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"/><div class="item-meta"><div class="item-time">${live ? `NOW • ${clk(s.startTime)}-${clk(s.endTime)}` : `${clk(s.startTime)} • ${relTime(s.startTime, now)}`}</div><div class="item-title" title="${esc(s.title)}">${esc(s.title)}</div><div class="item-sub">${hms(s.durationSec)} • ${esc(s.blockTitle || s.genres || "Live")}</div></div></div>`;
-      }).join("");
+    function ensureYouTubeIframeAPI() {
+      return new Promise((resolve) => {
+        if (ytApiReady && window.YT?.Player) return resolve();
+        window.onYouTubeIframeAPIReady = () => { ytApiReady = true; resolve(); };
+        if (!document.getElementById("yt-iframe-api")) {
+          const s = document.createElement("script");
+          s.id = "yt-iframe-api";
+          s.src = "https://www.youtube.com/iframe_api";
+          document.head.appendChild(s);
+        }
+      });
     }
 
-    async function playSlot(slot) {
-      if (!slot) return;
-      currentSlot = slot;
-      renderUI(slot);
-      const seek = (slot.initialOffset || 0) + Math.max(0, (Date.now() - slot.startTime) / 1000);
+    async function playInNoCookieFallback(videoId, seekSec) {
+      usingFallbackPlayer = true;
+      deckA.classList.remove("is-active");
+      deckB.classList.remove("is-active");
+      deckA.pause();
+      deckB.pause();
+      ytFallbackContainer.classList.add("is-active");
+      engineBadge.textContent = "Engine: NoCookie Fallback";
 
-      if (preloadedSlotId === slot.slotId && preloadedRes) {
-        usingFallback = false; $("ytFallback").classList.remove("is-active"); ytPlayer?.pauseVideo?.();
-        [activeDeck, standbyDeck] = [standbyDeck, activeDeck];
+      await ensureYouTubeIframeAPI();
+      const startSeconds = Math.floor(seekSec);
+
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        ytPlayer.loadVideoById({ videoId, startSeconds });
+        if (isMuted) ytPlayer.mute(); else ytPlayer.unMute();
+      } else {
+        ytFallbackContainer.innerHTML = `<div id="ytPlayerMount" style="width:100%;height:100%;"></div>`;
+        ytPlayer = new YT.Player("ytPlayerMount", {
+          host: "https://www.youtube-nocookie.com",
+          videoId,
+          playerVars: {
+            autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, start: startSeconds
+          },
+          events: {
+            onReady: (e) => { if (isMuted) e.target.mute(); e.target.playVideo(); }
+          }
+        });
+      }
+      loadingOverlay.classList.add("hidden");
+    }
+
+    // ---------- UI Updates ----------
+    function updateNowPlayingUI(item) {
+      const displayLine = item.showName && item.slotType !== "filler" ? `${item.showName} — ${item.title}` : item.title;
+      overlayMovieName.textContent = displayLine;
+      nowTitle.textContent = item.title;
+      slotBadge.textContent = `${item.slotType.toUpperCase()} • ${item.showName}`;
+      durationLabel.textContent = formatHMS(item.durationSec);
+      broadcastWindowLabel.textContent = `${formatClock(item.startTime)} - ${formatClock(item.endTime)}`;
+
+      const typeClass = `tag-${item.slotType}`;
+      nowTags.innerHTML = [
+        `<span class="tag-chip ${typeClass}">${item.slotType.toUpperCase()}</span>`,
+        item.showName ? `<span class="tag-chip">${escapeHtml(item.showName)}</span>` : "",
+        item.season ? `<span class="tag-chip">${escapeHtml(item.season)}</span>` : ""
+      ].join("");
+
+      nowSub.textContent =
+        item.slotType === "filler"
+          ? "Smart Gap Filler airing cleanly until the next scheduled show."
+          : `Airing ${item.showName} (${item.slotType.toUpperCase()} slot) • Next up automatically queued.`;
+    }
+
+    function renderScheduleUI() {
+      const now = Date.now();
+      const visible = timeline.filter((it) => it.endTime > now);
+      queueCount.textContent = `${visible.length} queued`;
+
+      scheduleList.innerHTML = visible
+        .slice(0, 30)
+        .map((item) => {
+          const isLive = item.startTime <= now && now < item.endTime;
+          const timeText = isLive
+            ? `NOW • ${formatClock(item.startTime)} - ${formatClock(item.endTime)}`
+            : `${formatClock(item.startTime)} • ${formatRelativeStart(item.startTime, now)}`;
+
+          return `
+            <div class="schedule-item ${isLive ? "is-live" : ""} ${item.slotType === "filler" ? "is-filler" : ""}">
+              <img class="thumb" src="${escapeHtml(item.thumbnail)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />
+              <div class="item-meta">
+                <div class="item-time">${timeText}</div>
+                <div class="item-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+                <div class="item-sub">${item.slotType.toUpperCase()} • ${escapeHtml(item.showName)} • ${formatHMS(item.durationSec)}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function playItem(item) {
+      if (!item) return;
+      currentItem = item;
+      updateNowPlayingUI(item);
+      renderScheduleUI();
+
+      const liveSeekSec = (item.initialOffset || 0) + Math.max(0, (Date.now() - item.startTime) / 1000);
+
+      // Instant 0ms swap if preloaded into standbyDeck
+      if (preloadedItemId === item.itemId && preloadedResolved) {
+        usingFallbackPlayer = false;
+        ytFallbackContainer.classList.remove("is-active");
+        if (ytPlayer?.pauseVideo) ytPlayer.pauseVideo();
+
+        const oldActive = activeDeck;
+        activeDeck = standbyDeck;
+        standbyDeck = oldActive;
+
         activeDeck.muted = isMuted;
-        if (seek < (activeDeck.duration || Infinity)) activeDeck.currentTime = seek;
-        activeDeck.classList.add("is-active"); standbyDeck.classList.remove("is-active");
-        standbyDeck.pause(); standbyDeck.muted = true; destroyHls(standbyDeck);
+        if (Number.isFinite(activeDeck.duration) && liveSeekSec < activeDeck.duration) {
+          activeDeck.currentTime = liveSeekSec;
+        }
+        activeDeck.classList.add("is-active");
+        standbyDeck.classList.remove("is-active");
+        standbyDeck.pause();
+        standbyDeck.muted = true;
+        destroyDeckHls(standbyDeck);
+
         activeDeck.play().catch(() => {});
-        $("engineBadge").textContent = "Engine: Preloaded (0ms)";
-        $("statusText").textContent = `Zero-delay swap via ${preloadedRes.label}`;
-        $("loadingOverlay").classList.add("hidden");
-        preloadedSlotId = null; preloadedRes = null;
+        engineBadge.textContent = `Engine: Preloaded (0ms)`;
+        statusText.textContent = `Zero-delay switch via ${preloadedResolved.sourceLabel}`;
+        loadingOverlay.classList.add("hidden");
+
+        preloadedItemId = null;
+        preloadedResolved = null;
         return;
       }
 
-      $("loadingOverlay").classList.remove("hidden");
-      $("loadingText").textContent = `Tuning into "${slot.title}"...`;
-      const res = await resolveStream(slot);
-      if (res) {
-        usingFallback = false; $("ytFallback").classList.remove("is-active"); ytPlayer?.pauseVideo?.();
-        activeDeck.classList.add("is-active"); standbyDeck.classList.remove("is-active"); standbyDeck.pause();
-        await loadDeck(activeDeck, res, seek, true);
-        $("engineBadge").textContent = `Engine: ${res.label} (${res.type.toUpperCase()})`;
-        $("statusText").textContent = `Streaming via ${res.label}`;
-        $("loadingOverlay").classList.add("hidden");
-      } else if (slot.videoId) {
-        await playFallbackYT(slot.videoId, seek);
-        $("statusText").textContent = "Proxy unavailable — YouTube NoCookie";
+      loadingOverlay.classList.remove("hidden");
+      loadingText.textContent = `Tuning into "${item.title}"...`;
+
+      const resolved = await resolveItemStream(item);
+      if (resolved) {
+        usingFallbackPlayer = false;
+        ytFallbackContainer.classList.remove("is-active");
+        if (ytPlayer?.pauseVideo) ytPlayer.pauseVideo();
+
+        activeDeck.classList.add("is-active");
+        standbyDeck.classList.remove("is-active");
+        standbyDeck.pause();
+
+        await loadStreamIntoDeck(activeDeck, resolved, liveSeekSec, true);
+        engineBadge.textContent = `Engine: ${resolved.sourceLabel} (${resolved.type.toUpperCase()})`;
+        statusText.textContent = `Streaming via ${resolved.sourceLabel}`;
+        loadingOverlay.classList.add("hidden");
+      } else if (item.videoId) {
+        await playInNoCookieFallback(item.videoId, liveSeekSec);
+        statusText.textContent = "Proxy unavailable — playing via YouTube NoCookie";
       } else {
-        $("loadingText").textContent = "Stream unavailable.";
+        loadingText.textContent = "No playable stream URL for this episode.";
       }
     }
 
-    async function preloadNext(now) {
-      if (!currentSlot || isPreloading) return;
-      const lead = +(channelData?.ProxyConfig?.preloadSec || 15) * 1000;
-      if (currentSlot.endTime - now > lead) return;
-      const next = activeSchedule.find((s) => s.startTime >= currentSlot.endTime - 500 && s.slotId !== currentSlot.slotId);
-      if (!next || preloadedSlotId === next.slotId) return;
+    async function preloadNextIfNeeded(nowMs) {
+      if (!currentItem || isPreloading) return;
+      if (currentItem.endTime - nowMs > PRELOAD_LEAD_MS) return;
+
+      const nextItem = timeline.find((it) => it.startTime >= currentItem.endTime - 500 && it.itemId !== currentItem.itemId);
+      if (!nextItem || preloadedItemId === nextItem.itemId) return;
+
       isPreloading = true;
       try {
-        const res = await resolveStream(next);
-        if (res) {
-          await loadDeck(standbyDeck, res, next.initialOffset || 0, false);
-          preloadedSlotId = next.slotId; preloadedRes = res;
-          $("statusText").textContent = `Buffered next: ${next.title}`;
+        statusText.textContent = `Preloading next: ${nextItem.title}...`;
+        const resolved = await resolveItemStream(nextItem);
+        if (resolved) {
+          await loadStreamIntoDeck(standbyDeck, resolved, nextItem.initialOffset || 0, false);
+          preloadedItemId = nextItem.itemId;
+          preloadedResolved = resolved;
+          statusText.textContent = `Next item buffered & ready (0ms transition)`;
         }
-      } finally { isPreloading = false; }
+      } catch (err) {
+        console.warn("Preload skipped:", err);
+      } finally {
+        isPreloading = false;
+      }
     }
 
-    function startClock() {
-      clearInterval(tickTimer);
-      tickTimer = setInterval(async () => {
+    function startBroadcastClock() {
+      if (tickInterval) clearInterval(tickInterval);
+
+      tickInterval = setInterval(() => {
         const now = Date.now();
-        $("nowClock").textContent = new Date(now).toLocaleTimeString();
+        nowClock.textContent = new Date(now).toLocaleTimeString();
 
-        // Off-air gap check (e.g. between TV show slots)
-        if (!currentSlot) {
-          const upcoming = activeSchedule.find((s) => s.startTime <= now && now < s.endTime);
-          if (upcoming) { await playSlot(upcoming); }
+        if (!currentItem) return;
+
+        // Extend 24h timeline automatically as slots complete
+        if (timeline.filter((it) => it.endTime > now).length <= 2) {
+          timeline = build24hShowsTimeline(now);
+          renderScheduleUI();
+        }
+
+        if (now >= currentItem.endTime) {
+          const next = timeline.find((it) => it.startTime <= now && now < it.endTime);
+          if (next) {
+            playItem(next);
+          } else {
+            timeline = build24hShowsTimeline(now);
+            const first = timeline[0];
+            if (first) playItem(first);
+          }
           return;
         }
 
-        if (now >= currentSlot.endTime) {
-          const next = activeSchedule.find((s) => s.startTime <= now && now < s.endTime);
-          if (next) await playSlot(next);
-          else { currentSlot = null; initViewer(false); }
-          return;
-        }
+        const elapsed = (currentItem.initialOffset || 0) + Math.max(0, (now - currentItem.startTime) / 1000);
+        const pct = Math.min(100, (elapsed / Math.max(1, currentItem.durationSec)) * 100);
+        elapsedLabel.textContent = formatHMS(elapsed);
+        progressFill.style.width = `${pct.toFixed(2)}%`;
 
-        if (sourceType === "movies-filter" && !isExtending && activeSchedule.filter((s) => s.endTime > now).length <= 2) {
-          isExtending = true;
-          try {
-            const m = await fetchMovies(channelData.Filters || {});
-            const last = activeSchedule[activeSchedule.length - 1];
-            if (m.length && last) {
-              const extra = await buildMoviesSchedule(m, last.endTime, activeSchedule.map((s) => s.movieId));
-              activeSchedule = [...activeSchedule.filter((s) => s.endTime > now), ...extra];
-              await setDoc(doc(db, "Digital-Feed", CHANNEL_ID), { Schedule: activeSchedule, LastUpdated: Date.now() }, { merge: true }).catch(() => {});
-              renderUI(currentSlot);
-            }
-          } finally { isExtending = false; }
-        }
-
-        const elap = (currentSlot.initialOffset || 0) + Math.max(0, (now - currentSlot.startTime) / 1000);
-        $("elapsedLbl").textContent = hms(elap);
-        $("progFill").style.width = `${Math.min(100, (elap / (currentSlot.durationSec || 1)) * 100).toFixed(2)}%`;
-        preloadNext(now);
+        preloadNextIfNeeded(now);
       }, 500);
     }
 
-    async function initViewer(forceRebuild = false) {
-      $("loadingOverlay").classList.remove("hidden");
-      $("loadingText").textContent = `Loading "${CHANNEL_ID}"...`;
+    // ---------- Initialization ----------
+    async function initViewer() {
+      loadingOverlay.classList.remove("hidden");
+      loadingText.textContent = `Loading channel "${CHANNEL_ID}"...`;
+
       try {
         const snap = await getDoc(doc(db, "Digital-Feed", CHANNEL_ID));
         if (!snap.exists()) {
-          $("loadingText").innerHTML = `Channel <strong>${esc(CHANNEL_ID)}</strong> not found. <a href="admin.html?c=${encodeURIComponent(CHANNEL_ID)}" style="color:#60a5fa;">Create in Admin</a>`;
+          loadingText.innerHTML = `Channel <strong>${escapeHtml(CHANNEL_ID)}</strong> not found.<br><br><a href="admin.html?c=${encodeURIComponent(CHANNEL_ID)}" style="color:#60a5fa;">Create it in admin.html</a>`;
           return;
         }
+
         channelData = snap.data();
-        sourceType = detectSourceType(channelData);
-        $("channelTitle").textContent = channelData.ChannelName || CHANNEL_ID;
-        $("topBrandLogo").src = $("watermarkLogo").src = channelData.Logo || DEF_LOGO;
+        channelTitle.textContent = channelData.ChannelName || CHANNEL_ID;
+        const logoUrl = channelData.Logo || DEFAULT_LOGO;
+        topBrandLogo.src = logoUrl;
+        watermarkLogo.src = logoUrl;
 
         const now = Date.now();
-        if (sourceType === "tv-shows-slots") {
-          $("reshuffleBtn").classList.add("hidden");
-          $("infoBadge").textContent = "TV Shows Time Slots";
-          const { showCache, tvShowsMeta } = await ensureTvShowCacheForRandomSlots(channelData.TimeSlots || [], channelData.ShowPlaylistsCache || {});
-          activeSchedule = buildTvSlotsTimeline(channelData.TimeSlots || [], showCache, tvShowsMeta, now);
-        } else if (sourceType === "youtube-playlists") {
-          $("reshuffleBtn").classList.add("hidden");
-          $("infoBadge").textContent = `YouTube (${channelData.ScheduleMode === "anchor" ? "Anchor" : "Daily"})`;
-          activeSchedule = buildYouTubeTimeline(now);
-        } else {
-          $("reshuffleBtn").classList.remove("hidden");
-          const f = channelData.Filters || {};
-          $("infoBadge").textContent = `Movies: ${f.Studio || f.Francise || f.Franchise || "All"}`;
-          const cached = (channelData.Schedule || []).filter((s) => s.endTime > now);
-          if (!forceRebuild && cached.find((s) => s.startTime <= now && now < s.endTime)) {
-            activeSchedule = cached;
-          } else {
-            const movies = await fetchMovies(f);
-            if (!movies.length) { $("loadingText").textContent = "No movies matched filters."; return; }
-            activeSchedule = await buildMoviesSchedule(movies, now, (channelData.Schedule || []).map((s) => s.movieId));
-            await setDoc(doc(db, "Digital-Feed", CHANNEL_ID), { Schedule: activeSchedule, LastUpdated: now }, { merge: true }).catch(() => {});
-          }
+        timeline = build24hShowsTimeline(now);
+
+        if (timeline.length === 0) {
+          loadingText.innerHTML = `No scheduled episodes found for <strong>${escapeHtml(CHANNEL_ID)}</strong>.<br><br><a href="admin.html?c=${encodeURIComponent(CHANNEL_ID)}" style="color:#60a5fa;">Configure 24h Shows Grid in admin.html</a>`;
+          return;
         }
 
-        const live = activeSchedule.find((s) => s.startTime <= Date.now() && Date.now() < s.endTime);
-        if (live) {
-          await playSlot(live);
-        } else {
-          const next = activeSchedule[0];
-          currentSlot = null;
-          renderUI(next || { title: "Off Air", durationSec: 0, startTime: now, endTime: now });
-          $("loadingOverlay").classList.remove("hidden");
-          $("loadingText").innerHTML = next
-            ? `Channel Off Air right now.<br>Next Show: <strong>${esc(next.title)}</strong> at <strong>${clk(next.startTime)}</strong>`
-            : `No shows scheduled right now. <a href="admin.html?c=${encodeURIComponent(CHANNEL_ID)}" style="color:#60a5fa;">Configure in Admin</a>`;
+        const liveItem = timeline.find((it) => it.startTime <= now && now < it.endTime) || timeline[0];
+        if (liveItem.startTime > now) {
+          const minsUntil = Math.ceil((liveItem.startTime - now) / 60000);
+          loadingText.innerHTML = `Off-Air right now.<br>Next show <strong>${escapeHtml(liveItem.title)}</strong> starts in ${minsUntil} min (${formatClock(liveItem.startTime)}).`;
+          renderScheduleUI();
+          return;
         }
-        startClock();
+
+        await playItem(liveItem);
+        startBroadcastClock();
       } catch (err) {
-        $("loadingText").textContent = `Error: ${err.message}`;
+        console.error(err);
+        loadingText.textContent = `Error loading Digital Feed: ${err.message}`;
       }
     }
 
-    $("muteBtn").onclick = () => { isMuted = !isMuted; $("muteBtn").textContent = isMuted ? "Unmute Audio" : "Mute Audio"; activeDeck.muted = isMuted; if (ytPlayer) isMuted ? ytPlayer.mute?.() : ytPlayer.unMute?.(); };
-    $("syncBtn").onclick = () => {
-      if (!currentSlot) return;
-      const t = (currentSlot.initialOffset || 0) + Math.max(0, (Date.now() - currentSlot.startTime) / 1000);
-      if (usingFallback) ytPlayer?.seekTo?.(t, true);
-      else if (t < (activeDeck.duration || Infinity)) { activeDeck.currentTime = t; activeDeck.play().catch(() => {}); }
-    };
-    $("fsBtn").onclick = () => document.fullscreenElement ? document.exitFullscreen?.() : $("videoWrap").requestFullscreen?.();
-    $("reshuffleBtn").onclick = () => { preloadedSlotId = null; preloadedRes = null; initViewer(true); };
+    // ---------- Controls ----------
+    muteBtn.addEventListener("click", () => {
+      isMuted = !isMuted;
+      muteBtn.textContent = isMuted ? "Unmute Audio" : "Mute Audio";
+      activeDeck.muted = isMuted;
+      if (ytPlayer) {
+        if (isMuted) ytPlayer.mute?.(); else ytPlayer.unMute?.();
+      }
+    });
 
-    initViewer(false);
+    syncBtn.addEventListener("click", () => {
+      if (!currentItem) return;
+      const targetSec = (currentItem.initialOffset || 0) + Math.max(0, (Date.now() - currentItem.startTime) / 1000);
+      if (usingFallbackPlayer && ytPlayer?.seekTo) {
+        ytPlayer.seekTo(targetSec, true);
+      } else if (Number.isFinite(activeDeck.duration) && targetSec < activeDeck.duration) {
+        activeDeck.currentTime = targetSec;
+        activeDeck.play().catch(() => {});
+      }
+    });
+
+    fullscreenBtn.addEventListener("click", () => {
+      if (!document.fullscreenElement) videoWrap.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    initViewer();
   </script>
 </body>
 </html>
