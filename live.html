@@ -157,6 +157,10 @@
       z-index: 1;
     }
 
+    .yt-fallback-frame.is-active {
+      pointer-events: auto;
+    }
+
     .yt-fallback-frame { border: none; }
 
     .video-overlay {
@@ -438,7 +442,6 @@
         </div>
 
         <div class="video-overlay">
-          <!-- Burned-in stream Name (top-left) and Logo (top-right) -->
           <div class="overlay-top">
             <div id="overlayMovieName" class="overlay-movie-name">Loading...</div>
             <img
@@ -621,12 +624,9 @@
       const eps = Array.isArray(slot.episodes) ? slot.episodes : [];
       if (eps.length === 0) return [];
       const startIdx = Math.min(Math.max(0, Number(slot.startIndex || 0)), eps.length - 1);
-      // Both oldest-first and newest-top start at user's chosen startIndex and walk continuously (Ep 199 -> Ep 200)
       return [...eps.slice(startIdx), ...eps.slice(0, startIdx)];
     }
 
-    // Simulates a Fresh or Archive slot day-by-day from Day 0 up to targetDayIndex
-    // Returns Map(dayIndex -> { episodes: [...], slotDurationSec })
     function simulateTrackHistory(slot, maxDayIndex, graceSec) {
       const ordered = getOrderedEpisodes(slot);
       const history = new Map();
@@ -638,7 +638,6 @@
       const slotDurationSec = (enMin - stMin) * 60;
 
       let epCursor = 0;
-      const minSimDay = Math.min(0, maxDayIndex);
 
       for (let d = 0; d <= maxDayIndex; d++) {
         let usedSec = 0;
@@ -656,7 +655,6 @@
 
           if (remaining <= 0) break;
 
-          // Smart Gap Filler Rule: play episode if it fits OR is within 1-2 min extra grace!
           if (playDur <= remaining + graceSec) {
             dayEpisodes.push({ ...ep, initialOffset, playDurationSec: playDur });
             usedSec += playDur;
@@ -666,7 +664,6 @@
           }
         }
 
-        // Fallback: if slot was smaller than even 1 episode + grace, air at least 1 if nothing fit
         if (dayEpisodes.length === 0 && ordered.length > 0) {
           const ep = ordered[epCursor % ordered.length];
           const initialOffset = d === 0 ? Math.min(Number(slot.startOffsetSec || 0), Math.max(0, ep.durationSec - 1)) : 0;
@@ -675,10 +672,6 @@
         }
 
         history.set(d, { episodes: dayEpisodes, slotDurationSec });
-      }
-
-      if (minSimDay < 0 && !history.has(minSimDay)) {
-        history.set(minSimDay, history.get(0));
       }
 
       return history;
@@ -732,7 +725,6 @@
       todayMidnight.setHours(0, 0, 0, 0);
       const todayDayIdx = Math.max(0, Math.round((todayMidnight.getTime() - anchorDate.getTime()) / 86400000));
 
-      // Pre-compute Fresh & Archive track histories up to tomorrow (todayDayIdx + 1)
       const trackHistories = new Map();
       for (const s of slots) {
         if (s.slotType !== "repeat") {
@@ -741,9 +733,8 @@
       }
 
       const rawTimeline = [];
-      let fillerIdx = todayDayIdx * 3; // rotate fillers daily
+      let fillerIdx = todayDayIdx * 3;
 
-      // Build yesterday, today, and tomorrow windows so midnight & overnight slots stay seamless
       for (let dayOffset = -1; dayOffset <= 1; dayOffset++) {
         const dayIdx = Math.max(0, todayDayIdx + dayOffset);
         const dayDate = new Date(todayMidnight);
@@ -758,7 +749,6 @@
           const slotStartMs = dayDate.getTime() + stMin * 60000;
           const slotScheduledEndMs = dayDate.getTime() + enMin * 60000;
 
-          // Determine which episodes air in this slot
           let dayData = null;
           let displayShowName = s.showName || "Show";
 
@@ -766,7 +756,6 @@
             const freshSlot = slots.find((f) => f.slotId === s.repeatOfSlotId);
             if (freshSlot) {
               displayShowName = freshSlot.showName || s.repeatSourceTitle || "Repeat";
-              // Morning repeat (before Fresh startTime) replays yesterday's Fresh; late-night repeat replays tonight's Fresh
               const targetFreshDay = toMin(s.startTime) < toMin(freshSlot.startTime) ? Math.max(0, dayIdx - 1) : dayIdx;
               dayData = trackHistories.get(freshSlot.slotId)?.get(targetFreshDay);
             }
@@ -775,7 +764,6 @@
           }
 
           let cursor = slotStartMs;
-          // Prevent overlapping if previous slot used its 1-2 min grace overrun
           if (rawTimeline.length > 0 && rawTimeline[rawTimeline.length - 1].endTime > cursor) {
             cursor = rawTimeline[rawTimeline.length - 1].endTime;
           }
@@ -804,7 +792,6 @@
             }
           }
 
-          // Fill any remaining gap before next slot or slotScheduledEndMs using Smart Gap Fillers
           if (cursor < slotScheduledEndMs - 2000 && fillers.length > 0) {
             const packed = packFillersIntoGap(cursor, slotScheduledEndMs, fillers, fillerIdx, displayShowName);
             rawTimeline.push(...packed.items);
@@ -813,7 +800,6 @@
         }
       }
 
-      // Fill any unassigned empty hours between scheduled slots using Gap Fillers
       rawTimeline.sort((a, b) => a.startTime - b.startTime);
       const completedTimeline = [];
       for (let i = 0; i < rawTimeline.length; i++) {
@@ -832,8 +818,8 @@
       return completedTimeline.filter((item) => item.endTime > nowMs && item.startTime < nowMs + 12 * 3600 * 1000);
     }
 
-    // ---------- Ad-Free Stream Resolver (Direct MP4/HLS + YouTube Proxy + NoCookie Fallback) ----------
-    async function fetchWithTimeout(url, timeoutMs = 4500) {
+    // ---------- Fast Parallel Ad-Free Proxy Resolver ----------
+    async function fetchJsonFast(url, timeoutMs = 3000) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
@@ -843,6 +829,34 @@
       } finally {
         clearTimeout(t);
       }
+    }
+
+    async function querySingleProxy(rawBase, videoId) {
+      const base = rawBase.replace(/\/+$/, "");
+      const host = new URL(base).hostname;
+
+      // Race Piped & Invidious endpoints for this proxy
+      try {
+        const data = await fetchJsonFast(`${base}/streams/${encodeURIComponent(videoId)}`, 3000);
+        if (data?.hls) return { url: data.hls, type: "hls", sourceLabel: host };
+        if (Array.isArray(data?.videoStreams)) {
+          const muxed = data.videoStreams
+            .filter((s) => s.videoOnly === false && s.url)
+            .sort((a, b) => parseInt(b.quality || "0", 10) - parseInt(a.quality || "0", 10));
+          if (muxed.length > 0) return { url: muxed[0].url, type: "mp4", sourceLabel: host };
+        }
+      } catch (_) {}
+
+      const data = await fetchJsonFast(`${base}/api/v1/videos/${encodeURIComponent(videoId)}`, 3000);
+      if (data?.hlsUrl) return { url: data.hlsUrl, type: "hls", sourceLabel: host };
+      if (Array.isArray(data?.formatStreams)) {
+        const mp4s = data.formatStreams
+          .filter((s) => s.url && (!s.type || s.type.includes("mp4")))
+          .sort((a, b) => parseInt(b.resolution || "0", 10) - parseInt(a.resolution || "0", 10));
+        if (mp4s.length > 0) return { url: mp4s[0].url, type: "mp4", sourceLabel: host };
+      }
+
+      throw new Error(`No stream from ${host}`);
     }
 
     async function resolveItemStream(item) {
@@ -860,51 +874,17 @@
 
       const proxies = channelData?.ProxyConfig?.proxies?.length ? channelData.ProxyConfig.proxies : DEFAULT_PROXIES;
 
-      for (const rawBase of proxies) {
-        const base = rawBase.replace(/\/+$/, "");
-        try {
-          const data = await fetchWithTimeout(`${base}/streams/${encodeURIComponent(videoId)}`, 4500);
-          if (data?.hls) {
-            const r = { url: data.hls, type: "hls", sourceLabel: new URL(base).hostname };
-            streamCache.set(videoId, r);
-            return r;
-          }
-          if (Array.isArray(data?.videoStreams)) {
-            const muxed = data.videoStreams
-              .filter((s) => s.videoOnly === false && s.url)
-              .sort((a, b) => parseInt(b.quality || "0", 10) - parseInt(a.quality || "0", 10));
-            if (muxed.length > 0) {
-              const r = { url: muxed[0].url, type: "mp4", sourceLabel: new URL(base).hostname };
-              streamCache.set(videoId, r);
-              return r;
-            }
-          }
-        } catch (_) {}
-
-        try {
-          const data = await fetchWithTimeout(`${base}/api/v1/videos/${encodeURIComponent(videoId)}`, 4500);
-          if (data?.hlsUrl) {
-            const r = { url: data.hlsUrl, type: "hls", sourceLabel: new URL(base).hostname };
-            streamCache.set(videoId, r);
-            return r;
-          }
-          if (Array.isArray(data?.formatStreams)) {
-            const mp4s = data.formatStreams
-              .filter((s) => s.url && (!s.type || s.type.includes("mp4")))
-              .sort((a, b) => parseInt(b.resolution || "0", 10) - parseInt(a.resolution || "0", 10));
-            if (mp4s.length > 0) {
-              const r = { url: mp4s[0].url, type: "mp4", sourceLabel: new URL(base).hostname };
-              streamCache.set(videoId, r);
-              return r;
-            }
-          }
-        } catch (_) {}
+      try {
+        // Race all proxies concurrently (max ~3s wait instead of 27s)
+        const resolved = await Promise.any(proxies.map((p) => querySingleProxy(p, videoId)));
+        streamCache.set(videoId, resolved);
+        return resolved;
+      } catch (_) {
+        return null;
       }
-
-      return null;
     }
 
-    // ---------- Dual A/B Deck Playback ----------
+    // ---------- Dual A/B Deck Playback (With Error & Timeout Guards) ----------
     function getHlsForDeck(deck) { return deck === deckA ? hlsA : hlsB; }
     function setHlsForDeck(deck, inst) { if (deck === deckA) hlsA = inst; else hlsB = inst; }
     function destroyDeckHls(deck) {
@@ -912,12 +892,22 @@
       if (h) { h.destroy(); setHlsForDeck(deck, null); }
     }
 
-    function loadStreamIntoDeck(deck, resolved, seekSec, autoPlay) {
-      return new Promise((resolve) => {
+    function loadStreamIntoDeck(deck, resolved, seekSec, autoPlay, timeoutMs = 6000) {
+      return new Promise((resolve, reject) => {
         destroyDeckHls(deck);
         deck.muted = autoPlay ? isMuted : true;
 
+        let settled = false;
+        const cleanup = () => {
+          clearTimeout(timer);
+          deck.removeEventListener("loadedmetadata", onReady);
+          deck.removeEventListener("error", onErr);
+        };
+
         const onReady = () => {
+          if (settled) return;
+          settled = true;
+          cleanup();
           if (Number.isFinite(deck.duration) && seekSec < deck.duration) deck.currentTime = seekSec;
           else if (seekSec > 0) deck.currentTime = seekSec;
 
@@ -929,14 +919,28 @@
               deck.play().catch(() => {});
             });
           }
-          resolve();
+          resolve(true);
         };
 
+        const onErr = (err) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          destroyDeckHls(deck);
+          reject(err instanceof Error ? err : new Error("Stream playback failed"));
+        };
+
+        const timer = setTimeout(() => onErr(new Error("Stream metadata timeout")), timeoutMs);
+
         deck.addEventListener("loadedmetadata", onReady, { once: true });
+        deck.addEventListener("error", onErr, { once: true });
 
         if (resolved.type === "hls" && window.Hls && Hls.isSupported()) {
           const hls = new Hls({ maxBufferLength: 20 });
           setHlsForDeck(deck, hls);
+          hls.on(Hls.Events.ERROR, (_, data) => {
+            if (data.fatal) onErr(new Error(`HLS fatal: ${data.details}`));
+          });
           hls.loadSource(resolved.url);
           hls.attachMedia(deck);
         } else {
@@ -965,8 +969,10 @@
       deckB.classList.remove("is-active");
       deckA.pause();
       deckB.pause();
+      destroyDeckHls(deckA);
+      destroyDeckHls(deckB);
       ytFallbackContainer.classList.add("is-active");
-      engineBadge.textContent = "Engine: NoCookie Fallback";
+      engineBadge.textContent = "Engine: YouTube NoCookie";
 
       await ensureYouTubeIframeAPI();
       const startSeconds = Math.floor(seekSec);
@@ -974,20 +980,51 @@
       if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
         ytPlayer.loadVideoById({ videoId, startSeconds });
         if (isMuted) ytPlayer.mute(); else ytPlayer.unMute();
-      } else {
-        ytFallbackContainer.innerHTML = `<div id="ytPlayerMount" style="width:100%;height:100%;"></div>`;
-        ytPlayer = new YT.Player("ytPlayerMount", {
-          host: "https://www.youtube-nocookie.com",
-          videoId,
-          playerVars: {
-            autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, start: startSeconds
-          },
-          events: {
-            onReady: (e) => { if (isMuted) e.target.mute(); e.target.playVideo(); }
-          }
-        });
+        loadingOverlay.classList.add("hidden");
+        return;
       }
-      loadingOverlay.classList.add("hidden");
+
+      ytFallbackContainer.innerHTML = `<div id="ytPlayerMount" style="width:100%;height:100%;"></div>`;
+      const vars = {
+        autoplay: 1,
+        controls: 0,
+        disablekb: 1,
+        modestbranding: 1,
+        rel: 0,
+        iv_load_policy: 3,
+        playsinline: 1,
+        start: startSeconds
+      };
+      if (window.location.protocol.startsWith("http")) {
+        vars.origin = window.location.origin;
+      }
+
+      ytPlayer = new YT.Player("ytPlayerMount", {
+        host: "https://www.youtube-nocookie.com",
+        videoId,
+        playerVars: vars,
+        events: {
+          onReady: (e) => {
+            if (isMuted) e.target.mute();
+            e.target.playVideo();
+            loadingOverlay.classList.add("hidden");
+          },
+          onStateChange: () => {
+            loadingOverlay.classList.add("hidden");
+          },
+          onError: (e) => {
+            console.warn("YouTube Embed Error:", e.data);
+            loadingOverlay.classList.add("hidden");
+            statusText.textContent =
+              window.location.protocol === "file:"
+                ? "Tip: Serve via http://localhost (Live Server) so YouTube embed plays cleanly."
+                : `YouTube embed error (${e.data}) — video may restrict embedding.`;
+          }
+        }
+      });
+
+      // Never leave loading screen stuck if iframe is ready
+      setTimeout(() => loadingOverlay.classList.add("hidden"), 2500);
     }
 
     // ---------- UI Updates ----------
@@ -1082,23 +1119,31 @@
 
       const resolved = await resolveItemStream(item);
       if (resolved) {
-        usingFallbackPlayer = false;
-        ytFallbackContainer.classList.remove("is-active");
-        if (ytPlayer?.pauseVideo) ytPlayer.pauseVideo();
+        try {
+          usingFallbackPlayer = false;
+          ytFallbackContainer.classList.remove("is-active");
+          if (ytPlayer?.pauseVideo) ytPlayer.pauseVideo();
 
-        activeDeck.classList.add("is-active");
-        standbyDeck.classList.remove("is-active");
-        standbyDeck.pause();
+          activeDeck.classList.add("is-active");
+          standbyDeck.classList.remove("is-active");
+          standbyDeck.pause();
 
-        await loadStreamIntoDeck(activeDeck, resolved, liveSeekSec, true);
-        engineBadge.textContent = `Engine: ${resolved.sourceLabel} (${resolved.type.toUpperCase()})`;
-        statusText.textContent = `Streaming via ${resolved.sourceLabel}`;
-        loadingOverlay.classList.add("hidden");
-      } else if (item.videoId) {
+          await loadStreamIntoDeck(activeDeck, resolved, liveSeekSec, true);
+          engineBadge.textContent = `Engine: ${resolved.sourceLabel} (${resolved.type.toUpperCase()})`;
+          statusText.textContent = `Streaming via ${resolved.sourceLabel}`;
+          loadingOverlay.classList.add("hidden");
+          return;
+        } catch (err) {
+          console.warn("Proxy stream failed to play, falling back:", err);
+          if (item.videoId) streamCache.delete(item.videoId);
+        }
+      }
+
+      if (item.videoId) {
         await playInNoCookieFallback(item.videoId, liveSeekSec);
         statusText.textContent = "Proxy unavailable — playing via YouTube NoCookie";
       } else {
-        loadingText.textContent = "No playable stream URL for this episode.";
+        loadingText.textContent = "Stream failed to load for this episode.";
       }
     }
 
@@ -1135,7 +1180,6 @@
 
         if (!currentItem) return;
 
-        // Extend 24h timeline automatically as slots complete
         if (timeline.filter((it) => it.endTime > now).length <= 2) {
           timeline = build24hShowsTimeline(now);
           renderScheduleUI();
