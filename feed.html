@@ -122,10 +122,22 @@
       opacity: 0;
       z-index: 0;
       pointer-events: none;
+      overflow: hidden;
+      border: none;
     }
     .video-deck.is-active,
     .yt-fallback-frame.is-active { opacity: 1; z-index: 1; }
-    .yt-fallback-frame { border: none; pointer-events: none; }
+
+    /* Crop out YouTube/Invidious top title bar & bottom controls completely */
+    .yt-fallback-frame iframe {
+      position: absolute;
+      left: 0;
+      top: -64px;
+      width: 100%;
+      height: calc(100% + 128px);
+      border: 0;
+      pointer-events: none;
+    }
 
     .video-overlay {
       position: absolute;
@@ -182,19 +194,6 @@
     }
     .video-wrap:hover .overlay-bottom,
     .video-wrap.show-controls .overlay-bottom { opacity: 1; }
-
-    /* Hide title & controls completely during YouTube Ads / Promo & Ads */
-    .video-wrap.is-ad-playing .overlay-movie-name {
-      opacity: 0;
-      visibility: hidden;
-    }
-    .video-wrap.is-ad-playing .overlay-bottom,
-    .video-wrap.is-ad-playing:hover .overlay-bottom,
-    .video-wrap.is-ad-playing.show-controls .overlay-bottom {
-      opacity: 0 !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-    }
 
     .overlay-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; pointer-events: auto; }
 
@@ -385,12 +384,12 @@
       const DEFAULT_LOGO = "https://58fb72yp7t.ucarecd.net/32e79398-f1c3-4121-9470-1a1527bfb301/ocoredigitalfeedlogov5.svg";
       const DEFAULT_PROXIES = ["https://pipedapi.kavin.rocks", "https://inv.nadeko.net", "https://invidious.nerdvpn.de"];
       const FILE_EMBED_MIRRORS = [
-        { name: "Invidious (nadeko)", build: (id, s) => `https://inv.nadeko.net/embed/${id}?autoplay=1&controls=0&showinfo=0&rel=0&iv_load_policy=3&t=${s}` },
-        { name: "Piped Embed", build: (id, s) => `https://piped.video/embed/${id}?autoplay=1&controls=0&t=${s}` },
-        { name: "Invidious (yewtu)", build: (id, s) => `https://yewtu.be/embed/${id}?autoplay=1&controls=0&showinfo=0&rel=0&iv_load_policy=3&t=${s}` }
+        { name: "Invidious (nadeko)", build: (id, s) => `https://inv.nadeko.net/embed/${id}?autoplay=1&mute=1&controls=0&t=${s}` },
+        { name: "Piped Embed", build: (id, s) => `https://piped.video/embed/${id}?autoplay=1&mute=1&controls=0&t=${s}` },
+        { name: "Invidious (yewtu)", build: (id, s) => `https://yewtu.be/embed/${id}?autoplay=1&mute=1&controls=0&t=${s}` }
       ];
       const SLOT_KEY_REGEX = /^\d{1,2}:\d{2}-\d{1,2}:\d{2}$/;
-      const PRELOAD_LEAD_MS = 30000; // Preload 30s early so YouTube ads & episodes switch in 0ms
+      const PRELOAD_LEAD_MS = 25000;
       const IS_LOCAL_FILE = window.location.protocol === "file:";
 
       firebase.initializeApp(firebaseConfig);
@@ -448,6 +447,7 @@
       let tickInterval = null;
       let controlsHideTimer = null;
       let isPreviewingOffAir = false;
+      let hasStartedPlayback = false;
       let lastSlotResetDayStr = "";
       const streamCache = new Map();
 
@@ -550,7 +550,6 @@
         return "archive";
       }
 
-      // ---------- Cursor Expression Parser ----------
       function resolveTokenToIndex0(token, kind, episodes, defaultSeasonShort = "") {
         const clean = String(token || "").replace(/:+$/, "").trim();
         if (!clean || /^latest$/i.test(clean)) return 0;
@@ -827,8 +826,13 @@
         const keys = Object.keys(mapObj).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
         for (const label of keys) {
           const val = mapObj[label];
-          if (typeof val === "string" && val.trim()) entries.push({ label, url: val.trim() });
-          else if (Array.isArray(val)) val.forEach((u) => { if (typeof u === "string" && u.trim()) entries.push({ label, url: u.trim() }); });
+          if (typeof val === "string" && val.trim()) {
+            entries.push({ label, url: val.trim() });
+          } else if (Array.isArray(val)) {
+            val.forEach((u) => {
+              if (typeof u === "string" && u.trim()) entries.push({ label, url: u.trim() });
+            });
+          }
         }
         return entries;
       }
@@ -868,12 +872,6 @@
         if (Array.isArray(channelData.SmartGapFiller?.fillers)) {
           list.push(...channelData.SmartGapFiller.fillers);
         }
-
-        // Pre-warm first 3 Promo & Ads stream URLs in background so breaks play with 0 loading!
-        list.slice(0, 3).forEach((clip) => {
-          if (clip.videoId) resolveItemStream(clip).catch(() => {});
-        });
-
         return list;
       }
 
@@ -958,7 +956,7 @@
         }
       }
 
-      // ---------- Slot-Start Full-Batch Update + Multi-Day Offline Catch-Up ----------
+      // ---------- Slot-Start Full-Batch Update + Multi-Day Catch-Up ----------
       function simulateSingleWindow(episodes, startCursor, windowSec, graceSec, allowForceOne = true) {
         if (episodes.length === 0 || windowSec <= 0) return { batch: [], nextCursor: startCursor };
 
@@ -1046,12 +1044,7 @@
         const yesterdayBatch = daysDiff >= 1 ? (dayBatches[daysDiff - 1] || todayBatch) : todayBatch;
         const tomorrowBatch = dayBatches[daysDiff + 1] || todayBatch;
 
-        return {
-          yesterdayBatch,
-          todayBatch,
-          tomorrowBatch,
-          needsFirestoreUpdate: true
-        };
+        return { yesterdayBatch, todayBatch, tomorrowBatch, needsFirestoreUpdate: true };
       }
 
       function packFillers(gapStartMs, gapEndMs, fillers, seedIdx, showLabel) {
@@ -1114,6 +1107,7 @@
         const slotState = new Map();
         const pendingFirestoreUpdates = {};
 
+        // Pass 1: Direct Last_Stopped slots
         for (const [key, obj] of slotEntries) {
           const type = getSlotType(obj);
           if (type === "repeat" || obj.Where) continue;
@@ -1144,6 +1138,7 @@
           }
         }
 
+        // Pass 2: `Where` continuation slots
         for (const [key, obj] of slotEntries) {
           const type = getSlotType(obj);
           if (type === "repeat" || !obj.Where) continue;
@@ -1204,7 +1199,7 @@
         if (Object.keys(pendingFirestoreUpdates).length > 0) {
           db.collection("Digital-Feed").doc(CHANNEL_ID).update(pendingFirestoreUpdates)
             .then(() => { statusText.textContent = `Synced slot schedule to Firestore (${todayStr})`; })
-            .catch((err) => { console.warn("Firestore background update skipped:", err); });
+            .catch(() => {});
         }
 
         const rawTimeline = [];
@@ -1452,8 +1447,9 @@
         const mirror = FILE_EMBED_MIRRORS[fileMirrorIdx % FILE_EMBED_MIRRORS.length];
         const startSeconds = Math.floor(seekSec);
         engineBadge.textContent = `Engine: ${mirror.name}`;
-        ytFallbackContainer.innerHTML = `<iframe src="${mirror.build(encodeURIComponent(videoId), startSeconds)}" style="width:100%;height:100%;border:0;pointer-events:none;" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+        ytFallbackContainer.innerHTML = `<iframe src="${mirror.build(encodeURIComponent(videoId), startSeconds)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
         loadingOverlay.classList.add("hidden");
+        hasStartedPlayback = true;
       }
 
       async function playInEmbedFallback(videoId, seekSec) {
@@ -1471,7 +1467,7 @@
         destroyDeckHls(deckA);
         destroyDeckHls(deckB);
         ytFallbackContainer.classList.add("is-active");
-        engineBadge.textContent = "Engine: YouTube NoCookie";
+        engineBadge.textContent = "Engine: YouTube Flow";
 
         await ensureYouTubeIframeAPI();
         const startSeconds = Math.floor(seekSec);
@@ -1479,37 +1475,49 @@
           ytPlayer.loadVideoById({ videoId, startSeconds });
           if (isMuted) ytPlayer.mute(); else ytPlayer.unMute();
           loadingOverlay.classList.add("hidden");
+          hasStartedPlayback = true;
           return;
         }
 
-        ytFallbackContainer.innerHTML = `<div id="ytPlayerMount" style="width:100%;height:100%;pointer-events:none;"></div>`;
+        ytFallbackContainer.innerHTML = `<div id="ytPlayerMount" style="width:100%;height:100%;"></div>`;
         ytPlayer = new YT.Player("ytPlayerMount", {
           host: "https://www.youtube-nocookie.com",
           videoId,
           playerVars: {
-            autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, rel: 0, showinfo: 0, iv_load_policy: 3, playsinline: 1, start: startSeconds, origin: window.location.origin
+            autoplay: 1,
+            controls: 0,
+            disablekb: 1,
+            modestbranding: 1,
+            rel: 0,
+            iv_load_policy: 3,
+            fs: 0,
+            playsinline: 1,
+            start: startSeconds,
+            origin: window.location.origin
           },
           events: {
-            onReady: (e) => { if (isMuted) e.target.mute(); e.target.playVideo(); loadingOverlay.classList.add("hidden"); },
-            onStateChange: () => loadingOverlay.classList.add("hidden"),
+            onReady: (e) => {
+              if (isMuted) e.target.mute();
+              e.target.playVideo();
+              loadingOverlay.classList.add("hidden");
+              hasStartedPlayback = true;
+            },
+            onStateChange: () => {
+              loadingOverlay.classList.add("hidden");
+              hasStartedPlayback = true;
+            },
             onError: () => playFileSafeEmbed(videoId, seekSec)
           }
         });
-        setTimeout(() => loadingOverlay.classList.add("hidden"), 2500);
+        setTimeout(() => { loadingOverlay.classList.add("hidden"); hasStartedPlayback = true; }, 1800);
       }
 
       // ---------- UI & Playback ----------
       function updateNowPlayingUI(item) {
-        const isAd = item.slotType === "filler";
-        videoWrap.classList.toggle("is-ad-playing", isAd);
-
-        overlayMovieName.textContent = isAd
-          ? ""
-          : item.slotType === "intro"
-          ? item.title
-          : `${item.showName} — ${item.title}`;
-
-        nowTitle.textContent = isAd ? "Promo & Ads Break" : item.title;
+        overlayMovieName.textContent = item.showName && item.slotType !== "filler" && item.slotType !== "intro"
+          ? `${item.showName} — ${item.title}`
+          : item.title;
+        nowTitle.textContent = item.title;
         slotBadge.textContent = `${item.slotKey || "BREAK"} • ${item.slotType.toUpperCase()}`;
         durationLabel.textContent = formatHMS(item.durationSec);
         broadcastWindowLabel.textContent = `${formatClock(item.startTime)} - ${formatClock(item.endTime)}`;
@@ -1520,11 +1528,12 @@
           item.season ? `<span class="tag-chip">${escapeHtml(item.season)}</span>` : ""
         ].join("");
 
-        nowSub.textContent = isAd
-          ? "Channel break — program resumes shortly."
-          : item.slotType === "intro"
-          ? `Show Intro for ${item.showName} — Episodes starting next!`
-          : `Slot ${item.slotKey} • ${item.showName}`;
+        nowSub.textContent =
+          item.slotType === "filler"
+            ? "Promo & Ads playing until next scheduled program."
+            : item.slotType === "intro"
+            ? `Show Intro for ${item.showName} — Episodes starting next!`
+            : `Slot ${item.slotKey} • ${item.showName}`;
       }
 
       function renderScheduleUI() {
@@ -1553,14 +1562,12 @@
 
       async function playItem(item, forcePreviewFromStart = false) {
         if (!item) return;
-        const prevWasPlaying = Boolean(currentItem);
         currentItem = item;
         updateNowPlayingUI(item);
         renderScheduleUI();
 
         const liveSeekSec = forcePreviewFromStart ? 0 : Math.max(0, (Date.now() - item.startTime) / 1000);
 
-        // Instant 0ms A/B Deck swap if preloaded!
         if (!forcePreviewFromStart && preloadedItemId === item.itemId && preloadedResolved) {
           usingFallbackPlayer = false;
           mirrorBtn.classList.add("hidden");
@@ -1583,18 +1590,18 @@
           engineBadge.textContent = "Engine: Preloaded (0ms)";
           statusText.textContent = `Zero-delay switch via ${preloadedResolved.sourceLabel}`;
           loadingOverlay.classList.add("hidden");
+          hasStartedPlayback = true;
           preloadedItemId = null;
           preloadedResolved = null;
           return;
         }
 
-        // Keep ads & intros completely in-flow with no loading overlay popup once playback is running
-        const silentInFlow = prevWasPlaying && (item.slotType === "filler" || item.slotType === "intro");
-        if (!silentInFlow) {
+        // Only show loading screen on initial boot; keep in-flow transitions seamless!
+        if (!hasStartedPlayback) {
           loadingOverlay.classList.remove("hidden");
           loadingText.textContent = `Tuning into "${item.title}"...`;
         } else {
-          loadingOverlay.classList.add("hidden");
+          statusText.textContent = `Switching to "${item.title}"...`;
         }
 
         const resolved = await resolveItemStream(item);
@@ -1613,6 +1620,7 @@
             engineBadge.textContent = `Engine: ${resolved.sourceLabel} (${resolved.type.toUpperCase()})`;
             statusText.textContent = forcePreviewFromStart ? `Previewing ${item.title}` : `Streaming via ${resolved.sourceLabel}`;
             loadingOverlay.classList.add("hidden");
+            hasStartedPlayback = true;
             return;
           } catch (_) {
             if (item.videoId) streamCache.delete(item.videoId);
@@ -1621,8 +1629,9 @@
 
         if (item.videoId) {
           await playInEmbedFallback(item.videoId, liveSeekSec);
-          statusText.textContent = IS_LOCAL_FILE ? "Local file:// mode: playing via Ad-Free Mirror" : "Playing via YouTube NoCookie";
+          statusText.textContent = IS_LOCAL_FILE ? "Playing via Ad-Free Mirror" : "Playing in YouTube Flow";
         } else {
+          loadingOverlay.classList.remove("hidden");
           loadingText.textContent = "Stream unavailable for this item.";
         }
       }
@@ -1631,17 +1640,21 @@
         if (!currentItem || isPreloading || isPreviewingOffAir) return;
         if (currentItem.endTime - nowMs > PRELOAD_LEAD_MS) return;
 
-        const nextItem = timeline.find((it) => it.startTime >= currentItem.endTime - 500 && it.itemId !== currentItem.itemId);
+        const upcoming = timeline.filter((it) => it.startTime >= currentItem.endTime - 500 && it.itemId !== currentItem.itemId);
+        const nextItem = upcoming[0];
         if (!nextItem || preloadedItemId === nextItem.itemId) return;
 
         isPreloading = true;
         try {
+          // Pre-resolve next 2 items (e.g. Promo 1 + Promo 2 or Intro + Ep 1) in background
+          if (upcoming[1]) resolveItemStream(upcoming[1]).catch(() => {});
+
           const resolved = await resolveItemStream(nextItem);
           if (resolved) {
             await loadStreamIntoDeck(standbyDeck, resolved, 0, false);
             preloadedItemId = nextItem.itemId;
             preloadedResolved = resolved;
-            statusText.textContent = `Preloaded next: ${nextItem.slotType === "filler" ? "Promo & Ad" : nextItem.title}`;
+            statusText.textContent = `Preloaded next: ${nextItem.title}`;
           }
         } catch (_) {} finally {
           isPreloading = false;
@@ -1716,6 +1729,7 @@
         preloadedResolved = null;
         currentItem = null;
         isPreviewingOffAir = false;
+        hasStartedPlayback = false;
         ytFallbackContainer.innerHTML = "";
         ytPlayer = null;
 
