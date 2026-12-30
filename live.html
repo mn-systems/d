@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Hotstar Live TV</title>
 
-  <!-- HLS.js for .m3u8 live streams -->
+  <!-- Required Dependencies (Order matters for TVDigitalFeed) -->
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-  <!-- Shaka Player for .mpd DASH + ClearKey DRM streams -->
   <script src="https://cdn.jsdelivr.net/npm/shaka-player@4.11.6/dist/shaka-player.compiled.min.js"></script>
-  <!-- YouTube IFrame API (lazy-used only if Stream is a YouTube Live link) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://mn-systems.github.io/cleanup/systems/js/feed.js"></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
 
   <style>
@@ -82,6 +83,16 @@
       transition: object-fit 0.2s ease, opacity 0.18s ease;
     }
     video.fill-screen { object-fit: cover !important; }
+
+    /* Hidden Preload Buffer for Digital Feed Next-Item Warmup */
+    #preloadBufferVid {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
 
     /* YouTube Live Host */
     #ytFrameHost {
@@ -304,8 +315,9 @@
       font-weight: 800;
       color: #ffffff;
       margin-left: 14px;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.5px;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
     .live-pulse-dot {
       width: 7px;
@@ -454,7 +466,7 @@
     .lang-check { width: 18px; color: var(--accent-blue); font-weight: bold; font-size: 15px; }
     .lang-label { font-size: 14px; font-weight: 600; color: #fff; display: flex; align-items: center; gap: 6px; }
 
-    /* Landscape Drawer Overlay (Watch Next Channels) */
+    /* Landscape Drawer Overlay (Channels) */
     .drawer-overlay {
       position: absolute;
       inset: 0;
@@ -529,6 +541,21 @@
     /* Details Section */
     .details-wrapper { padding: 18px 16px 36px; }
     .ch-title-head { font-size: 21px; font-weight: 800; color: #fff; line-height: 1.25; }
+
+    .now-airing-banner {
+      margin-top: 8px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #dbe6ff;
+      background: rgba(0, 114, 239, 0.14);
+      border: 1px solid rgba(0, 114, 239, 0.35);
+      padding: 7px 12px;
+      border-radius: 8px;
+    }
+    .now-airing-banner.active { display: flex; }
 
     .channel-meta-row {
       display: flex;
@@ -660,6 +687,65 @@
       text-overflow: ellipsis;
     }
 
+    /* Digital Feed TV Guide Cards */
+    .guide-card {
+      min-width: 215px;
+      width: 215px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .guide-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #111;
+    }
+    .guide-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .guide-time-badge {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      background: rgba(0,0,0,0.78);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .guide-type-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(0,114,239,0.85);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .guide-info { padding: 8px 10px; }
+    .guide-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .guide-show {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .loader-box { text-align: center; padding: 60px 20px; color: var(--accent-blue); font-weight: 600; font-size: 15px; }
   </style>
 </head>
@@ -676,8 +762,10 @@
       <!-- Toast Alert -->
       <div class="toast-alert" id="toastAlert">Live</div>
 
-      <!-- Unified Video Engine (Direct Stream, .m3u8 via HLS.js, .mpd ClearKey via Shaka Player) -->
+      <!-- Unified Video Engine -->
       <video id="nativeVideoPlayer" playsinline preload="auto"></video>
+      <!-- Hidden Preload Buffer for TVDigitalFeed -->
+      <video id="preloadBufferVid" playsinline muted preload="auto"></video>
 
       <!-- YouTube Live Host -->
       <div id="ytFrameHost"></div>
@@ -784,12 +872,10 @@
           </div>
         </div>
 
-        <!-- Quality Panel -->
         <div class="tab-content-panel active" id="qualityPanel">
           <div class="quality-option-list" id="qualityOptionsList"></div>
         </div>
 
-        <!-- Audio & Subtitles Panel -->
         <div class="tab-content-panel" id="audioPanel">
           <div class="two-col-layout">
             <div class="col-half">
@@ -826,6 +912,7 @@
     <!-- Channel Details Section -->
     <div class="details-wrapper">
       <div class="ch-title-head" id="chTitle">Channel Name</div>
+      <div class="now-airing-banner" id="nowAiringBanner"></div>
       <div class="channel-meta-row" id="channelMetaRow"></div>
       <div class="channel-desc" id="channelDesc" title="Tap to expand"></div>
       <div class="channel-tags-row" id="channelTagsRow"></div>
@@ -842,6 +929,12 @@
         </div>
       </div>
 
+      <!-- DIGITAL FEED UPCOMING TV GUIDE -->
+      <div id="tvGuideSection" style="display:none; margin-bottom: 18px;">
+        <div class="section-head">Up Next • TV Guide</div>
+        <div class="horizontal-banners-scroll" id="tvGuideGrid"></div>
+      </div>
+
       <!-- MORE LIVE CHANNELS (Thumbnail & Name only) -->
       <div class="section-head">More Live Channels</div>
       <div class="horizontal-banners-scroll" id="recommendationsGrid"></div>
@@ -850,11 +943,8 @@
   </div>
 </div>
 
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getFirestore, doc, onSnapshot, collection, getDoc, getDocs, updateDoc, arrayUnion, arrayRemove, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-  /* ================== FIREBASE INITIALIZATION ================== */
+<script>
+  /* ================== FIREBASE COMPAT INITIALIZATION ================== */
   const channelConfig = {
     apiKey: "AIzaSyBjeUSAmhtANyIPMTK2j-x-APGOYD3D-6g",
     authDomain: "internal-systems-46728.firebaseapp.com",
@@ -864,8 +954,6 @@
     appId: "1:172177452674:web:155a2417da5531dd7ece9b",
     measurementId: "G-Y87B8VRQ1N"
   };
-  const channelApp = initializeApp(channelConfig, "channelApp");
-  const channelDb = getFirestore(channelApp);
 
   const authConfig = {
     apiKey: "AIzaSyDPm2za3Ho0Hd8Henuhq0KxAHyUQh-Hi-U",
@@ -877,16 +965,22 @@
     appId: "1:770698198753:web:59ae49d78b6013bab5c1a0",
     measurementId: "G-6ZP1FPMKSJ"
   };
-  const authApp = initializeApp(authConfig, "authApp");
-  const authDb = getFirestore(authApp);
 
-  /* ================== SHAKA POLYFILLS ================== */
+  const YT_API_KEY = "AIzaSyD7JDCs5jfuy7f5_74gpjxGoqoAbUmKHVM";
+
+  const channelApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(channelConfig);
+  const channelDb = channelApp.firestore();
+
+  const authApp = firebase.apps.find(a => a.name === "authApp") || firebase.initializeApp(authConfig, "authApp");
+  const authDb = authApp.firestore();
+
   if (window.shaka) {
     shaka.polyfill.installAll();
   }
 
   /* ================== DOM REFERENCES ================== */
   const nativeVid = document.getElementById('nativeVideoPlayer');
+  const preloadBufferVid = document.getElementById('preloadBufferVid');
   const ytFrameHost = document.getElementById('ytFrameHost');
   const spinner = document.getElementById('playerSpinner');
   const controlsOverlay = document.getElementById('controlsOverlay');
@@ -901,18 +995,20 @@
   let cachedChannelsMap = {};
 
   let hlsInstance = null;
+  let preloadHlsInstance = null;
   let shakaInstance = null;
   let ytPlayer = null;
   let activeEngine = 'native'; // 'hls' | 'shaka' | 'native' | 'yt'
+
+  // Digital Feed Runtime State
+  let digitalFeedInstance = null;
+  let isDigitalFeedActive = false;
 
   let channelDocUnsub = null;
   let activeStreamSignature = null;
   let switchSessionId = 0;
 
-  let userPrefs = {
-    muted: false,
-    quality: 'auto'
-  };
+  let userPrefs = { muted: false };
 
   let hideControlsTimer = null;
   let isScreenLocked = false;
@@ -934,6 +1030,18 @@
     return safeUrl(c["Poster.h"] || c.Banner || c.banner || c["Logo.png"] || c.Logo || '');
   }
 
+  function isDigitalFeedTag(raw) {
+    return /\.DIGI/i.test(raw || '');
+  }
+
+  // Handles "{.DIGI=disney-jr}", "{.DIGI-FEED=disney-jr}", ".DIGI-FEED-disney-jr"
+  function extractDigitalFeedId(rawStream) {
+    const clean = (rawStream || '').replace(/[{}]/g, '').trim();
+    if (clean.includes('=')) return clean.split('=').pop().trim();
+    if (clean.includes('-FEED-')) return clean.split('-FEED-').pop().trim();
+    return clean.replace(/^\.DIGI(?:-FEED)?[-=]?/i, '').trim();
+  }
+
   function isHlsUrl(url) {
     if (!url) return false;
     try { return new URL(url).pathname.toLowerCase().endsWith('.m3u8'); }
@@ -953,6 +1061,22 @@
   function extractYouTubeId(url) {
     const m = (url || '').match(/(?:v=|\/embed\/|\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
     return m ? m[1] : null;
+  }
+
+  function formatTime(seconds) {
+    if (!seconds || isNaN(seconds) || !isFinite(seconds) || seconds < 0) return "00:00";
+    const total = Math.floor(seconds);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const mm = m < 10 ? '0' + m : '' + m;
+    const ss = s < 10 ? '0' + s : '' + s;
+    return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+  }
+
+  function formatClockTime(ms) {
+    if (!ms) return '';
+    return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
   function showToast(msg) {
@@ -978,17 +1102,25 @@
   checkOrientation();
 
   /* ================== ENGINE CLEANUP ================== */
-  async function destroyStreamEngines() {
+  function clearPreloadBuffer() {
+    if (preloadHlsInstance) {
+      try { preloadHlsInstance.destroy(); } catch {}
+      preloadHlsInstance = null;
+    }
+    preloadBufferVid.pause();
+    preloadBufferVid.removeAttribute('src');
+    preloadBufferVid.load();
+  }
+
+  async function destroyVideoSubEngines() {
     if (hlsInstance) {
       try { hlsInstance.destroy(); } catch {}
       hlsInstance = null;
     }
-
     if (shakaInstance) {
       try { await shakaInstance.destroy(); } catch {}
       shakaInstance = null;
     }
-
     if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
       try { ytPlayer.stopVideo(); } catch {}
     }
@@ -1001,33 +1133,49 @@
     activeEngine = 'native';
   }
 
-  /* ================== PLAYBACK LAUNCHER (DIRECT STREAM / M3U8 / MPD) ================== */
+  async function destroyAllEngines() {
+    isDigitalFeedActive = false;
+    document.getElementById('tvGuideSection').style.display = 'none';
+    document.getElementById('nowAiringBanner').classList.remove('active');
+    document.getElementById('nowAiringBanner').innerText = '';
+    document.getElementById('progressBarInput').disabled = false;
+
+    if (digitalFeedInstance) {
+      try { digitalFeedInstance.destroy(); } catch {}
+      digitalFeedInstance = null;
+    }
+    clearPreloadBuffer();
+    await destroyVideoSubEngines();
+  }
+
+  /* ================== PLAYBACK LAUNCHER (DIRECT / M3U8 / MPD / DIGITAL-FEED) ================== */
   async function launchChannelPlayback(channel) {
     const sessionId = ++switchSessionId;
-    await destroyStreamEngines();
+    await destroyAllEngines();
     if (sessionId !== switchSessionId) return;
 
     const rawStream = (channel.Stream || channel.stream || '').trim();
     const mpdObj = channel.mpd || channel.MPD || null;
     const mpdFile = safeUrl(mpdObj?.File || mpdObj?.file || '');
 
-    // Digital Feed placeholder (will be implemented later)
-    if (rawStream.includes('.DIGI-FEED')) {
-      setBuffering(false);
-      document.getElementById('liveStatusText').innerText = 'DIGITAL FEED';
-      showToast('Digital Feed coming soon');
-      buildQualityMenu([]);
-      buildAudioMenu();
-      buildSubtitleMenu();
-      return;
-    }
-
     document.getElementById('liveStatusText').innerText = 'LIVE';
     document.getElementById('activeQualityLabel').innerText = 'AUTO';
     goLiveBtn.style.display = 'none';
     nativeVid.muted = userPrefs.muted;
 
-    // Priority 1: Explicit MPD map or .mpd URL in Stream
+    // Priority 1: Digital Feed ({.DIGI=disney-jr})
+    if (isDigitalFeedTag(rawStream)) {
+      const feedId = extractDigitalFeedId(rawStream);
+      if (!feedId) {
+        setBuffering(false);
+        showToast('Invalid Digital Feed ID');
+        return;
+      }
+      await startDigitalFeedEngine(feedId, sessionId);
+      return;
+    }
+
+    // Priority 2: MPD (.mpd DASH + ClearKey DRM)
     if (mpdFile || isMpdUrl(rawStream)) {
       const targetMpd = mpdFile || safeUrl(rawStream);
       const keyId = (mpdObj?.KeyID || mpdObj?.keyId || mpdObj?.kid || '').trim().replace(/-/g, '').toLowerCase();
@@ -1043,29 +1191,176 @@
       return;
     }
 
-    // Priority 2: YouTube Live
+    // Priority 3: YouTube Live
     if (isYouTubeUrl(cleanStream)) {
-      loadYouTubeLive(cleanStream);
+      loadYouTubeLive(cleanStream, 0);
       return;
     }
 
-    // Priority 3: HLS (.m3u8)
+    // Priority 4: HLS (.m3u8)
     if (isHlsUrl(cleanStream) && window.Hls && Hls.isSupported()) {
-      loadHlsLive(cleanStream);
+      loadHlsStream(cleanStream, 0, true);
       return;
     }
 
-    // Priority 4: Direct Progressive / Safari Native HLS
-    activeEngine = 'native';
-    nativeVid.src = cleanStream;
-    nativeVid.load();
-    nativeVid.addEventListener('loadedmetadata', () => {
-      buildQualityMenu([]);
-      buildAudioMenu();
-      buildSubtitleMenu();
-      nativeVid.play().catch(() => {});
-    }, { once: true });
+    // Priority 5: Direct Progressive (.mp4 / .mkv / Safari native HLS)
+    loadProgressiveStream(cleanStream, 0);
   }
+
+  /* ================== TV DIGITAL FEED INTEGRATION (feed.js) ================== */
+  async function startDigitalFeedEngine(feedId, sessionId) {
+    if (typeof window.TVDigitalFeed !== 'function') {
+      setBuffering(false);
+      showToast('Digital Feed engine failed to load');
+      return;
+    }
+
+    isDigitalFeedActive = true;
+    document.getElementById('progressBarInput').disabled = true;
+    setBuffering(true);
+
+    const feed = new TVDigitalFeed({
+      firebaseConfig: channelConfig,
+      ytApiKey: YT_API_KEY,
+      channelId: feedId,
+      preloadLeadMs: 15000,
+
+      onItemChange: async (item, seekSeconds, channelInfo) => {
+        if (sessionId !== switchSessionId || !isDigitalFeedActive) return;
+
+        // Update Now Airing UI
+        const nowText = item.title || item.showName || 'Live Broadcast';
+        document.getElementById('overlaySubtitle').innerText = `LIVE • ${nowText}`;
+        const banner = document.getElementById('nowAiringBanner');
+        banner.innerText = `Now Airing: ${nowText}`;
+        banner.classList.add('active');
+
+        const resolved = await feed.resolveStream(item);
+        if (sessionId !== switchSessionId || !isDigitalFeedActive) return;
+        if (!resolved) {
+          setBuffering(false);
+          showToast('Unable to resolve broadcast item');
+          return;
+        }
+
+        await destroyVideoSubEngines();
+        if (sessionId !== switchSessionId) return;
+
+        nativeVid.muted = userPrefs.muted;
+        const startAt = Math.max(0, seekSeconds || 0);
+
+        if (resolved.type === 'hls' && window.Hls && Hls.isSupported()) {
+          loadHlsStream(resolved.url, startAt, false);
+        } else if (resolved.type === 'youtube') {
+          loadYouTubeLive(`https://www.youtube.com/watch?v=${resolved.videoId}`, startAt);
+        } else {
+          loadProgressiveStream(resolved.url, startAt);
+        }
+      },
+
+      onPreloadNext: async (nextItem, nextSeekSeconds) => {
+        if (sessionId !== switchSessionId || !isDigitalFeedActive || !nextItem) return;
+        try {
+          const resolved = await feed.resolveStream(nextItem);
+          if (!resolved || sessionId !== switchSessionId) return;
+          clearPreloadBuffer();
+
+          const targetUrl = safeUrl(resolved.url);
+          if (!targetUrl) return;
+
+          if (resolved.type === 'hls' && window.Hls && Hls.isSupported()) {
+            preloadHlsInstance = new Hls({
+              enableWorker: true,
+              startPosition: nextSeekSeconds > 0 ? nextSeekSeconds : -1,
+              maxBufferLength: 10
+            });
+            preloadHlsInstance.loadSource(targetUrl);
+            preloadHlsInstance.attachMedia(preloadBufferVid);
+          } else if (resolved.type === 'mp4') {
+            preloadBufferVid.src = targetUrl;
+            preloadBufferVid.load();
+            preloadBufferVid.addEventListener('loadedmetadata', () => {
+              if (nextSeekSeconds > 0 && isFinite(preloadBufferVid.duration)) {
+                preloadBufferVid.currentTime = Math.min(nextSeekSeconds, Math.max(0, preloadBufferVid.duration - 1));
+              }
+            }, { once: true });
+          }
+        } catch {}
+      },
+
+      onTick: ({ item, elapsedSec, durationSec, progressPct }) => {
+        if (sessionId !== switchSessionId || !isDigitalFeedActive) return;
+        const pct = Math.min(100, Math.max(0, progressPct || 0));
+        document.getElementById('timelineFill').style.width = `${pct}%`;
+        document.getElementById('thumbIndicator').style.left = `${pct}%`;
+        document.getElementById('progressBarInput').value = pct;
+        document.getElementById('liveStatusText').innerText = `LIVE • ${formatTime(elapsedSec)} / ${formatTime(durationSec)}`;
+      },
+
+      onScheduleUpdate: (upcomingItems, channelInfo) => {
+        if (sessionId !== switchSessionId || !isDigitalFeedActive) return;
+        renderDigitalFeedGuide(upcomingItems);
+      },
+
+      onStatus: (msg) => {
+        if (sessionId !== switchSessionId) return;
+        if (msg && msg.toLowerCase().includes('error')) showToast(msg);
+      },
+
+      onError: (err) => {
+        if (sessionId !== switchSessionId) return;
+        setBuffering(false);
+        console.warn('DigitalFeed error:', err);
+        showToast('Broadcast sync warning');
+      }
+    });
+
+    digitalFeedInstance = feed;
+    try {
+      await feed.start(feedId);
+    } catch (err) {
+      if (sessionId === switchSessionId) {
+        setBuffering(false);
+        showToast('Could not start Digital Feed');
+      }
+    }
+  }
+
+  function renderDigitalFeedGuide(items) {
+    const section = document.getElementById('tvGuideSection');
+    const grid = document.getElementById('tvGuideGrid');
+
+    if (!Array.isArray(items) || items.length === 0) {
+      section.style.display = 'none';
+      grid.innerHTML = '';
+      return;
+    }
+
+    section.style.display = 'block';
+    const fallbackImg = getChannelThumb(currentChannel);
+
+    grid.innerHTML = items.slice(0, 15).map((it, idx) => {
+      const timeLabel = idx === 0 ? 'NOW' : formatClockTime(it.startTime);
+      const badgeText = (it.slotType || 'LIVE').toUpperCase();
+      const thumb = safeUrl(it.thumbnail) || fallbackImg;
+      const airMsg = idx === 0 ? 'Currently airing live' : `Scheduled at ${formatClockTime(it.startTime)}`;
+
+      return `
+        <div onclick="window.showToastMsg('${airMsg.replace(/'/g, "\\'")}')" class="guide-card">
+          <div class="guide-thumb-wrap">
+            <img src="${thumb}" alt="${it.title || 'Program'}">
+            <div class="guide-time-badge">${timeLabel}</div>
+            <div class="guide-type-badge">${badgeText}</div>
+          </div>
+          <div class="guide-info">
+            <div class="guide-title">${it.title || it.showName || 'Broadcast'}</div>
+            <div class="guide-show">${it.showName || it.slotKey || ''}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  window.showToastMsg = showToast;
 
   /* ================== SHAKA PLAYER (.mpd + ClearKey DRM) ================== */
   async function loadShakaMpd(mpdUrl, keyIdHex, keyHex, sessionId) {
@@ -1096,9 +1391,7 @@
     };
 
     if (keyIdHex && keyHex) {
-      config.drm = {
-        clearKeys: { [keyIdHex]: keyHex }
-      };
+      config.drm = { clearKeys: { [keyIdHex]: keyHex } };
     }
 
     player.configure(config);
@@ -1106,7 +1399,6 @@
     player.addEventListener('error', (event) => {
       setBuffering(false);
       const err = event.detail;
-      console.warn('Shaka error:', err);
       if (err && err.severity === shaka.util.Error.Severity.CRITICAL) {
         showToast('Live stream playback error');
       }
@@ -1125,7 +1417,7 @@
       buildAudioMenu();
       buildSubtitleMenu();
       nativeVid.play().catch(() => {});
-    } catch (err) {
+    } catch {
       if (sessionId === switchSessionId) {
         setBuffering(false);
         showToast('Could not load MPD stream');
@@ -1133,22 +1425,26 @@
     }
   }
 
-  /* ================== HLS.JS (.m3u8 Live) ================== */
-  function loadHlsLive(m3u8Url) {
+  /* ================== HLS.JS (.m3u8 Live & Digital Feed) ================== */
+  function loadHlsStream(m3u8Url, seekSeconds = 0, isLiveBroadcast = true) {
     activeEngine = 'hls';
     hlsInstance = new Hls({
       enableWorker: true,
-      lowLatencyMode: true,
-      liveSyncDurationCount: 3,
-      liveMaxLatencyDurationCount: 10,
+      lowLatencyMode: isLiveBroadcast,
+      startPosition: (!isLiveBroadcast && seekSeconds > 0) ? seekSeconds : -1,
+      liveSyncDurationCount: isLiveBroadcast ? 3 : undefined,
+      liveMaxLatencyDurationCount: isLiveBroadcast ? 10 : undefined,
       maxBufferLength: 20,
       maxMaxBufferLength: 40
     });
 
-    hlsInstance.loadSource(m3u8Url);
+    hlsInstance.loadSource(safeUrl(m3u8Url));
     hlsInstance.attachMedia(nativeVid);
 
     hlsInstance.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
+      if (!isLiveBroadcast && seekSeconds > 0 && isFinite(nativeVid.duration)) {
+        nativeVid.currentTime = Math.min(seekSeconds, Math.max(0, nativeVid.duration - 1));
+      }
       buildQualityMenu(data.levels || []);
       buildAudioMenu();
       buildSubtitleMenu();
@@ -1170,8 +1466,24 @@
     });
   }
 
-  /* ================== YOUTUBE LIVE FALLBACK ================== */
-  function loadYouTubeLive(url) {
+  /* ================== PROGRESSIVE STREAM (.mp4 / .mkv / Native HLS) ================== */
+  function loadProgressiveStream(url, seekSeconds = 0) {
+    activeEngine = 'native';
+    nativeVid.src = safeUrl(url);
+    nativeVid.load();
+    nativeVid.addEventListener('loadedmetadata', () => {
+      if (seekSeconds > 0 && isFinite(nativeVid.duration)) {
+        nativeVid.currentTime = Math.min(seekSeconds, Math.max(0, nativeVid.duration - 1));
+      }
+      buildQualityMenu([]);
+      buildAudioMenu();
+      buildSubtitleMenu();
+      nativeVid.play().catch(() => {});
+    }, { once: true });
+  }
+
+  /* ================== YOUTUBE LIVE & DIGITAL-FEED YT FALLBACK ================== */
+  function loadYouTubeLive(url, seekSeconds = 0) {
     const vidId = extractYouTubeId(url);
     if (!vidId) { setBuffering(false); showToast('Invalid Live Stream URL'); return; }
     activeEngine = 'yt';
@@ -1181,16 +1493,28 @@
 
     const initYT = () => {
       if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-        ytPlayer.loadVideoById(vidId);
+        ytPlayer.loadVideoById({ videoId: vidId, startSeconds: Math.floor(seekSeconds || 0) });
         setBuffering(false);
       } else if (window.YT && YT.Player) {
         ytFrameHost.innerHTML = '<div id="ytInnerPlayer"></div>';
         ytPlayer = new YT.Player('ytInnerPlayer', {
           videoId: vidId,
-          playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1 },
+          playerVars: {
+            autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1,
+            start: Math.floor(seekSeconds || 0)
+          },
           events: {
-            onReady: () => { setBuffering(false); ytPlayer.playVideo(); },
-            onStateChange: (ev) => updatePlayPauseUI(ev.data === YT.PlayerState.PLAYING)
+            onReady: () => {
+              setBuffering(false);
+              if (userPrefs.muted) ytPlayer.mute();
+              ytPlayer.playVideo();
+            },
+            onStateChange: (ev) => {
+              updatePlayPauseUI(ev.data === YT.PlayerState.PLAYING);
+              if (ev.data === YT.PlayerState.ENDED && isDigitalFeedActive && digitalFeedInstance) {
+                digitalFeedInstance.notifyEnded();
+              }
+            }
           }
         });
       }
@@ -1220,7 +1544,6 @@
         }
       });
 
-      // Deduplicate by video height
       const byHeight = new Map();
       variants.forEach(v => {
         if (v.height && (!byHeight.has(v.height) || v.bandwidth > byHeight.get(v.height).bandwidth)) {
@@ -1272,7 +1595,7 @@
           });
         });
     } else {
-      items.push({ title: 'Auto (Original)', sub: 'Direct Live Stream', active: true, onSelect: () => {} });
+      items.push({ title: 'Auto (Original)', sub: 'Direct Stream', active: true, onSelect: () => {} });
     }
 
     host.innerHTML = items.map((it, i) => `
@@ -1408,6 +1731,7 @@
 
   /* ================== LIVE EDGE & TIMELINE ================== */
   function jumpToLiveEdge() {
+    if (isDigitalFeedActive) return;
     if (activeEngine === 'shaka' && shakaInstance) {
       const range = shakaInstance.seekRange();
       if (range && isFinite(range.end) && range.end > 0) {
@@ -1426,7 +1750,7 @@
   }
 
   function updateLiveTimelineUI() {
-    if (isScrubbing) return;
+    if (isScrubbing || isDigitalFeedActive) return;
     const fill = document.getElementById('timelineFill');
     const thumb = document.getElementById('thumbIndicator');
     const input = document.getElementById('progressBarInput');
@@ -1469,7 +1793,7 @@
     if (currentDocId) {
       loadChannelById(currentDocId, true);
     } else {
-      const snap = await getDocs(collection(channelDb, LIVE_COLLECTION));
+      const snap = await channelDb.collection(LIVE_COLLECTION).get();
       if (!snap.empty) {
         currentDocId = snap.docs[0].id;
         window.history.replaceState({}, '', `?watch=${currentDocId}`);
@@ -1481,7 +1805,7 @@
   }
 
   function listenToLiveChannelsCache() {
-    onSnapshot(collection(channelDb, LIVE_COLLECTION), (snap) => {
+    channelDb.collection(LIVE_COLLECTION).onSnapshot((snap) => {
       const items = [];
       snap.forEach(d => {
         const data = { id: d.id, ...d.data() };
@@ -1500,8 +1824,8 @@
     if (cachedChannelsMap[docId]) {
       applyChannelData(cachedChannelsMap[docId], isInitialBoot);
     } else {
-      const snap = await getDoc(doc(channelDb, LIVE_COLLECTION, docId));
-      if (snap.exists()) {
+      const snap = await channelDb.collection(LIVE_COLLECTION).doc(docId).get();
+      if (snap.exists) {
         const data = { id: snap.id, ...snap.data() };
         cachedChannelsMap[docId] = data;
         applyChannelData(data, isInitialBoot);
@@ -1511,8 +1835,8 @@
       }
     }
 
-    channelDocUnsub = onSnapshot(doc(channelDb, LIVE_COLLECTION, docId), (snap) => {
-      if (!snap.exists()) return;
+    channelDocUnsub = channelDb.collection(LIVE_COLLECTION).doc(docId).onSnapshot((snap) => {
+      if (!snap.exists) return;
       const data = { id: snap.id, ...snap.data() };
       cachedChannelsMap[docId] = data;
       applyChannelData(data, isInitialBoot);
@@ -1600,7 +1924,6 @@
     const drawerRow = document.getElementById('drawerCardsRow');
     const candidates = cachedChannelsList.filter(c => c.id !== currentDocId);
 
-    // Just thumbnail (Banner / Poster.h) and Name — no logo overlay, eager loading
     recGrid.innerHTML = candidates.map(c => `
       <div onclick="window.switchChannelInPlace('${c.id}')" class="banner-card">
         <div class="banner-thumb-box">
@@ -1634,6 +1957,11 @@
   });
   nativeVid.addEventListener('pause', () => updatePlayPauseUI(false));
   nativeVid.addEventListener('timeupdate', () => updateLiveTimelineUI());
+  nativeVid.addEventListener('ended', () => {
+    if (isDigitalFeedActive && digitalFeedInstance) {
+      digitalFeedInstance.notifyEnded();
+    }
+  });
   nativeVid.addEventListener('error', () => {
     setBuffering(false);
     if (activeEngine === 'native' && nativeVid.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
@@ -1646,20 +1974,20 @@
     if (!currentUser) return;
     try {
       let q = null;
-      if (currentUser.Lotus) q = query(collection(authDb, "UARM"), where("Lotus", "==", currentUser.Lotus));
-      else if (currentUser.Email) q = query(collection(authDb, "UARM"), where("Email", "==", currentUser.Email));
-      else if (currentUser.id) userDocRef = doc(authDb, "UARM", currentUser.id);
+      if (currentUser.Lotus) q = authDb.collection("UARM").where("Lotus", "==", currentUser.Lotus);
+      else if (currentUser.Email) q = authDb.collection("UARM").where("Email", "==", currentUser.Email);
+      else if (currentUser.id) userDocRef = authDb.collection("UARM").doc(currentUser.id);
 
       if (q) {
-        const snap = await getDocs(q);
+        const snap = await q.get();
         if (!snap.empty) {
-          userDocRef = doc(authDb, "UARM", snap.docs[0].id);
+          userDocRef = authDb.collection("UARM").doc(snap.docs[0].id);
           userWatchlist = snap.docs[0].data().Watchlist || [];
           updateWatchlistUI(userWatchlist.includes(currentDocId));
         }
       } else if (userDocRef) {
-        const docSnap = await getDoc(userDocRef);
-        if (docSnap.exists()) {
+        const docSnap = await userDocRef.get();
+        if (docSnap.exists) {
           userWatchlist = docSnap.data().Watchlist || [];
           updateWatchlistUI(userWatchlist.includes(currentDocId));
         }
@@ -1683,12 +2011,12 @@
     try {
       if (userDocRef) {
         if (isAdded) {
-          await updateDoc(userDocRef, { Watchlist: arrayRemove(currentDocId) });
+          await userDocRef.update({ Watchlist: firebase.firestore.FieldValue.arrayRemove(currentDocId) });
           userWatchlist = userWatchlist.filter(id => id !== currentDocId);
           updateWatchlistUI(false);
           showToast("Removed from Watchlist");
         } else {
-          await updateDoc(userDocRef, { Watchlist: arrayUnion(currentDocId) });
+          await userDocRef.update({ Watchlist: firebase.firestore.FieldValue.arrayUnion(currentDocId) });
           userWatchlist.push(currentDocId);
           updateWatchlistUI(true);
           showToast("Added to Watchlist");
@@ -1757,18 +2085,18 @@
       }
     };
 
-    // DVR Scrubber for live streams with seekable window
-    progressBarInput.addEventListener('pointerdown', () => { isScrubbing = true; timelineContainer.classList.add('dragging'); clearTimeout(hideControlsTimer); });
-    progressBarInput.addEventListener('touchstart', () => { isScrubbing = true; timelineContainer.classList.add('dragging'); clearTimeout(hideControlsTimer); }, { passive: true });
+    progressBarInput.addEventListener('pointerdown', () => { if (isDigitalFeedActive) return; isScrubbing = true; timelineContainer.classList.add('dragging'); clearTimeout(hideControlsTimer); });
+    progressBarInput.addEventListener('touchstart', () => { if (isDigitalFeedActive) return; isScrubbing = true; timelineContainer.classList.add('dragging'); clearTimeout(hideControlsTimer); }, { passive: true });
 
     progressBarInput.addEventListener('input', (e) => {
+      if (isDigitalFeedActive) return;
       const pct = parseFloat(e.target.value);
       timelineFill.style.width = `${pct}%`;
       thumbIndicator.style.left = `${pct}%`;
     });
 
     const commitLiveScrub = (pct) => {
-      if (!isScrubbing) return;
+      if (!isScrubbing || isDigitalFeedActive) return;
       isScrubbing = false;
       timelineContainer.classList.remove('dragging');
       let start = 0, end = 0;
@@ -1804,6 +2132,9 @@
       e.stopPropagation();
       userPrefs.muted = !userPrefs.muted;
       nativeVid.muted = userPrefs.muted;
+      if (ytPlayer && typeof ytPlayer.mute === 'function') {
+        if (userPrefs.muted) ytPlayer.mute(); else ytPlayer.unMute();
+      }
       document.getElementById('volIcon').innerHTML = userPrefs.muted
         ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
         : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
